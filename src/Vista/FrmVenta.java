@@ -1,0 +1,1491 @@
+package Vista;
+
+import Modelo.Clientes;
+import Modelo.ClientesDAO;
+import Modelo.Productos;
+import Modelo.ProductosDAO;
+import Modelo.Ventas;
+import Modelo.VentasDAO;
+import java.awt.Component;
+import java.awt.event.KeyEvent;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDateTime;
+import java.util.List;
+import javax.swing.JOptionPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import Util.GsFormatter;
+import Util.MilesRenderer;
+import Util.ResizeUtil;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.event.KeyAdapter;
+import javax.swing.BorderFactory;
+import javax.swing.JTextField;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+
+public class FrmVenta extends javax.swing.JInternalFrame {
+    
+    private VentasDAO ventasDAO;
+    private ProductosDAO productoDAO;
+    private ClientesDAO cliDAO;
+    private DefaultTableModel modeloTabla;
+    private int totalVenta = 0;
+    private Productos productoActual;
+    private int idClienteSeleccionado = 0;
+    private int idRolCliente = 0;              // 0 = sin cliente / ocasional por defecto
+    private String nombreRolCliente = "OCASIONAL";
+    private int totalVentaGs = 0;
+    // definí tus cotizaciones (después las podés leer desde tabla monedas)
+    private double cotizacionUsd = 7300.0; // ejemplo
+    private double cotizacionRs  = 1500.0; // ejemplo
+    private int filaEditando = -1;
+    
+
+    public FrmVenta() {
+        initComponents();
+        
+        tablaProductos.addKeyListener(new KeyAdapter() {
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_DELETE) {
+                    eliminarProductoSeleccionado();
+                }
+            }
+        });
+        
+        btnBorrarProductoCargado.setEnabled(false);
+        tablaProductos.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                btnBorrarProductoCargado.setEnabled(tablaProductos.getSelectedRow() != -1);
+            }
+        });
+        
+        estiloTotal(txtTotalGs, 18, new java.awt.Color(180, 0, 0)); // GS rojo grande
+        estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK);
+        estiloTotal(txtTotalRs, 14, java.awt.Color.BLACK);
+        txtTotalGs.setText("0"); txtTotalUsd.setText("0,00"); txtTotalRs.setText("0,00");
+        
+        setClosable(true);      // Puede cerrarse
+        setMaximizable(true);   // Puede maximizarse
+        setIconifiable(false);   // Puede minimizarse
+        setResizable(false);     // Puede redimensionarse
+        ventasDAO = new VentasDAO();
+        productoDAO = new ProductosDAO();
+        cliDAO = new ClientesDAO(); 
+        setTitle("VENTA");
+        setSize(902, 653);
+        aplicarListenerRecursivo(this);
+        inicializarTabla();
+        configurarComponentes();
+        //configurarEventos();
+        aplicarFormatoPrecios();
+        lblNumeroVenta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        actualizarNumeroVenta();
+        configurarAtajos();
+        ResizeUtil.hacerResponsive(this);
+    }
+    
+    private void configurarAtajos() {
+
+        javax.swing.InputMap im = getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
+        javax.swing.ActionMap am = getRootPane().getActionMap();
+
+        // F3 = Facturar
+        im.put(javax.swing.KeyStroke.getKeyStroke("F9"), "facturar");
+        am.put("facturar", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                btnFacturarVenta.doClick();
+            }
+        });
+
+        // ESC = Cancelar venta
+        im.put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "cancelar");
+        am.put("cancelar", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                btnCancelarVenta.doClick();
+            }
+        });
+
+        // F1 = Buscar cliente
+        im.put(javax.swing.KeyStroke.getKeyStroke("F1"), "cliente");
+        am.put("cliente", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                txtCliente.requestFocus();
+            }
+        });
+
+        // F2 = Código barra
+        im.put(javax.swing.KeyStroke.getKeyStroke("F2"), "producto");
+        am.put("producto", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                txtCodigoBarra.requestFocus();
+            }
+        });
+       
+        txtCodigoBarra.requestFocus();
+    }
+    
+    private enum TipoBusquedaCliente { NOMBRE_O_ID, TELEFONO, DIRECCION, RUC }
+
+    private void buscarYCargarCliente(TipoBusquedaCliente tipo) {
+        String texto;
+
+        switch (tipo) {
+            case NOMBRE_O_ID -> texto = txtCliente.getText().trim();
+            case TELEFONO    -> texto = txtTelefono.getText().trim();
+            case DIRECCION   -> texto = txtDireccion.getText().trim();
+            case RUC         -> texto = txtRUC.getText().trim();
+            default          -> { return; }
+        }
+
+        if (texto.isEmpty()) return;
+
+        List<Clientes> lista;
+
+        switch (tipo) {
+            case NOMBRE_O_ID -> lista = cliDAO.buscarPorNombreOId(texto);
+            case TELEFONO    -> lista = cliDAO.buscarPorTelefonoLike(texto);
+            case DIRECCION   -> lista = cliDAO.buscarPorDireccionLike(texto);
+            case RUC         -> lista = cliDAO.buscarPorRucLike(texto);
+            default          -> { return; }
+        }
+
+        if (lista == null || lista.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Cliente no encontrado");
+            return;
+        }
+
+        Clientes c;
+
+        if (lista.size() == 1) {
+            c = lista.get(0);
+        } else {
+            DialogSelecionarCliente dlg = new DialogSelecionarCliente(
+                (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this),
+                true
+            );
+            dlg.cargarClientes(lista);
+            dlg.setVisible(true);
+
+            if (!dlg.isSeleccionRealizada()) return;
+
+            c = dlg.getClienteSeleccionado();
+            if (c == null) return;
+        }
+        
+        Clientes completo = cliDAO.buscarPorId(c.getId_cliente());
+        if (completo != null) c = completo;
+
+        cargarClienteEnFormulario(c);
+    }
+
+    private void cargarClienteEnFormulario(Clientes c) {
+        idClienteSeleccionado = c.getId_cliente();
+        idRolCliente = c.getId_rol();
+
+        nombreRolCliente =
+            (c.getNombreRol() != null)
+            ? c.getNombreRol()
+            : "OCASIONAL";
+
+        txtCliente.setText(c.getNombre());
+        txtDireccion.setText(c.getDireccion());
+        txtRUC.setText(c.getRuc_cedula());
+        txtTelefono.setText(c.getTelefono());
+
+        lblIdCliente.setText(String.valueOf(idClienteSeleccionado));
+        lblRolCliente.setText(nombreRolCliente);
+
+        // ✅ si ya había un producto cargado, actualizar el precio por el nuevo rol
+        if (productoActual != null) {
+            int precioAplicado = productoActual.getPrecio_venta(); // ocasional por defecto
+
+            if (idRolCliente > 0) {
+                Integer precioRol = productoDAO.obtenerPrecioPorRol(productoActual.getId_producto(), idRolCliente);
+                if (precioRol != null && precioRol > 0) {
+                    precioAplicado = precioRol;
+                }
+            }
+
+            txtPrecioVentaMinimo.setEditable(false);
+            txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+
+            // opcional: recalcular total de línea si ya había cantidad escrita
+            calcularTotalLineaActual();
+        }
+        refrescarPrecioProductoActual();
+        txtCodigoBarra.requestFocus();
+    }
+    
+    private void actualizarNumeroVenta() {
+        lblNumeroVenta.setText(
+            String.format("%04d", ventasDAO.obtenerSiguienteNumeroVenta())
+        );
+    }
+    
+    private void inicializarTabla() {
+        modeloTabla = new DefaultTableModel(
+            new Object[][]{},
+            new String[]{
+                "ID_PROD",      // 0 oculto
+                "COD_BARRA",    // 1 oculto
+                "PRODUCTO",     // 2 visible
+                "CATEGORIA",    // 3 oculto
+                "PRECIO_MIN",   // 4 oculto (precio mínimo o precio rol base)
+                "PRECIO",       // 5 visible (precio aplicado)
+                "CANTIDAD",     // 6 visible
+                "MARCA",        // 7 visible
+                "TOTAL",        // 8 visible
+                "COSTO",        // 9 oculto
+                "STOCK"         // 10 oculto
+            }
+        ) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+
+        tablaProductos.setModel(modeloTabla);
+
+        // ocultar columnas
+        ocultarColumna(0);
+        ocultarColumna(1);
+        ocultarColumna(3);
+        ocultarColumna(4);
+        ocultarColumna(9);
+        ocultarColumna(10);
+
+        aplicarFormatoPrecios();
+    }
+    
+    private void ocultarColumna(int index) {
+        var col = tablaProductos.getColumnModel().getColumn(index);
+        col.setMinWidth(0);
+        col.setMaxWidth(0);
+        col.setPreferredWidth(0);
+    }
+    
+    private void configurarComponentes() {
+        // Enfocar el campo de código de barra al iniciar
+        txtCodigoBarra.requestFocus();
+    }
+    
+    // Método para cargar los datos del producto en los campos
+    private void cargarDatosProducto(Productos producto) {
+        productoActual = producto;
+
+        txtNombreProducto.setText(producto.getNombre());
+        txtCategoria.setText(producto.getCategoria());
+        txtMarca.setText(producto.getMarca());
+
+        // ====== PRECIO SEGÚN ROL ======
+        int precioAplicado = obtenerPrecioAplicado(producto);
+
+        txtPrecioVentaMinimo.setEditable(false);
+        txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+
+        // Reset de línea actual
+        txtCantidad.setText("");
+        txtTotal.setText(""); // total de línea, no acumulado
+
+        if (producto.getStock() <= 0) {
+            JOptionPane.showMessageDialog(this,
+                "¡ADVERTENCIA! Este producto no tiene stock disponible\nStock actual: " + producto.getStock(),
+                "Sin Stock",
+                JOptionPane.WARNING_MESSAGE);
+        }
+
+        txtCantidad.requestFocus();
+        txtCantidad.selectAll();
+    }
+
+    // Método para mostrar el diálogo de selección
+    private void mostrarDialogoSeleccion(List<Productos> productos) {
+        DialogSeleccionarProducto dialogo = new DialogSeleccionarProducto(
+            (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this), 
+            true
+        );
+
+        dialogo.cargarProductos(productos);
+        dialogo.setVisible(true);
+
+        // Verificar si se seleccionó un producto
+        if (dialogo.isSeleccionRealizada()) {
+            Productos productoSeleccionado = dialogo.getProductoSeleccionado();
+
+            // Buscar el producto completo por ID para tener todos los datos
+            Productos productoCompleto = productoDAO.buscarPorId(productoSeleccionado.getId_producto());
+
+            if (productoCompleto != null) {
+                cargarDatosProducto(productoCompleto);
+            }
+        } else {
+            // Se canceló la selección
+            limpiarCamposProducto();
+            txtCodigoBarra.requestFocus();
+        }
+    }
+    
+    /* ========== AGREGAR PRODUCTO A LA TABLA ========== */
+    private void agregarProductoATabla() {
+       try {
+           // =========================
+           // 1) VALIDACIONES BÁSICAS
+           // =========================
+           String cantidadTexto = txtCantidad.getText().replace(".", "").trim();
+
+           if (cantidadTexto.isEmpty()) {
+               JOptionPane.showMessageDialog(this,
+                   "Ingrese la cantidad",
+                   "Campo vacío",
+                   JOptionPane.WARNING_MESSAGE);
+               txtCantidad.requestFocus();
+               return;
+           }
+
+           int cantidad = Integer.parseInt(cantidadTexto);
+
+           if (cantidad <= 0) {
+               JOptionPane.showMessageDialog(this,
+                   "La cantidad debe ser mayor a 0",
+                   "Cantidad inválida",
+                   JOptionPane.WARNING_MESSAGE);
+               txtCantidad.requestFocus();
+               return;
+           }
+
+           // precio aplicado
+           int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
+           int totalLinea = precio * cantidad;
+
+           // =========================
+           // 2) MODO EDICIÓN
+           // =========================
+           if (filaEditando != -1) {
+
+               // NO dependas de productoActual acá
+               modeloTabla.setValueAt(precio, filaEditando, 1);
+               modeloTabla.setValueAt(cantidad, filaEditando, 2);
+               modeloTabla.setValueAt(totalLinea, filaEditando, 4);
+
+               filaEditando = -1;
+
+               txtTotal.setText(String.valueOf(totalLinea));
+               recalcularTotalesDesdeTabla();
+
+               limpiarCamposProducto();
+               txtCodigoBarra.requestFocus();
+               return;
+           }
+
+           // =========================
+           // 3) MODO NORMAL (AGREGAR)
+           // =========================
+           if (productoActual == null) {
+               JOptionPane.showMessageDialog(this,
+                   "Primero debe buscar un producto",
+                   "Sin producto",
+                   JOptionPane.WARNING_MESSAGE);
+               txtCodigoBarra.requestFocus();
+               return;
+           }
+
+           // stock
+           if (cantidad > productoActual.getStock()) {
+               int confirmacion = JOptionPane.showConfirmDialog(this,
+                   "Stock insuficiente\n" +
+                   "Cantidad solicitada: " + cantidad + "\n" +
+                   "Stock disponible: " + productoActual.getStock() + "\n\n" +
+                   "¿Desea continuar de todas formas?",
+                   "Stock Insuficiente",
+                   JOptionPane.YES_NO_OPTION,
+                   JOptionPane.WARNING_MESSAGE);
+
+               if (confirmacion != JOptionPane.YES_OPTION) return;
+           }
+
+           // bloqueo por costo
+           int costo = productoActual.getPrecio_compra();
+           if (precio <= costo) {
+               JOptionPane.showMessageDialog(this,
+                   "Venta bloqueada: el precio no puede ser menor o igual al costo.\n" +
+                   "Costo: " + costo + "\nPrecio: " + precio,
+                   "Precio inválido",
+                   JOptionPane.ERROR_MESSAGE);
+               return;
+           }
+
+           String nombreProducto = productoActual.getNombre();
+           String marca = productoActual.getMarca();
+
+           Object[] fila = {
+                productoActual.getId_producto(),          // 0
+                productoActual.getCodigo_barra(),         // 1 (si existe getter)
+                productoActual.getNombre(),               // 2
+                productoActual.getCategoria(),            // 3
+                productoActual.getPrecio_venta(),         // 4 (o precio mínimo/base)
+                precio,                                   // 5 (precio aplicado)
+                cantidad,                                 // 6
+                productoActual.getMarca(),                // 7
+                totalLinea,                               // 8
+                productoActual.getPrecio_compra(),        // 9
+                productoActual.getStock()                 // 10
+            };
+            modeloTabla.addRow(fila);
+
+           txtTotal.setText(GsFormatter.format(totalLinea));
+           recalcularTotalesDesdeTabla();
+
+           limpiarCamposProducto();
+           productoActual = null;
+           txtCodigoBarra.requestFocus();
+
+       } catch (NumberFormatException e) {
+           JOptionPane.showMessageDialog(this,
+               "La cantidad y el precio deben ser números válidos",
+               "Error",
+               JOptionPane.ERROR_MESSAGE);
+           txtCantidad.requestFocus();
+       }
+   }
+   
+    // ========== ACTUALIZAR STOCK ==========
+    private void actualizarStockProductos() {
+        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+            String nombreProducto = modeloTabla.getValueAt(i, 0).toString();
+            int cantidad = Integer.parseInt(modeloTabla.getValueAt(i, 2).toString());
+            
+            Productos prod = productoDAO.buscarPorNombre(nombreProducto);
+            if (prod != null) {
+                productoDAO.actualizarStock(prod.getId_producto(), cantidad);
+            }
+        }
+    }
+    
+    // ========== MÉTODO 1: BUSCAR EXCLUSIVAMENTE POR CÓDIGO DE BARRA ==========
+    private void buscarPorCodigoBarra(String codigoBarra) {
+        try {
+            Productos producto = productoDAO.buscarPorCodigoBarra(codigoBarra);
+            
+            if (producto != null) {
+                cargarDatosProducto(producto);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "No se encontró ningún producto con ese código de barra\n" +
+                    "Código buscado: " + codigoBarra,
+                    "No encontrado",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                limpiarCamposProducto();
+                txtCodigoBarra.requestFocus();
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error al buscar producto: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+    
+    // ========== MÉTODO 2: BUSCAR POR NOMBRE O ID ==========
+    private void buscarPorNombreOId(String busqueda) {
+        try {
+            List<Productos> productosEncontrados = productoDAO.buscarPorNombreOId(busqueda);
+            
+            if (productosEncontrados.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No se encontró ningún producto\n" +
+                    "Búsqueda: " + busqueda,
+                    "No encontrado",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                limpiarCamposProducto();
+                txtNombreProducto.requestFocus();
+                
+            } else if (productosEncontrados.size() == 1) {
+                // Se encontró exactamente 1 producto
+                cargarDatosProducto(productosEncontrados.get(0));
+                
+            } else {
+                // Se encontraron MÚLTIPLES productos
+                mostrarDialogoSeleccion(productosEncontrados, "nombre/ID");
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error al buscar producto: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+    
+    // ========== MÉTODO 3: BUSCAR POR CATEGORÍA ==========
+    private void buscarPorCategoria(String categoria) {
+        try {
+            List<Productos> productosEncontrados = productoDAO.buscarPorCategoria(categoria);
+            
+            if (productosEncontrados.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No se encontraron productos en esa categoría\n" +
+                    "Categoría buscada: " + categoria,
+                    "No encontrado",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                txtCategoria.setText("");
+                txtCategoria.requestFocus();
+                
+            } else if (productosEncontrados.size() == 1) {
+                // Se encontró exactamente 1 producto
+                cargarDatosProducto(productosEncontrados.get(0));
+                
+            } else {
+                // Se encontraron MÚLTIPLES productos
+                mostrarDialogoSeleccion(productosEncontrados, "categoría");
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error al buscar productos: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+    
+    // ========== MÉTODO 4: BUSCAR POR MARCA ==========
+    private void buscarPorMarca(String marca) {
+        try {
+            List<Productos> productosEncontrados = productoDAO.buscarPorMarca(marca);
+            
+            if (productosEncontrados.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No se encontraron productos de esa marca\n" +
+                    "Marca buscada: " + marca,
+                    "No encontrado",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                txtMarca.setText("");
+                txtMarca.requestFocus();
+                
+            } else if (productosEncontrados.size() == 1) {
+                // Se encontró exactamente 1 producto
+                cargarDatosProducto(productosEncontrados.get(0));
+                
+            } else {
+                // Se encontraron MÚLTIPLES productos
+                mostrarDialogoSeleccion(productosEncontrados, "marca");
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error al buscar productos: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }
+    
+    // ========== MÉTODO: MOSTRAR DIÁLOGO DE SELECCIÓN ==========
+    private void mostrarDialogoSeleccion(List<Productos> productos, String tipoBusqueda) {
+        DialogSeleccionarProducto dialogo = new DialogSeleccionarProducto(
+            (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this), 
+            true
+        );
+        
+        dialogo.cargarProductos(productos);
+        dialogo.setTitle("Búsqueda por " + tipoBusqueda);
+        dialogo.setVisible(true);
+        
+        // Verificar si se seleccionó un producto
+        if (dialogo.isSeleccionRealizada()) {
+            Productos productoSeleccionado = dialogo.getProductoSeleccionado();
+            
+            // Buscar el producto completo por ID para tener todos los datos
+            Productos productoCompleto = productoDAO.buscarPorId(productoSeleccionado.getId_producto());
+            
+            if (productoCompleto != null) {
+                cargarDatosProducto(productoCompleto);
+            }
+        } else {
+            // Se canceló la selección
+            limpiarCamposProducto();
+            txtCodigoBarra.requestFocus();
+        }
+    }
+        
+    // Método que agrega el MouseListener a todos los componentes del formulario
+    // de manera recursiva para que cualquier clic traiga el formulario al frente
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        // Agregar el listener al componente actual
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane) {
+                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmVenta.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
+        if (componente instanceof java.awt.Container) {
+            java.awt.Container contenedor = (java.awt.Container) componente;
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
+    }
+    
+    private void limpiarFormulario() {
+        txtCliente.setText("");
+        txtDireccion.setText("");
+        txtRUC.setText("");
+        txtTelefono.setText("");
+        limpiarCamposProducto();
+        modeloTabla.setRowCount(0);
+        totalVenta = 0;
+        txtTotal.setText("");
+        productoActual = null;
+        cmbTipoPago.setSelectedIndex(0);
+        rbContado.setSelected(true);
+        txtCodigoBarra.requestFocus();
+        idClienteSeleccionado = 0;
+        idRolCliente = 0;
+        nombreRolCliente = "OCASIONAL";
+        txtTotalGs.setText("");
+        txtTotalUsd.setText("");
+        txtTotalRs.setText("");
+    }
+
+    // ========== LIMPIAR CAMPOS PRODUCTO ==========
+    private void limpiarCamposProducto() {
+        txtCodigoBarra.setText("");
+        txtNombreProducto.setText("");
+        txtCategoria.setText("");
+        txtMarca.setText("");
+        txtPrecioVentaMinimo.setText("");
+        txtCantidad.setText("");
+        txtTotal.setText("");
+    }
+    
+    private void calcularTotalLineaActual() {
+        if (productoActual == null) {
+            txtTotal.setText("");
+            return;
+        }
+
+        String cantTxt = txtCantidad.getText().replace(".", "").trim();
+        if (cantTxt.isEmpty()) {
+            txtTotal.setText("");
+            return;
+        }
+
+        int cantidad;
+        try {
+            cantidad = Integer.parseInt(cantTxt);
+        } catch (NumberFormatException e) {
+            txtTotal.setText("");
+            return;
+        }
+
+        if (cantidad <= 0) {
+            txtTotal.setText("");
+            return;
+        }
+
+        int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
+        int totalLinea = precio * cantidad;
+
+        txtTotal.setText(GsFormatter.format(totalLinea));
+    }
+
+    public void aplicarFormatoPrecios() {
+        MilesRenderer renderer = new MilesRenderer();
+
+        // PRECIO
+        tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
+        // CANTIDAD
+        tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
+        // TOTAL
+        tablaProductos.getColumnModel().getColumn(8).setCellRenderer(renderer);
+    }
+ 
+    private void recalcularTotalesDesdeTabla() {
+        int total = 0;
+        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+            Object valor = modeloTabla.getValueAt(i, 8);
+            if (valor != null) {
+                total += Integer.parseInt(valor.toString().replace(".", ""));
+            }
+        }
+
+        totalVentaGs = total;
+
+        // GS
+        txtTotalGs.setText(GsFormatter.format(totalVentaGs));
+
+        // USD y RS
+        double totalUsd = totalVentaGs / cotizacionUsd;
+        double totalRs  = totalVentaGs / cotizacionRs;
+
+        txtTotalUsd.setText(GsFormatter.formatDecimal(totalUsd));
+        txtTotalRs.setText(GsFormatter.formatDecimal(totalRs));
+    }
+
+    private void estiloTotal(javax.swing.JTextField campo,int size, java.awt.Color colorTexto) {
+        campo.setEditable(false);
+        campo.setFocusable(false);
+        campo.setRequestFocusEnabled(false);
+        // tamaño más grande
+        campo.setFont(new java.awt.Font("Consolas", java.awt.Font.BOLD, size));
+        // alineación derecha
+        campo.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        // color texto
+        campo.setForeground(colorTexto);
+        // mantener fondo original
+        campo.setBackground(java.awt.Color.WHITE);
+    }
+    
+    private void eliminarProductoSeleccionado() {
+        int fila = tablaProductos.getSelectedRow();
+        if (fila == -1) {
+            JOptionPane.showMessageDialog(this,
+                "Seleccione un producto para eliminar",
+                "Sin selección",
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+            "¿Eliminar producto seleccionado?",
+            "Confirmar",
+            JOptionPane.YES_NO_OPTION);
+        
+        if (confirm != JOptionPane.YES_OPTION) return;
+        
+        modeloTabla.removeRow(fila);
+
+        recalcularTotalesDesdeTabla();
+    }
+    
+    private int obtenerPrecioAplicado(Productos p) {
+        int precio = p.getPrecio_venta(); // OCASIONAL por defecto
+
+        if (idRolCliente > 0) {
+            Integer precioRol = productoDAO.obtenerPrecioPorRol(p.getId_producto(), idRolCliente);
+            if (precioRol != null && precioRol > 0) {
+                precio = precioRol;
+            }
+        }
+
+        return precio;
+    }
+
+    private void refrescarPrecioProductoActual() {
+        if (productoActual == null) return;
+        int precioAplicado = obtenerPrecioAplicado(productoActual);
+        txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+    }
+    
+     /* This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor. */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        buttonGroup1 = new javax.swing.ButtonGroup();
+        buttonGroup2 = new javax.swing.ButtonGroup();
+        jTabbedPane = new javax.swing.JTabbedPane();
+        jPanel1 = new javax.swing.JPanel();
+        jPanel4 = new javax.swing.JPanel();
+        txtDireccion = new javax.swing.JTextField();
+        txtRUC = new javax.swing.JTextField();
+        txtTelefono = new javax.swing.JTextField();
+        txtCliente = new javax.swing.JTextField();
+        txtNombreProducto = new javax.swing.JTextField();
+        txtCodigoBarra = new javax.swing.JTextField();
+        txtCategoria = new javax.swing.JTextField();
+        txtMarca = new javax.swing.JTextField();
+        txtPrecioVentaMinimo = new javax.swing.JTextField();
+        txtTotal = new javax.swing.JTextField();
+        txtCantidad = new javax.swing.JTextField();
+        jPanel8 = new javax.swing.JPanel();
+        chkPresupuesto = new javax.swing.JCheckBox();
+        lblNumeroVenta = new javax.swing.JLabel();
+        txtPrecioProducto = new javax.swing.JTextField();
+        btnCargar = new javax.swing.JButton();
+        btnLimpiar = new javax.swing.JButton();
+        jPanel5 = new javax.swing.JPanel();
+        lblRolCliente = new javax.swing.JLabel();
+        jlabel = new javax.swing.JLabel();
+        jLabel1 = new javax.swing.JLabel();
+        lblIdCliente = new javax.swing.JLabel();
+        jPanel7 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        tablaProductos = new javax.swing.JTable();
+        jPanel6 = new javax.swing.JPanel();
+        btnFacturarVenta = new javax.swing.JButton();
+        btnCancelarVenta = new javax.swing.JButton();
+        txtPorcentajeDescuento = new javax.swing.JTextField();
+        rbContado = new javax.swing.JRadioButton();
+        rbCredito = new javax.swing.JRadioButton();
+        cmbTipoPago = new javax.swing.JComboBox<>();
+        txtTotalUsd = new javax.swing.JTextField();
+        txtTotalRs = new javax.swing.JTextField();
+        txtTotalGs = new javax.swing.JTextField();
+        txtDescuento = new javax.swing.JTextField();
+        btnBorrarProductoCargado = new javax.swing.JButton();
+        jPanel2 = new javax.swing.JPanel();
+        jPanel3 = new javax.swing.JPanel();
+
+        setClosable(true);
+        setMaximizable(true);
+        setTitle("VENTA");
+
+        jPanel1.setBackground(new java.awt.Color(204, 255, 255));
+        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jPanel4.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel4.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        txtDireccion.setBorder(javax.swing.BorderFactory.createTitledBorder("DIRECCION:"));
+        txtDireccion.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtDireccionKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 10, 180, -1));
+
+        txtRUC.setBorder(javax.swing.BorderFactory.createTitledBorder("RUC/CI:"));
+        txtRUC.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtRUCKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtRUC, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 10, 150, -1));
+
+        txtTelefono.setBorder(javax.swing.BorderFactory.createTitledBorder("TELEFONO:"));
+        txtTelefono.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtTelefonoKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 10, 150, -1));
+
+        txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder("CLIENTE:"));
+        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtClienteKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 220, -1));
+
+        txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("NOMBRE DEL PRODUCTO:"));
+        txtNombreProducto.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNombreProductoKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
+
+        txtCodigoBarra.setBackground(new java.awt.Color(255, 255, 153));
+        txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder("CODIGO DE BARRA:"));
+        txtCodigoBarra.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtCodigoBarraKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtCodigoBarra, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, 223, -1));
+
+        txtCategoria.setBorder(javax.swing.BorderFactory.createTitledBorder("CATEGORIA:"));
+        txtCategoria.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtCategoriaKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 210, -1));
+
+        txtMarca.setBorder(javax.swing.BorderFactory.createTitledBorder("MARCA:"));
+        txtMarca.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtMarcaKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 60, 210, -1));
+
+        txtPrecioVentaMinimo.setEditable(false);
+        txtPrecioVentaMinimo.setBackground(new java.awt.Color(255, 102, 102));
+        txtPrecioVentaMinimo.setBorder(javax.swing.BorderFactory.createTitledBorder("P. VENTA MINIMO:"));
+        txtPrecioVentaMinimo.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtPrecioVentaMinimoKeyPressed(evt);
+            }
+        });
+        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 110, 110, 40));
+
+        txtTotal.setEditable(false);
+        txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL:"));
+        txtTotal.addActionListener(this::txtTotalActionPerformed);
+        txtTotal.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtTotalKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtTotalKeyReleased(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtTotalKeyTyped(evt);
+            }
+        });
+        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 110, 110, -1));
+
+        txtCantidad.setBorder(javax.swing.BorderFactory.createTitledBorder("CANTIDAD:"));
+        txtCantidad.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtCantidadKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtCantidadKeyReleased(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtCantidadKeyTyped(evt);
+            }
+        });
+        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(474, 110, 70, -1));
+
+        jPanel8.setBackground(new java.awt.Color(204, 255, 255));
+        jPanel8.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel8.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        chkPresupuesto.setBackground(new java.awt.Color(255, 255, 255));
+        chkPresupuesto.setFont(new java.awt.Font("Segoe UI", 1, 9)); // NOI18N
+        chkPresupuesto.setText("PRESUPUESTO");
+        jPanel8.add(chkPresupuesto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 90, 20));
+
+        lblNumeroVenta.setBackground(new java.awt.Color(51, 51, 255));
+        lblNumeroVenta.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
+        lblNumeroVenta.setForeground(new java.awt.Color(255, 255, 255));
+        lblNumeroVenta.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0), 2));
+        lblNumeroVenta.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        lblNumeroVenta.setOpaque(true);
+        jPanel8.add(lblNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 20));
+
+        jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 70, 110, 80));
+
+        txtPrecioProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("PRECIO:"));
+        txtPrecioProducto.addActionListener(this::txtPrecioProductoActionPerformed);
+        jPanel4.add(txtPrecioProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 110, 110, -1));
+
+        btnCargar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/add.png"))); // NOI18N
+        btnCargar.addActionListener(this::btnCargarActionPerformed);
+        btnCargar.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                btnCargarKeyPressed(evt);
+            }
+        });
+        jPanel4.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 110, 30, 40));
+
+        btnLimpiar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/clean.png"))); // NOI18N
+        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
+        jPanel4.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(710, 110, 30, 40));
+
+        jPanel5.setBackground(new java.awt.Color(204, 255, 255));
+        jPanel5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel5.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblRolCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jPanel5.add(lblRolCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 70, 10));
+
+        jlabel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jlabel.setText("ID CLIENTE:");
+        jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, -1, -1));
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel1.setText("T.C:");
+        jPanel5.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 10, -1, 10));
+
+        lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 30, 30, -1));
+
+        jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 10, 110, 50));
+
+        jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 11, 870, 160));
+
+        jPanel7.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel7.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel7.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        tablaProductos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "PRODUCTO", "PRECIO", "CANTIDAD", "MARCA", "TOTAL"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaProductosMouseClicked(evt);
+            }
+        });
+        jScrollPane1.setViewportView(tablaProductos);
+
+        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 290));
+
+        jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 870, 290));
+
+        jPanel6.setBackground(new java.awt.Color(204, 255, 255));
+        jPanel6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel6.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        btnFacturarVenta.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        btnFacturarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/factura.png"))); // NOI18N
+        btnFacturarVenta.setText("FACTURAR");
+        btnFacturarVenta.addActionListener(this::btnFacturarVentaActionPerformed);
+        jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(690, 60, 170, 40));
+
+        btnCancelarVenta.setBackground(new java.awt.Color(255, 102, 102));
+        btnCancelarVenta.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        btnCancelarVenta.setText("CANCELAR");
+        btnCancelarVenta.addActionListener(this::btnCancelarVentaActionPerformed);
+        jPanel6.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 60, 123, 40));
+
+        txtPorcentajeDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("% :"));
+        jPanel6.add(txtPorcentajeDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 10, 40, 40));
+
+        rbContado.setBackground(new java.awt.Color(255, 255, 255));
+        rbContado.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        rbContado.setSelected(true);
+        rbContado.setText("CONTADO");
+        jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 90, -1));
+
+        rbCredito.setBackground(new java.awt.Color(255, 255, 255));
+        rbCredito.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        rbCredito.setText("CREDITO");
+        jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 40, 90, -1));
+
+        cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "EFECTIVO", "TRANSFERENCIA", "QR" }));
+        jPanel6.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 130, -1));
+
+        txtTotalUsd.setEditable(false);
+        txtTotalUsd.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        txtTotalUsd.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL $:"));
+        jPanel6.add(txtTotalUsd, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 10, 90, 40));
+
+        txtTotalRs.setEditable(false);
+        txtTotalRs.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        txtTotalRs.setToolTipText("");
+        txtTotalRs.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL RS:"));
+        jPanel6.add(txtTotalRs, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 10, 90, 40));
+
+        txtTotalGs.setEditable(false);
+        txtTotalGs.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
+        txtTotalGs.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL GS:"));
+        txtTotalGs.addActionListener(this::txtTotalGsActionPerformed);
+        txtTotalGs.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtTotalGsKeyReleased(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtTotalGsKeyTyped(evt);
+            }
+        });
+        jPanel6.add(txtTotalGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 10, 140, 40));
+
+        txtDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("DESCUENTO:"));
+        jPanel6.add(txtDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 10, 120, -1));
+
+        btnBorrarProductoCargado.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/borrar.png"))); // NOI18N
+        btnBorrarProductoCargado.addActionListener(this::btnBorrarProductoCargadoActionPerformed);
+        jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 40, 40));
+
+        jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 870, 110));
+
+        jTabbedPane.addTab("CREAR VENTA", jPanel1);
+
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 890, Short.MAX_VALUE)
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 590, Short.MAX_VALUE)
+        );
+
+        jTabbedPane.addTab("FILTRAR VENTA", jPanel2);
+
+        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
+        jPanel3.setLayout(jPanel3Layout);
+        jPanel3Layout.setHorizontalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 890, Short.MAX_VALUE)
+        );
+        jPanel3Layout.setVerticalGroup(
+            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGap(0, 590, Short.MAX_VALUE)
+        );
+
+        jTabbedPane.addTab("DEVOLUCION", jPanel3);
+
+        getContentPane().add(jTabbedPane, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnFacturarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFacturarVentaActionPerformed
+        // Validar que hay productos
+        if (modeloTabla.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this,
+                "No hay productos para facturar",
+                "Tabla vacía",
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        int totalGs = Integer.parseInt(txtTotalGs.getText().replace(".", "").trim());
+
+        if (totalGs <= 0) {
+            JOptionPane.showMessageDialog(this,
+                "El total debe ser mayor a 0",
+                "Total inválido",
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        
+        try {
+            // Crear venta
+            Ventas nuevaVenta = new Ventas();
+            nuevaVenta.setFecha(LocalDateTime.now());
+            
+            // ID Cliente
+            String clienteTexto = txtCliente.getText().trim();
+            if (!clienteTexto.isEmpty()) {
+                try {
+                    int idCliente = Integer.parseInt(clienteTexto);
+                    nuevaVenta.setIdCliente(idCliente);
+                } catch (NumberFormatException e) {
+                    nuevaVenta.setIdCliente(null);
+                }
+            }
+            
+            // Total y tipo de pago
+            nuevaVenta.setTotalGs(totalVentaGs);
+            nuevaVenta.setTipoPago(cmbTipoPago.getSelectedItem().toString());
+            
+            // Guardar venta
+            if (ventasDAO.insertar(nuevaVenta)) {
+                
+                // Actualizar stock de productos
+                actualizarStockProductos();
+                
+                JOptionPane.showMessageDialog(this,
+                    "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
+                    "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
+                    "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
+                    "Tipo de Pago: " + nuevaVenta.getTipoPago(),
+                    "Venta Exitosa",
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                limpiarFormulario();
+                actualizarNumeroVenta();
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Error al registrar la venta",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
+            }
+            
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnFacturarVentaActionPerformed
+
+    private void btnCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarVentaActionPerformed
+        if (modeloTabla.getRowCount() > 0 || !txtCodigoBarra.getText().isEmpty()) {
+            int confirmacion = JOptionPane.showConfirmDialog(this,
+                "¿Está seguro de cancelar esta venta?",
+                "Confirmar cancelación",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+            
+            if (confirmacion == JOptionPane.YES_OPTION) {
+                limpiarFormulario();
+                txtTotalGs.setText("0");
+                txtTotalUsd.setText("0,00");
+                txtTotalRs.setText("0,00");
+            }
+        } else {
+            limpiarFormulario();
+            txtTotalGs.setText("0");
+            txtTotalUsd.setText("0,00");
+            txtTotalRs.setText("0,00");
+        }
+    }//GEN-LAST:event_btnCancelarVentaActionPerformed
+
+    private void btnCargarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCargarActionPerformed
+        agregarProductoATabla();
+    }//GEN-LAST:event_btnCargarActionPerformed
+
+    private void txtCodigoBarraKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCodigoBarraKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String codigoBarra = txtCodigoBarra.getText().trim();
+            
+            if (!codigoBarra.isEmpty()) {
+                buscarPorCodigoBarra(codigoBarra);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese un código de barra",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtCodigoBarraKeyPressed
+
+    private void txtCategoriaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String categoria = txtCategoria.getText().trim();
+            
+            if (!categoria.isEmpty()) {
+                buscarPorCategoria(categoria);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese una categoría",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtCategoriaKeyPressed
+
+    private void txtNombreProductoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String busqueda = txtNombreProducto.getText().trim();
+            
+            if (!busqueda.isEmpty()) {
+                buscarPorNombreOId(busqueda);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese un nombre o ID de producto",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtNombreProductoKeyPressed
+
+    private void txtMarcaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyPressed
+         if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String marca = txtMarca.getText().trim();
+            
+            if (!marca.isEmpty()) {
+                buscarPorMarca(marca);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese una marca",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtMarcaKeyPressed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        txtCodigoBarra.setText("");
+        txtNombreProducto.setText("");
+        txtCategoria.setText("");
+        txtMarca.setText("");
+        txtPrecioVentaMinimo.setText("");
+        txtCantidad.setText("");
+        txtTotal.setText("");
+    }//GEN-LAST:event_btnLimpiarActionPerformed
+
+    private void txtTotalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalActionPerformed
+        
+    }//GEN-LAST:event_txtTotalActionPerformed
+
+    private void txtCantidadKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyReleased
+        calcularTotalLineaActual();
+    }//GEN-LAST:event_txtCantidadKeyReleased
+
+    private void txtPrecioVentaMinimoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtPrecioVentaMinimo.transferFocus();
+        }
+    }//GEN-LAST:event_txtPrecioVentaMinimoKeyPressed
+
+    private void txtCantidadKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtCantidad.transferFocus();
+        }
+    }//GEN-LAST:event_txtCantidadKeyPressed
+
+    private void txtTotalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtTotal.transferFocus();
+        }
+    }//GEN-LAST:event_txtTotalKeyPressed
+
+    private void btnCargarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnCargarKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            btnCargar.doClick(); // Simula un click en el botón
+        }
+    }//GEN-LAST:event_btnCargarKeyPressed
+
+    private void txtCantidadKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtCantidadKeyTyped
+
+    private void txtTotalKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyReleased
+        txtTotal.setText(GsFormatter.formatTextoNumerico(txtTotal.getText()));
+    }//GEN-LAST:event_txtTotalKeyReleased
+
+    private void txtTotalKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtTotalKeyTyped
+
+    private void txtClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.NOMBRE_O_ID);
+        }
+    }//GEN-LAST:event_txtClienteKeyPressed
+
+    private void txtTelefonoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.TELEFONO);
+        }
+    }//GEN-LAST:event_txtTelefonoKeyPressed
+
+    private void txtDireccionKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
+        }
+
+    }//GEN-LAST:event_txtDireccionKeyPressed
+
+    private void txtRUCKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRUCKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.RUC);
+        }
+    }//GEN-LAST:event_txtRUCKeyPressed
+
+    private void txtPrecioProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioProductoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtPrecioProductoActionPerformed
+
+    private void txtTotalGsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalGsActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtTotalGsActionPerformed
+
+    private void txtTotalGsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyReleased
+        txtTotalGs.setText(GsFormatter.formatTextoNumerico(txtTotalGs.getText()));
+    }//GEN-LAST:event_txtTotalGsKeyReleased
+
+    private void txtTotalGsKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtTotalGsKeyTyped
+
+    private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
+            if (evt.getClickCount() == 2) {
+
+            filaEditando = tablaProductos.getSelectedRow();
+            if (filaEditando == -1) return;
+
+            // visibles / ocultos
+            txtCodigoBarra.setText(modeloTabla.getValueAt(filaEditando, 1).toString());
+            txtNombreProducto.setText(modeloTabla.getValueAt(filaEditando, 2).toString());
+            txtCategoria.setText(modeloTabla.getValueAt(filaEditando, 3).toString());
+
+            // precio aplicado
+            txtPrecioVentaMinimo.setText(modeloTabla.getValueAt(filaEditando, 5).toString());
+
+            txtCantidad.setText(modeloTabla.getValueAt(filaEditando, 6).toString());
+            txtMarca.setText(modeloTabla.getValueAt(filaEditando, 7).toString());
+
+            calcularTotalLineaActual();
+
+            txtCantidad.requestFocus();
+            txtCantidad.selectAll();
+        }
+    }//GEN-LAST:event_tablaProductosMouseClicked
+
+    private void btnBorrarProductoCargadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBorrarProductoCargadoActionPerformed
+        eliminarProductoSeleccionado();
+    }//GEN-LAST:event_btnBorrarProductoCargadoActionPerformed
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBorrarProductoCargado;
+    private javax.swing.JButton btnCancelarVenta;
+    private javax.swing.JButton btnCargar;
+    private javax.swing.JButton btnFacturarVenta;
+    private javax.swing.JButton btnLimpiar;
+    private javax.swing.ButtonGroup buttonGroup1;
+    private javax.swing.ButtonGroup buttonGroup2;
+    private javax.swing.JCheckBox chkPresupuesto;
+    private javax.swing.JComboBox<String> cmbTipoPago;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JPanel jPanel4;
+    private javax.swing.JPanel jPanel5;
+    private javax.swing.JPanel jPanel6;
+    private javax.swing.JPanel jPanel7;
+    private javax.swing.JPanel jPanel8;
+    private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JTabbedPane jTabbedPane;
+    private javax.swing.JLabel jlabel;
+    private javax.swing.JLabel lblIdCliente;
+    private javax.swing.JLabel lblNumeroVenta;
+    private javax.swing.JLabel lblRolCliente;
+    private javax.swing.JRadioButton rbContado;
+    private javax.swing.JRadioButton rbCredito;
+    private javax.swing.JTable tablaProductos;
+    private javax.swing.JTextField txtCantidad;
+    private javax.swing.JTextField txtCategoria;
+    private javax.swing.JTextField txtCliente;
+    private javax.swing.JTextField txtCodigoBarra;
+    private javax.swing.JTextField txtDescuento;
+    private javax.swing.JTextField txtDireccion;
+    private javax.swing.JTextField txtMarca;
+    private javax.swing.JTextField txtNombreProducto;
+    private javax.swing.JTextField txtPorcentajeDescuento;
+    private javax.swing.JTextField txtPrecioProducto;
+    private javax.swing.JTextField txtPrecioVentaMinimo;
+    private javax.swing.JTextField txtRUC;
+    private javax.swing.JTextField txtTelefono;
+    private javax.swing.JTextField txtTotal;
+    private javax.swing.JTextField txtTotalGs;
+    private javax.swing.JTextField txtTotalRs;
+    private javax.swing.JTextField txtTotalUsd;
+    // End of variables declaration//GEN-END:variables
+}
