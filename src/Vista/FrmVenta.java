@@ -47,6 +47,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
     public FrmVenta() {
         initComponents();
+        inicializarTabla();        // ← PRIMERO, antes de todo
+
+        tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaProductosMouseClicked(evt);
+            }
+        });
         
         tablaProductos.addKeyListener(new KeyAdapter() {
             public void keyPressed(KeyEvent e) {
@@ -55,37 +62,39 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
             }
         });
-        
+
         btnBorrarProductoCargado.setEnabled(false);
         tablaProductos.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 btnBorrarProductoCargado.setEnabled(tablaProductos.getSelectedRow() != -1);
             }
         });
-        
-        estiloTotal(txtTotalGs, 18, new java.awt.Color(180, 0, 0)); // GS rojo grande
+
+        estiloTotal(txtTotalGs, 18, new java.awt.Color(180, 0, 0));
         estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK);
         estiloTotal(txtTotalRs, 14, java.awt.Color.BLACK);
         txtTotalGs.setText("0"); txtTotalUsd.setText("0,00"); txtTotalRs.setText("0,00");
-        
-        setClosable(true);      // Puede cerrarse
-        setMaximizable(true);   // Puede maximizarse
-        setIconifiable(false);   // Puede minimizarse
-        setResizable(false);     // Puede redimensionarse
+
+        setClosable(true);
+        setMaximizable(true);
+        setIconifiable(false);
+        setResizable(false);
         ventasDAO = new VentasDAO();
         productoDAO = new ProductosDAO();
-        cliDAO = new ClientesDAO(); 
+        cliDAO = new ClientesDAO();
         setTitle("VENTA");
         setSize(902, 653);
         aplicarListenerRecursivo(this);
-        inicializarTabla();
         configurarComponentes();
-        //configurarEventos();
-        aplicarFormatoPrecios();
         lblNumeroVenta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         actualizarNumeroVenta();
         configurarAtajos();
         ResizeUtil.hacerResponsive(this);
+        modeloTabla = (DefaultTableModel) tablaProductos.getModel();
+    }
+    
+    private DefaultTableModel getModelo() {
+        return (DefaultTableModel) tablaProductos.getModel();
     }
     
     private void configurarAtajos() {
@@ -234,25 +243,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         modeloTabla = new DefaultTableModel(
             new Object[][]{},
             new String[]{
-                "ID_PROD",      // 0 oculto
-                "COD_BARRA",    // 1 oculto
-                "PRODUCTO",     // 2 visible
-                "CATEGORIA",    // 3 oculto
-                "PRECIO_MIN",   // 4 oculto (precio mínimo o precio rol base)
-                "PRECIO",       // 5 visible (precio aplicado)
-                "CANTIDAD",     // 6 visible
-                "MARCA",        // 7 visible
-                "TOTAL",        // 8 visible
-                "COSTO",        // 9 oculto
-                "STOCK"         // 10 oculto
+                "ID_PROD", "COD_BARRA", "PRODUCTO", "CATEGORIA",
+                "PRECIO_MIN", "PRECIO", "CANTIDAD", "MARCA",
+                "TOTAL", "COSTO", "STOCK"
             }
         ) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
 
         tablaProductos.setModel(modeloTabla);
+        modeloTabla = (DefaultTableModel) tablaProductos.getModel();
 
-        // ocultar columnas
+        // Ocultar columnas
         ocultarColumna(0);
         ocultarColumna(1);
         ocultarColumna(3);
@@ -260,7 +262,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ocultarColumna(9);
         ocultarColumna(10);
 
-        aplicarFormatoPrecios();
+        // Aplicar renderers DESPUÉS de setModel
+        MilesRenderer renderer = new MilesRenderer();
+        tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
+        tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
+        tablaProductos.getColumnModel().getColumn(8).setCellRenderer(renderer);
     }
     
     private void ocultarColumna(int index) {
@@ -333,137 +339,107 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     
     /* ========== AGREGAR PRODUCTO A LA TABLA ========== */
     private void agregarProductoATabla() {
-       try {
-           // =========================
-           // 1) VALIDACIONES BÁSICAS
-           // =========================
-           String cantidadTexto = txtCantidad.getText().replace(".", "").trim();
+        try {
+            String cantidadTexto = txtCantidad.getText().replace(".", "").trim();
 
-           if (cantidadTexto.isEmpty()) {
-               JOptionPane.showMessageDialog(this,
-                   "Ingrese la cantidad",
-                   "Campo vacío",
-                   JOptionPane.WARNING_MESSAGE);
-               txtCantidad.requestFocus();
-               return;
-           }
+            if (cantidadTexto.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Ingrese la cantidad", "Campo vacío", JOptionPane.WARNING_MESSAGE);
+                txtCantidad.requestFocus();
+                return;
+            }
 
-           int cantidad = Integer.parseInt(cantidadTexto);
+            int cantidad = Integer.parseInt(cantidadTexto);
 
-           if (cantidad <= 0) {
-               JOptionPane.showMessageDialog(this,
-                   "La cantidad debe ser mayor a 0",
-                   "Cantidad inválida",
-                   JOptionPane.WARNING_MESSAGE);
-               txtCantidad.requestFocus();
-               return;
-           }
+            if (cantidad <= 0) {
+                JOptionPane.showMessageDialog(this, "La cantidad debe ser mayor a 0", "Cantidad inválida", JOptionPane.WARNING_MESSAGE);
+                txtCantidad.requestFocus();
+                return;
+            }
 
-           // precio aplicado
-           int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
-           int totalLinea = precio * cantidad;
+            int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
+            int totalLinea = precio * cantidad;
 
-           // =========================
-           // 2) MODO EDICIÓN
-           // =========================
-           if (filaEditando != -1) {
+            // MODO EDICIÓN
+            if (filaEditando != -1) {
+                getModelo().setValueAt(precio, filaEditando, 5);
+                getModelo().setValueAt(cantidad, filaEditando, 6);
+                getModelo().setValueAt(totalLinea, filaEditando, 8);
+                filaEditando = -1;
+                txtTotal.setText(GsFormatter.format(totalLinea));
+                recalcularTotalesDesdeTabla();
+                limpiarCamposProducto();
+                txtCodigoBarra.requestFocus();
+                return;
+            }
 
-               // NO dependas de productoActual acá
-               modeloTabla.setValueAt(precio, filaEditando, 1);
-               modeloTabla.setValueAt(cantidad, filaEditando, 2);
-               modeloTabla.setValueAt(totalLinea, filaEditando, 4);
+            // MODO NORMAL
+            if (productoActual == null) {
+                JOptionPane.showMessageDialog(this, "Primero debe buscar un producto", "Sin producto", JOptionPane.WARNING_MESSAGE);
+                txtCodigoBarra.requestFocus();
+                return;
+            }
 
-               filaEditando = -1;
+            if (cantidad > productoActual.getStock()) {
+                int confirmacion = JOptionPane.showConfirmDialog(this,
+                    "Stock insuficiente\nCantidad solicitada: " + cantidad +
+                    "\nStock disponible: " + productoActual.getStock() + "\n\n¿Desea continuar de todas formas?",
+                    "Stock Insuficiente", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                if (confirmacion != JOptionPane.YES_OPTION) return;
+            }
 
-               txtTotal.setText(String.valueOf(totalLinea));
-               recalcularTotalesDesdeTabla();
+            int costo = productoActual.getPrecio_compra();
+            if (precio <= costo) {
+                JOptionPane.showMessageDialog(this,
+                    "Venta bloqueada: el precio no puede ser menor o igual al costo.\nCosto: " + costo + "\nPrecio: " + precio,
+                    "Precio inválido", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-               limpiarCamposProducto();
-               txtCodigoBarra.requestFocus();
-               return;
-           }
-
-           // =========================
-           // 3) MODO NORMAL (AGREGAR)
-           // =========================
-           if (productoActual == null) {
-               JOptionPane.showMessageDialog(this,
-                   "Primero debe buscar un producto",
-                   "Sin producto",
-                   JOptionPane.WARNING_MESSAGE);
-               txtCodigoBarra.requestFocus();
-               return;
-           }
-
-           // stock
-           if (cantidad > productoActual.getStock()) {
-               int confirmacion = JOptionPane.showConfirmDialog(this,
-                   "Stock insuficiente\n" +
-                   "Cantidad solicitada: " + cantidad + "\n" +
-                   "Stock disponible: " + productoActual.getStock() + "\n\n" +
-                   "¿Desea continuar de todas formas?",
-                   "Stock Insuficiente",
-                   JOptionPane.YES_NO_OPTION,
-                   JOptionPane.WARNING_MESSAGE);
-
-               if (confirmacion != JOptionPane.YES_OPTION) return;
-           }
-
-           // bloqueo por costo
-           int costo = productoActual.getPrecio_compra();
-           if (precio <= costo) {
-               JOptionPane.showMessageDialog(this,
-                   "Venta bloqueada: el precio no puede ser menor o igual al costo.\n" +
-                   "Costo: " + costo + "\nPrecio: " + precio,
-                   "Precio inválido",
-                   JOptionPane.ERROR_MESSAGE);
-               return;
-           }
-
-           String nombreProducto = productoActual.getNombre();
-           String marca = productoActual.getMarca();
-
-           Object[] fila = {
-                productoActual.getId_producto(),          // 0
-                productoActual.getCodigo_barra(),         // 1 (si existe getter)
-                productoActual.getNombre(),               // 2
-                productoActual.getCategoria(),            // 3
-                productoActual.getPrecio_venta(),         // 4 (o precio mínimo/base)
-                precio,                                   // 5 (precio aplicado)
-                cantidad,                                 // 6
-                productoActual.getMarca(),                // 7
-                totalLinea,                               // 8
-                productoActual.getPrecio_compra(),        // 9
-                productoActual.getStock()                 // 10
+            Object[] fila = {
+                productoActual.getId_producto(),
+                productoActual.getCodigo_barra(),
+                productoActual.getNombre(),
+                productoActual.getCategoria(),
+                productoActual.getPrecio_venta(),
+                precio,
+                cantidad,
+                productoActual.getMarca(),
+                totalLinea,
+                productoActual.getPrecio_compra(),
+                productoActual.getStock()
             };
-            modeloTabla.addRow(fila);
 
-           txtTotal.setText(GsFormatter.format(totalLinea));
-           recalcularTotalesDesdeTabla();
+            getModelo().addRow(fila);
 
-           limpiarCamposProducto();
-           productoActual = null;
-           txtCodigoBarra.requestFocus();
+            // Verificación debug (podés eliminar después de confirmar que funciona)
+            System.out.println("¿Mismo modelo? " + (getModelo() == tablaProductos.getModel()));
+            System.out.println("Filas tras addRow: " + getModelo().getRowCount());
 
-       } catch (NumberFormatException e) {
-           JOptionPane.showMessageDialog(this,
-               "La cantidad y el precio deben ser números válidos",
-               "Error",
-               JOptionPane.ERROR_MESSAGE);
-           txtCantidad.requestFocus();
-       }
-   }
-   
+            tablaProductos.revalidate();
+            tablaProductos.repaint();
+
+            int ultimaFila = getModelo().getRowCount() - 1;
+            tablaProductos.scrollRectToVisible(tablaProductos.getCellRect(ultimaFila, 0, true));
+
+            txtTotal.setText(GsFormatter.format(totalLinea));
+            recalcularTotalesDesdeTabla();
+            limpiarCamposProducto();
+            productoActual = null;
+            txtCodigoBarra.requestFocus();
+
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "La cantidad y el precio deben ser números válidos", "Error", JOptionPane.ERROR_MESSAGE);
+            txtCantidad.requestFocus();
+        }
+    }
+
+    
     // ========== ACTUALIZAR STOCK ==========
     private void actualizarStockProductos() {
-        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-            String nombreProducto = modeloTabla.getValueAt(i, 0).toString();
-            int cantidad = Integer.parseInt(modeloTabla.getValueAt(i, 2).toString());
-            
-            Productos prod = productoDAO.buscarPorNombre(nombreProducto);
-            if (prod != null) {
-                productoDAO.actualizarStock(prod.getId_producto(), cantidad);
-            }
+        for (int i = 0; i < getModelo().getRowCount(); i++) {
+            int idProducto = (int) getModelo().getValueAt(i, 0);
+            int cantidad   = (int) getModelo().getValueAt(i, 6);
+            productoDAO.actualizarStock(idProducto, cantidad);
         }
     }
     
@@ -655,7 +631,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtRUC.setText("");
         txtTelefono.setText("");
         limpiarCamposProducto();
-        modeloTabla.setRowCount(0);
+        getModelo().setRowCount(0);
         totalVenta = 0;
         txtTotal.setText("");
         productoActual = null;
@@ -665,9 +641,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         idClienteSeleccionado = 0;
         idRolCliente = 0;
         nombreRolCliente = "OCASIONAL";
-        txtTotalGs.setText("");
-        txtTotalUsd.setText("");
-        txtTotalRs.setText("");
+        txtTotalGs.setText("0");
+        txtTotalUsd.setText("0,00");
+        txtTotalRs.setText("0,00");
     }
 
     // ========== LIMPIAR CAMPOS PRODUCTO ==========
@@ -762,22 +738,14 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void eliminarProductoSeleccionado() {
         int fila = tablaProductos.getSelectedRow();
         if (fila == -1) {
-            JOptionPane.showMessageDialog(this,
-                "Seleccione un producto para eliminar",
-                "Sin selección",
-                JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Seleccione un producto para eliminar", "Sin selección", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int confirm = JOptionPane.showConfirmDialog(this,
-            "¿Eliminar producto seleccionado?",
-            "Confirmar",
-            JOptionPane.YES_NO_OPTION);
-        
+        int confirm = JOptionPane.showConfirmDialog(this, "¿Eliminar producto seleccionado?", "Confirmar", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) return;
-        
-        modeloTabla.removeRow(fila);
 
+        getModelo().removeRow(fila);
         recalcularTotalesDesdeTabla();
     }
     
@@ -1028,14 +996,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jPanel7.setBackground(new java.awt.Color(255, 255, 255));
         jPanel7.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
-        jPanel7.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+        jPanel7.setLayout(new java.awt.BorderLayout());
 
         tablaProductos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null},
+                {null, null, null, null, null}
             },
             new String [] {
-                "PRODUCTO", "PRECIO", "CANTIDAD", "MARCA", "TOTAL"
+                "PRODUCTOS", "PRECIO", "CANTIDAD", "MARCA", "TOTAL"
             }
         ) {
             boolean[] canEdit = new boolean [] {
@@ -1053,7 +1024,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tablaProductos);
 
-        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 290));
+        jPanel7.add(jScrollPane1, java.awt.BorderLayout.CENTER);
 
         jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 870, 290));
 
@@ -1414,33 +1385,27 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         if (!GsFormatter.esDigito(car)) evt.consume();
     }//GEN-LAST:event_txtTotalGsKeyTyped
 
-    private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
-            if (evt.getClickCount() == 2) {
+    private void btnBorrarProductoCargadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBorrarProductoCargadoActionPerformed
+        eliminarProductoSeleccionado();
+    }//GEN-LAST:event_btnBorrarProductoCargadoActionPerformed
 
+    private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
+        if (evt.getClickCount() == 2) {
             filaEditando = tablaProductos.getSelectedRow();
             if (filaEditando == -1) return;
 
-            // visibles / ocultos
-            txtCodigoBarra.setText(modeloTabla.getValueAt(filaEditando, 1).toString());
-            txtNombreProducto.setText(modeloTabla.getValueAt(filaEditando, 2).toString());
-            txtCategoria.setText(modeloTabla.getValueAt(filaEditando, 3).toString());
-
-            // precio aplicado
-            txtPrecioVentaMinimo.setText(modeloTabla.getValueAt(filaEditando, 5).toString());
-
-            txtCantidad.setText(modeloTabla.getValueAt(filaEditando, 6).toString());
-            txtMarca.setText(modeloTabla.getValueAt(filaEditando, 7).toString());
+            txtCodigoBarra.setText(getModelo().getValueAt(filaEditando, 1).toString());
+            txtNombreProducto.setText(getModelo().getValueAt(filaEditando, 2).toString());
+            txtCategoria.setText(getModelo().getValueAt(filaEditando, 3).toString());
+            txtPrecioVentaMinimo.setText(getModelo().getValueAt(filaEditando, 5).toString());
+            txtCantidad.setText(getModelo().getValueAt(filaEditando, 6).toString());
+            txtMarca.setText(getModelo().getValueAt(filaEditando, 7).toString());
 
             calcularTotalLineaActual();
-
             txtCantidad.requestFocus();
             txtCantidad.selectAll();
         }
     }//GEN-LAST:event_tablaProductosMouseClicked
-
-    private void btnBorrarProductoCargadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBorrarProductoCargadoActionPerformed
-        eliminarProductoSeleccionado();
-    }//GEN-LAST:event_btnBorrarProductoCargadoActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBorrarProductoCargado;
