@@ -44,7 +44,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private int idClienteSeleccionado = 0;
     private int idRolCliente = 0;              // 0 = sin cliente / ocasional por defecto
     private String nombreRolCliente = "OCASIONAL";
-    private int totalVentaGs = 0;
+    private double totalVentaGs = 0;
     // definí tus cotizaciones (después las podés leer desde tabla monedas)
     private double cotizacionUsd = 7300.0; // ejemplo
     private double cotizacionRs  = 1500.0; // ejemplo
@@ -739,18 +739,22 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }
  
     private void recalcularTotalesDesdeTabla() {
-        int total = 0;
+        long total = 0;
+
         for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-            Object valor = modeloTabla.getValueAt(i, 8);
+            Object valor = modeloTabla.getValueAt(i, 8); // TOTAL linea
             if (valor != null) {
-                total += Integer.parseInt(valor.toString().replace(".", ""));
+                String limpio = valor.toString().replace(".", "").trim();
+                if (!limpio.isEmpty()) {
+                    total += Long.parseLong(limpio);
+                }
             }
         }
 
         totalVentaGs = total;
 
         // GS
-        txtTotalGs.setText(GsFormatter.format(totalVentaGs));
+        txtTotalGs.setText(GsFormatter.format((long) totalVentaGs));
 
         // USD y RS
         double totalUsd = totalVentaGs / cotizacionUsd;
@@ -904,7 +908,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ffHasta = new javax.swing.JFormattedTextField();
         jLabel3 = new javax.swing.JLabel();
         ffDesde = new javax.swing.JFormattedTextField();
-        jComboBox1 = new javax.swing.JComboBox<>();
+        cmbFiltrarTipoPago = new javax.swing.JComboBox<>();
         btnFiltrar = new javax.swing.JButton();
         btnLimpiarCampos = new javax.swing.JButton();
         txtNumeroVenta = new javax.swing.JTextField();
@@ -919,7 +923,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnHoy = new javax.swing.JButton();
         btnAyer = new javax.swing.JButton();
         jButton2 = new javax.swing.JButton();
-        jComboBox2 = new javax.swing.JComboBox<>();
+        cmbEstado = new javax.swing.JComboBox<>();
         jLabel9 = new javax.swing.JLabel();
         btnExportarExcel = new javax.swing.JButton();
         btnExportarPdf = new javax.swing.JButton();
@@ -943,6 +947,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtDireccion.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtDireccionKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtDireccionKeyReleased(evt);
             }
         });
         jPanel4.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 10, 180, -1));
@@ -968,6 +975,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtClienteKeyPressed(evt);
             }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtClienteKeyReleased(evt);
+            }
         });
         jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 220, -1));
 
@@ -975,6 +985,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtNombreProducto.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtNombreProductoKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtNombreProductoKeyReleased(evt);
             }
         });
         jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
@@ -993,6 +1006,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtCategoriaKeyPressed(evt);
             }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtCategoriaKeyReleased(evt);
+            }
         });
         jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 210, -1));
 
@@ -1000,6 +1016,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtMarca.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtMarcaKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtMarcaKeyReleased(evt);
             }
         });
         jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 60, 210, -1));
@@ -1232,8 +1251,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
         jPanel9.add(ffDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 70, 20));
 
-        jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
-        jPanel9.add(jComboBox1, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 10, -1, 20));
+        cmbFiltrarTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
+        jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 10, -1, 20));
 
         btnFiltrar.setText("FILTRAR");
         btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
@@ -1287,9 +1306,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jButton2.setText("ESTA SEMANA");
         jPanel9.add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(700, 50, 170, 40));
 
-        jComboBox2.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FACTURADO", "PRESUPUESTO", "ANULADO" }));
-        jComboBox2.setSelectedIndex(1);
-        jPanel9.add(jComboBox2, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 80, -1, 20));
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FACTURADO", "PRESUPUESTO", "ANULADO" }));
+        cmbEstado.setSelectedIndex(1);
+        jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 80, -1, 20));
 
         jLabel9.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel9.setText("ESTADO:");
@@ -1687,8 +1706,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         LocalDate desde = parseFecha(ffDesde.getText());
         LocalDate hasta = parseFecha(ffHasta.getText());
 
-        String tipoPago = cmbTipoPago.getSelectedItem().toString();
-        String cliente = txtFCliente.getText();
+        String tipoPago = cmbFiltrarTipoPago.getSelectedItem().toString(); // combo del panel FILTRAR
+        String cliente = txtFCliente.getText().trim();
+        String estado  = cmbEstado.getSelectedItem().toString();  // FACTURADO/PRESUPUESTO/ANULADO
+        String usuario = cmbUsuario.getSelectedItem().toString();  // si vas a filtrar por usuario
+        String vendedor = cmbVendedor.getSelectedItem().toString();// si vas a filtrar por vendedor
 
         Integer nroVenta = null;
         if (!txtNumeroVenta.getText().isBlank() && 
@@ -1697,20 +1719,43 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
 
         List<VentasDAO.VentaRow> filas =
-                ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, nroVenta);
+                    ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
 
         modelVentas.setRowCount(0);
 
         for (VentasDAO.VentaRow v : filas) {
             modelVentas.addRow(new Object[]{
-                    v.idVenta,
-                    v.fecha,
-                    v.cliente,
-                    v.tipoPago,
-                    v.totalGs
+                v.idVenta,
+                v.fecha,
+                v.cliente,
+                v.tipoPago,
+                v.totalGs,
+                v.vendedor,
+                v.usuario,
+                v.estado
             });
         }
     }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
+         txtCliente.setText(txtCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtClienteKeyReleased
+
+    private void txtNombreProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyReleased
+        txtNombreProducto.setText(txtNombreProducto.getText().toUpperCase());
+    }//GEN-LAST:event_txtNombreProductoKeyReleased
+
+    private void txtCategoriaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyReleased
+        txtCategoria.setText(txtCategoria.getText().toUpperCase());
+    }//GEN-LAST:event_txtCategoriaKeyReleased
+
+    private void txtMarcaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyReleased
+        txtMarca.setText(txtMarca.getText().toUpperCase());
+    }//GEN-LAST:event_txtMarcaKeyReleased
+
+    private void txtDireccionKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyReleased
+        txtDireccion.setText(txtDireccion.getText().toUpperCase());
+    }//GEN-LAST:event_txtDireccionKeyReleased
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
@@ -1727,14 +1772,14 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.ButtonGroup buttonGroup1;
     private javax.swing.ButtonGroup buttonGroup2;
     private javax.swing.JCheckBox chkPresupuesto;
+    private javax.swing.JComboBox<String> cmbEstado;
+    private javax.swing.JComboBox<String> cmbFiltrarTipoPago;
     private javax.swing.JComboBox<String> cmbTipoPago;
     private javax.swing.JComboBox<String> cmbUsuario;
     private javax.swing.JComboBox<String> cmbVendedor;
     private javax.swing.JFormattedTextField ffDesde;
     private javax.swing.JFormattedTextField ffHasta;
     private javax.swing.JButton jButton2;
-    private javax.swing.JComboBox<String> jComboBox1;
-    private javax.swing.JComboBox<String> jComboBox2;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
