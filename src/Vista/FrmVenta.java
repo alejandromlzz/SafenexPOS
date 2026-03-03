@@ -433,7 +433,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }
 
-    
     // ========== ACTUALIZAR STOCK ==========
     private void actualizarStockProductos() {
         for (int i = 0; i < getModelo().getRowCount(); i++) {
@@ -658,34 +657,27 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }
     
     private void calcularTotalLineaActual() {
-        if (productoActual == null) {
+        String precioStr = txtPrecioVentaMinimo.getText().replace(".", "").trim();
+        String cantTxt   = txtCantidad.getText().replace(".", "").trim();
+
+        if (precioStr.isEmpty() || cantTxt.isEmpty()) {
             txtTotal.setText("");
             return;
         }
 
-        String cantTxt = txtCantidad.getText().replace(".", "").trim();
-        if (cantTxt.isEmpty()) {
-            txtTotal.setText("");
-            return;
-        }
-
-        int cantidad;
         try {
-            cantidad = Integer.parseInt(cantTxt);
+            int precio   = Integer.parseInt(precioStr);
+            int cantidad = Integer.parseInt(cantTxt);
+
+            if (precio <= 0 || cantidad <= 0) {
+                txtTotal.setText("");
+                return;
+            }
+
+            txtTotal.setText(GsFormatter.format(precio * cantidad));
         } catch (NumberFormatException e) {
             txtTotal.setText("");
-            return;
         }
-
-        if (cantidad <= 0) {
-            txtTotal.setText("");
-            return;
-        }
-
-        int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
-        int totalLinea = precio * cantidad;
-
-        txtTotal.setText(GsFormatter.format(totalLinea));
     }
 
     public void aplicarFormatoPrecios() {
@@ -977,18 +969,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel5.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         lblRolCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jPanel5.add(lblRolCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 70, 10));
+        jPanel5.add(lblRolCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 80, 10));
 
         jlabel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jlabel.setText("ID CLIENTE:");
-        jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, -1, -1));
+        jlabel.setText(" ID:");
+        jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, 20, 10));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jLabel1.setText("T.C:");
-        jPanel5.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 10, -1, 10));
+        jPanel5.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(3, 10, 30, 10));
 
         lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 30, 30, -1));
+        jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 30, 10));
 
         jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 10, 110, 50));
 
@@ -1397,11 +1389,22 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             txtCodigoBarra.setText(getModelo().getValueAt(filaEditando, 1).toString());
             txtNombreProducto.setText(getModelo().getValueAt(filaEditando, 2).toString());
             txtCategoria.setText(getModelo().getValueAt(filaEditando, 3).toString());
-            txtPrecioVentaMinimo.setText(getModelo().getValueAt(filaEditando, 5).toString());
-            txtCantidad.setText(getModelo().getValueAt(filaEditando, 6).toString());
             txtMarca.setText(getModelo().getValueAt(filaEditando, 7).toString());
 
-            calcularTotalLineaActual();
+            String precioStr   = getModelo().getValueAt(filaEditando, 5).toString();
+            String cantidadStr = getModelo().getValueAt(filaEditando, 6).toString();
+
+            txtPrecioVentaMinimo.setText(precioStr);
+            txtCantidad.setText(cantidadStr);
+
+            try {
+                int precio   = Integer.parseInt(precioStr.replace(".", "").trim());
+                int cantidad = Integer.parseInt(cantidadStr.replace(".", "").trim());
+                txtTotal.setText(GsFormatter.format(precio * cantidad));
+            } catch (NumberFormatException ex) {
+                txtTotal.setText("");
+            }
+
             txtCantidad.requestFocus();
             txtCantidad.selectAll();
         }

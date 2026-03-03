@@ -419,7 +419,7 @@
                       </Properties>
                       <Constraints>
                         <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout" value="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout$AbsoluteConstraintsDescription">
-                          <AbsoluteConstraints x="30" y="10" width="70" height="10"/>
+                          <AbsoluteConstraints x="30" y="10" width="80" height="10"/>
                         </Constraint>
                       </Constraints>
                     </Component>
@@ -428,11 +428,11 @@
                         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                           <Font name="Segoe UI" size="12" style="1"/>
                         </Property>
-                        <Property name="text" type="java.lang.String" value="ID CLIENTE:"/>
+                        <Property name="text" type="java.lang.String" value=" ID:"/>
                       </Properties>
                       <Constraints>
                         <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout" value="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout$AbsoluteConstraintsDescription">
-                          <AbsoluteConstraints x="0" y="30" width="-1" height="-1"/>
+                          <AbsoluteConstraints x="0" y="30" width="20" height="10"/>
                         </Constraint>
                       </Constraints>
                     </Component>
@@ -445,7 +445,7 @@
                       </Properties>
                       <Constraints>
                         <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout" value="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout$AbsoluteConstraintsDescription">
-                          <AbsoluteConstraints x="0" y="10" width="-1" height="10"/>
+                          <AbsoluteConstraints x="3" y="10" width="30" height="10"/>
                         </Constraint>
                       </Constraints>
                     </Component>
@@ -457,7 +457,7 @@
                       </Properties>
                       <Constraints>
                         <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout" value="org.netbeans.modules.form.compat2.layouts.DesignAbsoluteLayout$AbsoluteConstraintsDescription">
-                          <AbsoluteConstraints x="70" y="30" width="30" height="-1"/>
+                          <AbsoluteConstraints x="30" y="30" width="30" height="10"/>
                         </Constraint>
                       </Constraints>
                     </Component>
