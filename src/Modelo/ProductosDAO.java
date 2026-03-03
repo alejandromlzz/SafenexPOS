@@ -440,15 +440,16 @@ public class ProductosDAO {
    }
    
    public Integer obtenerPrecioPorRol(int idProducto, int idRol) {
-        String sql = """
-            SELECT precio_especial
+        // Primero buscar precio específico para ese producto y rol
+        String sqlEspecifico = """
+            SELECT precio_especial, modo, descuento_override
             FROM precio_por_rol
             WHERE id_producto = ? AND id_rol = ?
             LIMIT 1
         """;
 
         try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sqlEspecifico)) {
 
             ps.setInt(1, idProducto);
             ps.setInt(2, idRol);
@@ -459,11 +460,39 @@ public class ProductosDAO {
                 }
             }
         } catch (Exception e) {
-            System.out.println("Error obtenerPrecioPorRol: " + e);
+            System.out.println("Error obtenerPrecioPorRol especifico: " + e);
         }
 
-        return null; // no hay precio especial para ese rol
-    }
+        // Si no hay precio específico, aplicar descuento general del rol
+        String sqlGeneral = """
+            SELECT descuento_porcentaje
+            FROM rol_cliente
+            WHERE id_rol = ?
+            LIMIT 1
+        """;
 
-    
+        try (Connection con = new Conexion().getConnection();
+             PreparedStatement ps = con.prepareStatement(sqlGeneral)) {
+
+            ps.setInt(1, idRol);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    double descuento = rs.getDouble("descuento_porcentaje");
+                    if (descuento > 0) {
+                        // Obtener precio_venta del producto
+                        Productos pro = buscarPorId(idProducto);
+                        if (pro != null) {
+                            double precioConDescuento = pro.getPrecio_venta() * (1 - descuento / 100.0);
+                            return (int) Math.round(precioConDescuento);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error obtenerPrecioPorRol general: " + e);
+        }
+
+        return null; // sin precio especial, usar precio normal
+    }
 }
