@@ -24,6 +24,7 @@ import java.awt.Font;
 import java.awt.event.KeyAdapter;
 import javax.swing.BorderFactory;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 
@@ -48,7 +49,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     public FrmVenta() {
         initComponents();
         inicializarTabla();        // ← PRIMERO, antes de todo
-
+        
         tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tablaProductosMouseClicked(evt);
@@ -70,9 +71,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
         });
 
-        estiloTotal(txtTotalGs, 18, new java.awt.Color(180, 0, 0));
-        estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK);
-        estiloTotal(txtTotalRs, 14, java.awt.Color.BLACK);
+        estiloTotal(txtTotalGs,  18, java.awt.Color.RED, java.awt.Color.WHITE);
+        estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK,            new java.awt.Color(230, 255, 230)); // verde suave
+        estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK,            new java.awt.Color(230, 230, 255)); // azul suave
+        estiloTotal(txtPrecioVentaMinimo, 14, java.awt.Color.BLACK, new java.awt.Color(250, 50, 50));
+        estiloTotal(txtTotal, 14, java.awt.Color.BLACK, java.awt.Color.LIGHT_GRAY);
         txtTotalGs.setText("0"); txtTotalUsd.setText("0,00"); txtTotalRs.setText("0,00");
 
         setClosable(true);
@@ -93,6 +96,40 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
     }
     
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        int filas = getModelo().getRowCount();
+        Object[][] datos = new Object[filas][11];
+        for (int i = 0; i < filas; i++) {
+            for (int j = 0; j < 11; j++) {
+                datos[i][j] = getModelo().getValueAt(i, j);
+            }
+        }
+
+        super.setMaximum(maximum);
+
+        SwingUtilities.invokeLater(() -> {
+        SwingUtilities.invokeLater(() -> {
+            getModelo().setRowCount(0);
+            for (Object[] fila : datos) {
+                getModelo().addRow(fila);
+            }
+
+            // Forzar tamaño correcto del scrollpane
+            jScrollPane1.setSize(jPanel7.getWidth(), jPanel7.getHeight());
+            jScrollPane1.setPreferredSize(new java.awt.Dimension(jPanel7.getWidth(), jPanel7.getHeight()));
+            tablaProductos.setSize(jScrollPane1.getWidth(), jScrollPane1.getHeight());
+
+            tablaProductos.revalidate();
+            tablaProductos.repaint();
+            jScrollPane1.revalidate();
+            jScrollPane1.repaint();
+            jPanel7.revalidate();
+            jPanel7.repaint();
+        });
+    });
+    }
+ 
     private DefaultTableModel getModelo() {
         return (DefaultTableModel) tablaProductos.getModel();
     }
@@ -224,7 +261,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
 
             txtPrecioVentaMinimo.setEditable(false);
-            txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+            txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
 
             // opcional: recalcular total de línea si ya había cantidad escrita
             calcularTotalLineaActual();
@@ -293,7 +330,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         int precioAplicado = obtenerPrecioAplicado(producto);
 
         txtPrecioVentaMinimo.setEditable(false);
-        txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+        txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
 
         // Reset de línea actual
         txtCantidad.setText("");
@@ -713,7 +750,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTotalRs.setText(GsFormatter.formatDecimal(totalRs));
     }
 
-    private void estiloTotal(javax.swing.JTextField campo,int size, java.awt.Color colorTexto) {
+    private void estiloTotal(javax.swing.JTextField campo,int size, java.awt.Color colorTexto, java.awt.Color colorFondo) {
         campo.setEditable(false);
         campo.setFocusable(false);
         campo.setRequestFocusEnabled(false);
@@ -721,10 +758,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         campo.setFont(new java.awt.Font("Consolas", java.awt.Font.BOLD, size));
         // alineación derecha
         campo.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
-        // color texto
         campo.setForeground(colorTexto);
-        // mantener fondo original
-        campo.setBackground(java.awt.Color.WHITE);
+        campo.setBackground(colorFondo);
     }
     
     private void eliminarProductoSeleccionado() {
@@ -757,7 +792,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void refrescarPrecioProductoActual() {
         if (productoActual == null) return;
         int precioAplicado = obtenerPrecioAplicado(productoActual);
-        txtPrecioVentaMinimo.setText(String.valueOf(precioAplicado));
+        txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
     }
     
      /* This method is called from within the constructor to initialize the form.
@@ -786,7 +821,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel8 = new javax.swing.JPanel();
         chkPresupuesto = new javax.swing.JCheckBox();
         lblNumeroVenta = new javax.swing.JLabel();
-        txtPrecioProducto = new javax.swing.JTextField();
         btnCargar = new javax.swing.JButton();
         btnLimpiar = new javax.swing.JButton();
         jPanel5 = new javax.swing.JPanel();
@@ -870,7 +904,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCodigoBarraKeyPressed(evt);
             }
         });
-        jPanel4.add(txtCodigoBarra, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, 223, -1));
+        jPanel4.add(txtCodigoBarra, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, 290, -1));
 
         txtCategoria.setBorder(javax.swing.BorderFactory.createTitledBorder("CATEGORIA:"));
         txtCategoria.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -895,8 +929,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtPrecioVentaMinimoKeyPressed(evt);
             }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtPrecioVentaMinimoKeyTyped(evt);
+            }
         });
-        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 110, 110, 40));
+        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 130, -1));
 
         txtTotal.setEditable(false);
         txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL:"));
@@ -912,7 +949,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTotalKeyTyped(evt);
             }
         });
-        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 110, 110, -1));
+        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 110, 130, -1));
 
         txtCantidad.setBorder(javax.swing.BorderFactory.createTitledBorder("CANTIDAD:"));
         txtCantidad.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -926,7 +963,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCantidadKeyTyped(evt);
             }
         });
-        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(474, 110, 70, -1));
+        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 110, 70, -1));
 
         jPanel8.setBackground(new java.awt.Color(204, 255, 255));
         jPanel8.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -946,10 +983,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel8.add(lblNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 20));
 
         jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 70, 110, 80));
-
-        txtPrecioProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("PRECIO:"));
-        txtPrecioProducto.addActionListener(this::txtPrecioProductoActionPerformed);
-        jPanel4.add(txtPrecioProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 110, 110, -1));
 
         btnCargar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/add.png"))); // NOI18N
         btnCargar.addActionListener(this::btnCargarActionPerformed);
@@ -988,7 +1021,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jPanel7.setBackground(new java.awt.Color(255, 255, 255));
         jPanel7.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
-        jPanel7.setLayout(new java.awt.BorderLayout());
+        jPanel7.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         tablaProductos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -1016,7 +1049,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tablaProductos);
 
-        jPanel7.add(jScrollPane1, java.awt.BorderLayout.CENTER);
+        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(1, 1, 868, 288));
 
         jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 870, 290));
 
@@ -1360,10 +1393,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_txtRUCKeyPressed
 
-    private void txtPrecioProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioProductoActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtPrecioProductoActionPerformed
-
     private void txtTotalGsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalGsActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtTotalGsActionPerformed
@@ -1410,6 +1439,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_tablaProductosMouseClicked
 
+    private void txtPrecioVentaMinimoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtPrecioVentaMinimoKeyTyped
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBorrarProductoCargado;
     private javax.swing.JButton btnCancelarVenta;
@@ -1447,7 +1481,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txtMarca;
     private javax.swing.JTextField txtNombreProducto;
     private javax.swing.JTextField txtPorcentajeDescuento;
-    private javax.swing.JTextField txtPrecioProducto;
     private javax.swing.JTextField txtPrecioVentaMinimo;
     private javax.swing.JTextField txtRUC;
     private javax.swing.JTextField txtTelefono;
