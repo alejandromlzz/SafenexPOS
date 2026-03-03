@@ -6,7 +6,7 @@ import java.sql.SQLException;
 
 public class Conexion {
 
-    private static final String URL = "jdbc:mysql://localhost:3306/sistema_ventas?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
+    private static final String URL = "jdbc:postgresql://localhost:5432/sistema_ventas";
     private static final String USER = "ramonapp";
     private static final String PASSWORD = "27312422";
 
@@ -18,7 +18,7 @@ public class Conexion {
 
             conn = DriverManager.getConnection(URL, USER, PASSWORD);
 
-            System.out.println("Conexion exitosa a MariaDB");
+            System.out.println("Conexion exitosa a PostgreSQL");
 
         } catch (SQLException e) {
 
