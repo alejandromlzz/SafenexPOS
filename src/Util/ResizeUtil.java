@@ -22,15 +22,22 @@ public class ResizeUtil {
         target.addComponentListener(new ComponentAdapter() {
             private Dimension tamañoOriginal = null;
             private Map<Component, Rectangle> boundsOriginales = null;
+            private boolean capturado = false;
 
             @Override
             public void componentResized(ComponentEvent e) {
-                // Capturar bounds la PRIMERA vez que se redimensiona (ya tiene tamaño real)
-                if (tamañoOriginal == null || tamañoOriginal.width == 0) {
-                    tamañoOriginal = new Dimension(target.getWidth(), target.getHeight());
-                    boundsOriginales = new HashMap<>();
-                    capturarBoundsRecursivo(target, boundsOriginales);
-                    return; // Primera vez solo capturamos, no escalamos
+                if (!capturado) {
+                    if (target.getWidth() > 0 && target.getHeight() > 0) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (!capturado) {
+                                tamañoOriginal = new Dimension(target.getWidth(), target.getHeight());
+                                boundsOriginales = new HashMap<>();
+                                capturarBoundsRecursivo(target, boundsOriginales);
+                                capturado = true;
+                            }
+                        });
+                    }
+                    return;
                 }
 
                 if (target.getWidth() == 0 || target.getHeight() == 0) return;
@@ -61,11 +68,12 @@ public class ResizeUtil {
         for (Component comp : contenedor.getComponents()) {
             Rectangle original = mapa.get(comp);
             if (original != null && original.width > 0 && original.height > 0) {
-                int nuevoX     = (int)(original.x      * ratioAncho);
-                int nuevoY     = (int)(original.y      * ratioAlto);
-                int nuevoAncho = (int)(original.width  * ratioAncho);
-                int nuevoAlto  = (int)(original.height * ratioAlto);
-                comp.setBounds(nuevoX, nuevoY, nuevoAncho, nuevoAlto);
+                comp.setBounds(
+                    (int)(original.x      * ratioAncho),
+                    (int)(original.y      * ratioAlto),
+                    (int)(original.width  * ratioAncho),
+                    (int)(original.height * ratioAlto)
+                );
             }
             if (comp instanceof Container) {
                 aplicarBoundsRecursivo((Container) comp, mapa, ratioAncho, ratioAlto);
