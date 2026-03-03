@@ -1,396 +1,457 @@
 package Modelo;
 
-import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class VentasDAO {
-    
-    private Connection connection;
-    
-    // Constructor
+
+    private final Connection connection;
+
     public VentasDAO() {
         this.connection = Conexion.getConnection();
     }
-    
-    // CREATE - Insertar una nueva venta
+
+    // ======== Row para tu JTable de Filtrar Ventas ========
+    public static class VentaRow {
+        public int idVenta;
+        public LocalDateTime fecha;
+        public String cliente;
+        public String vendedor;
+        public String usuario;
+        public String estado;
+        public String tipoPago;
+        public double totalGs;
+
+        public VentaRow(int idVenta, LocalDateTime fecha, String cliente,
+                        String vendedor, String usuario, String estado,
+                        String tipoPago, double totalGs) {
+            this.idVenta = idVenta;
+            this.fecha = fecha;
+            this.cliente = cliente;
+            this.vendedor = vendedor;
+            this.usuario = usuario;
+            this.estado = estado;
+            this.tipoPago = tipoPago;
+            this.totalGs = totalGs;
+        }
+    }
+
+    // =========================
+    // CREATE - Insertar venta
+    // =========================
     public boolean insertar(Ventas venta) {
-        String sql = "INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago) VALUES (?, ?, ?, ?)";
-        
+
+        // ✅ Si querés que "aparezca la fecha del día" sí o sí
+        // si venta.getFecha() viene null, la ponemos ahora.
+        if (venta.getFecha() == null) {
+            venta.setFecha(LocalDateTime.now());
+        }
+
+        // ⚠️ Si tu tabla ventas todavía NO tiene estas columnas,
+        // cambiá este INSERT al de antes, o agregá las columnas en DB.
+        String sql = """
+            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, id_usuario, id_vendedor, estado)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """;
+
         try (PreparedStatement pst = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+
             pst.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
-            
-            if (venta.getIdCliente() != null) {
-                pst.setInt(2, venta.getIdCliente());
-            } else {
-                pst.setNull(2, Types.INTEGER);
-            }
-            
-            pst.setInt(3, venta.getTotalGs());
+
+            if (venta.getIdCliente() != null) pst.setInt(2, venta.getIdCliente());
+            else pst.setNull(2, Types.INTEGER);
+
+            pst.setDouble(3, venta.getTotalGs());
             pst.setString(4, venta.getTipoPago());
-            
-            int filasAfectadas = pst.executeUpdate();
-            
-            if (filasAfectadas > 0) {
-                // Obtener el ID generado
-                ResultSet rs = pst.getGeneratedKeys();
-                if (rs.next()) {
-                    venta.setIdVenta(rs.getInt(1));
+
+            // id_usuario
+            if (venta.getIdUsuario() != null) pst.setInt(5, venta.getIdUsuario());
+            else pst.setNull(5, Types.INTEGER);
+
+            // id_vendedor
+            if (venta.getIdVendedor() != null) pst.setInt(6, venta.getIdVendedor());
+            else pst.setNull(6, Types.INTEGER);
+
+            // estado
+            String estado = (venta.getEstado() == null || venta.getEstado().isBlank())
+                    ? "FINALIZADA"
+                    : venta.getEstado();
+            pst.setString(7, estado);
+
+            int filas = pst.executeUpdate();
+
+            if (filas > 0) {
+                try (ResultSet rs = pst.getGeneratedKeys()) {
+                    if (rs.next()) venta.setIdVenta(rs.getInt(1));
                 }
                 return true;
             }
-            
+
         } catch (SQLException e) {
             System.err.println("Error al insertar venta: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return false;
     }
-    
-    // READ - Obtener una venta por ID
+
+    // =========================
+    // READ - Obtener por ID
+    // =========================
     public Ventas obtenerPorId(int idVenta) {
         String sql = "SELECT * FROM ventas WHERE id_venta = ?";
         Ventas venta = null;
-        
+
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
+
             pst.setInt(1, idVenta);
-            ResultSet rs = pst.executeQuery();
-            
-            if (rs.next()) {
-                venta = extraerVentaDeResultSet(rs);
+            try (ResultSet rs = pst.executeQuery()) {
+                if (rs.next()) venta = extraerVentaDeResultSet(rs);
             }
-            
+
         } catch (SQLException e) {
             System.err.println("Error al obtener venta: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return venta;
     }
-    
-    // READ - Obtener todas las ventas
+
+    // =========================
+    // READ - Obtener todas
+    // =========================
     public List<Ventas> obtenerTodas() {
         String sql = "SELECT * FROM ventas ORDER BY fecha DESC";
         List<Ventas> ventas = new ArrayList<>();
-        
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
+
+            while (rs.next()) ventas.add(extraerVentaDeResultSet(rs));
+
         } catch (SQLException e) {
             System.err.println("Error al obtener ventas: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return ventas;
     }
-    
-    // READ - Obtener ventas por cliente
-    public List<Ventas> obtenerPorCliente(int idCliente) {
-        String sql = "SELECT * FROM ventas WHERE id_cliente = ? ORDER BY fecha DESC";
-        List<Ventas> ventas = new ArrayList<>();
-        
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
-            pst.setInt(1, idCliente);
-            ResultSet rs = pst.executeQuery();
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
-        } catch (SQLException e) {
-            System.err.println("Error al obtener ventas por cliente: " + e.getMessage());
-            e.printStackTrace();
-        }
-        
-        return ventas;
-    }
-    
-    // READ - Obtener ventas por fecha
-    public List<Ventas> obtenerPorFecha(LocalDateTime fechaInicio, LocalDateTime fechaFin) {
-        String sql = "SELECT * FROM ventas WHERE fecha BETWEEN ? AND ? ORDER BY fecha DESC";
-        List<Ventas> ventas = new ArrayList<>();
-        
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
-            pst.setTimestamp(1, Timestamp.valueOf(fechaInicio));
-            pst.setTimestamp(2, Timestamp.valueOf(fechaFin));
-            ResultSet rs = pst.executeQuery();
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
-        } catch (SQLException e) {
-            System.err.println("Error al obtener ventas por fecha: " + e.getMessage());
-            e.printStackTrace();
-        }
-        
-        return ventas;
-    }
-    
-    // READ - Obtener ventas por tipo de pago
-    public List<Ventas> obtenerPorTipoPago(String tipoPago) {
-        String sql = "SELECT * FROM ventas WHERE tipo_pago = ? ORDER BY fecha DESC";
-        List<Ventas> ventas = new ArrayList<>();
-        
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
-            pst.setString(1, tipoPago);
-            ResultSet rs = pst.executeQuery();
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
-        } catch (SQLException e) {
-            System.err.println("Error al obtener ventas por tipo de pago: " + e.getMessage());
-            e.printStackTrace();
-        }
-        
-        return ventas;
-    }
-    
-    // UPDATE - Actualizar una venta
+
+    // =========================
+    // UPDATE
+    // =========================
     public boolean actualizar(Ventas venta) {
-        String sql = "UPDATE ventas SET fecha = ?, id_cliente = ?, total_gs = ?, tipo_pago = ? WHERE id_venta = ?";
-        
+        String sql = """
+            UPDATE ventas
+               SET fecha = ?, id_cliente = ?, total_gs = ?, tipo_pago = ?, id_usuario = ?, id_vendedor = ?, estado = ?
+             WHERE id_venta = ?
+        """;
+
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
+
             pst.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
-            
-            if (venta.getIdCliente() != null) {
-                pst.setInt(2, venta.getIdCliente());
-            } else {
-                pst.setNull(2, Types.INTEGER);
-            }
-            
-            pst.setInt(3, venta.getTotalGs());
+
+            if (venta.getIdCliente() != null) pst.setInt(2, venta.getIdCliente());
+            else pst.setNull(2, Types.INTEGER);
+
+            pst.setDouble(3, venta.getTotalGs());
             pst.setString(4, venta.getTipoPago());
-            pst.setInt(5, venta.getIdVenta());
-            
-            int filasAfectadas = pst.executeUpdate();
-            return filasAfectadas > 0;
-            
+
+            if (venta.getIdUsuario() != null) pst.setInt(5, venta.getIdUsuario());
+            else pst.setNull(5, Types.INTEGER);
+
+            if (venta.getIdVendedor() != null) pst.setInt(6, venta.getIdVendedor());
+            else pst.setNull(6, Types.INTEGER);
+
+            pst.setString(7, venta.getEstado());
+            pst.setInt(8, venta.getIdVenta());
+
+            return pst.executeUpdate() > 0;
+
         } catch (SQLException e) {
             System.err.println("Error al actualizar venta: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return false;
     }
-    
-    // DELETE - Eliminar una venta
+
+    // =========================
+    // DELETE
+    // =========================
     public boolean eliminar(int idVenta) {
         String sql = "DELETE FROM ventas WHERE id_venta = ?";
-        
+
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
             pst.setInt(1, idVenta);
-            int filasAfectadas = pst.executeUpdate();
-            return filasAfectadas > 0;
-            
+            return pst.executeUpdate() > 0;
+
         } catch (SQLException e) {
             System.err.println("Error al eliminar venta: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return false;
     }
-    
-    // CONSULTAS ESPECIALES
-    
-    // Obtener total de ventas del día
-    public BigDecimal obtenerTotalVentasHoy() {
-        String sql = "SELECT COALESCE(SUM(total_gs), 0) as total FROM ventas WHERE DATE(fecha) = CURDATE()";
-        
+
+    // =========================
+    // CONSULTAS - PostgreSQL
+    // =========================
+    public double obtenerTotalVentasHoy() {
+        String sql = "SELECT COALESCE(SUM(total_gs), 0) AS total FROM ventas WHERE fecha::date = CURRENT_DATE";
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            if (rs.next()) {
-                return rs.getBigDecimal("total");
-            }
-            
+
+            if (rs.next()) return rs.getDouble("total");
+
         } catch (SQLException e) {
-            System.err.println("Error al obtener total de ventas hoy: " + e.getMessage());
+            System.err.println("Error total ventas hoy: " + e.getMessage());
             e.printStackTrace();
         }
-        
-        return BigDecimal.ZERO;
+
+        return 0.0;
     }
-    
-    // Obtener total de ventas por período
-    public BigDecimal obtenerTotalVentasPeriodo(LocalDateTime fechaInicio, LocalDateTime fechaFin) {
-        String sql = "SELECT COALESCE(SUM(total_gs), 0) as total FROM ventas WHERE fecha BETWEEN ? AND ?";
-        
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            
-            pst.setTimestamp(1, Timestamp.valueOf(fechaInicio));
-            pst.setTimestamp(2, Timestamp.valueOf(fechaFin));
-            ResultSet rs = pst.executeQuery();
-            
-            if (rs.next()) {
-                return rs.getBigDecimal("total");
-            }
-            
-        } catch (SQLException e) {
-            System.err.println("Error al obtener total de ventas por período: " + e.getMessage());
-            e.printStackTrace();
-        }
-        
-        return BigDecimal.ZERO;
-    }
-    
-    // Obtener cantidad de ventas del día
+
     public int obtenerCantidadVentasHoy() {
-        String sql = "SELECT COUNT(*) as cantidad FROM ventas WHERE DATE(fecha) = CURDATE()";
-        
+        String sql = "SELECT COUNT(*) AS cantidad FROM ventas WHERE fecha::date = CURRENT_DATE";
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            if (rs.next()) {
-                return rs.getInt("cantidad");
-            }
-            
+
+            if (rs.next()) return rs.getInt("cantidad");
+
         } catch (SQLException e) {
-            System.err.println("Error al obtener cantidad de ventas hoy: " + e.getMessage());
+            System.err.println("Error cantidad ventas hoy: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return 0;
     }
-    
-    // Obtener ventas del día
+
     public List<Ventas> obtenerVentasHoy() {
-        String sql = "SELECT * FROM ventas WHERE DATE(fecha) = CURDATE() ORDER BY fecha DESC";
+        String sql = "SELECT * FROM ventas WHERE fecha::date = CURRENT_DATE ORDER BY fecha DESC";
         List<Ventas> ventas = new ArrayList<>();
-        
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
+
+            while (rs.next()) ventas.add(extraerVentaDeResultSet(rs));
+
         } catch (SQLException e) {
-            System.err.println("Error al obtener ventas de hoy: " + e.getMessage());
+            System.err.println("Error ventas hoy: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return ventas;
     }
-    
-    // Obtener ventas del mes actual
+
     public List<Ventas> obtenerVentasMesActual() {
-        String sql = "SELECT * FROM ventas WHERE MONTH(fecha) = MONTH(CURDATE()) AND YEAR(fecha) = YEAR(CURDATE()) ORDER BY fecha DESC";
+        String sql = """
+            SELECT *
+              FROM ventas
+             WHERE date_trunc('month', fecha) = date_trunc('month', CURRENT_DATE)
+             ORDER BY fecha DESC
+        """;
         List<Ventas> ventas = new ArrayList<>();
-        
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                ventas.add(extraerVentaDeResultSet(rs));
-            }
-            
+
+            while (rs.next()) ventas.add(extraerVentaDeResultSet(rs));
+
         } catch (SQLException e) {
-            System.err.println("Error al obtener ventas del mes: " + e.getMessage());
+            System.err.println("Error ventas mes actual: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return ventas;
     }
-    
-    // Obtener la última venta registrada
+
     public Ventas obtenerUltimaVenta() {
         String sql = "SELECT * FROM ventas ORDER BY id_venta DESC LIMIT 1";
         Ventas venta = null;
-        
+
         try (Statement st = connection.createStatement();
              ResultSet rs = st.executeQuery(sql)) {
-            
-            if (rs.next()) {
-                venta = extraerVentaDeResultSet(rs);
-            }
-            
+
+            if (rs.next()) venta = extraerVentaDeResultSet(rs);
+
         } catch (SQLException e) {
-            System.err.println("Error al obtener última venta: " + e.getMessage());
+            System.err.println("Error última venta: " + e.getMessage());
             e.printStackTrace();
         }
-        
+
         return venta;
     }
-    
-    // Método auxiliar para extraer objeto Venta del ResultSet
-    private Ventas extraerVentaDeResultSet(ResultSet rs) throws SQLException {
-        Ventas venta = new Ventas();
-        venta.setIdVenta(rs.getInt("id_venta"));
-        
-        Timestamp timestamp = rs.getTimestamp("fecha");
-        if (timestamp != null) {
-            venta.setFecha(timestamp.toLocalDateTime());
-        }
-        
-        int idCliente = rs.getInt("id_cliente");
-        if (!rs.wasNull()) {
-            venta.setIdCliente(idCliente);
-        }
-        
-        venta.setTotalGs(rs.getInt("total_gs"));
-        venta.setTipoPago(rs.getString("tipo_pago"));
-        
-        return venta;
-    }
-    
-    // Cerrar conexión
-    public void cerrarConexion() {
-        if (connection != null) {
-            try {
-                connection.close();
-            } catch (SQLException e) {
-                System.err.println("Error al cerrar conexión: " + e.getMessage());
-            }
-        }
-    }
-    
+
+    // =========================
+    // NUMERO DE VENTA
+    // =========================
     public int obtenerSiguienteNumeroVenta() {
         int numero = 1;
+        String sql = "SELECT COALESCE(MAX(id_venta), 0) + 1 FROM ventas";
 
-        String sql = "SELECT MAX(id_venta) FROM ventas";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-        try {
-
-            Conexion con = new Conexion();
-
-            Connection connection = con.getConnection();
-
-            PreparedStatement ps = connection.prepareStatement(sql);
-
-            ResultSet rs = ps.executeQuery();
-
-            if (rs.next()) {
-
-                numero = rs.getInt(1) + 1;
-
-            }
+            if (rs.next()) numero = rs.getInt(1);
 
         } catch (Exception e) {
-
             System.out.println("Error obteniendo numero venta: " + e);
-
         }
 
         return numero;
     }
 
+    // =========================
+    // FILTRO (con vendedor/usuario/estado)
+    // =========================
+    public List<VentaRow> filtrarVentas(
+        LocalDate desde,
+        LocalDate hasta,
+        String tipoPago,
+        String clienteTexto,
+        String estado,
+        String usuario,
+        String vendedor,
+        Integer nroVenta
+    ) {
+        List<VentaRow> lista = new ArrayList<>();
 
-    
+        StringBuilder sql = new StringBuilder("""
+            SELECT v.id_venta,
+                   v.fecha,
+                   COALESCE(c.nombre, 'OCASIONAL') AS cliente,
+                   COALESCE(ven.nombre, '-')       AS vendedor,
+                   COALESCE(u.usuario, '-')        AS usuario,
+                   COALESCE(v.estado, '-')         AS estado,
+                   v.tipo_pago,
+                   v.total_gs
+              FROM ventas v
+              LEFT JOIN clientes   c   ON c.id_cliente   = v.id_cliente
+              LEFT JOIN vendedores ven ON ven.id_vendedor = v.id_vendedor
+              LEFT JOIN usuarios   u   ON u.id_usuario   = v.id_usuario
+             WHERE 1=1
+        """);
+
+        List<Object> params = new ArrayList<>();
+
+        if (desde != null) {
+            sql.append(" AND v.fecha::date >= ? ");
+            params.add(Date.valueOf(desde));
+        }
+
+        if (hasta != null) {
+            sql.append(" AND v.fecha::date <= ? ");
+            params.add(Date.valueOf(hasta));
+        }
+
+        if (tipoPago != null && !tipoPago.isBlank() && !tipoPago.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND v.tipo_pago = ? ");
+            params.add(tipoPago);
+        }
+
+        if (clienteTexto != null && !clienteTexto.isBlank() && !clienteTexto.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND c.nombre ILIKE ? ");
+            params.add("%" + clienteTexto.trim() + "%");
+        }
+
+        if (nroVenta != null) {
+            sql.append(" AND v.id_venta = ? ");
+            params.add(nroVenta);
+        }
+
+        if (estado != null && !estado.isBlank() && !estado.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND v.estado = ? ");
+            params.add(estado);
+        }
+
+        // ✅ filtro por vendedor (combo trae nombre)
+        if (vendedor != null && !vendedor.isBlank() && !vendedor.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND ven.nombre = ? ");
+            params.add(vendedor);
+        }
+
+        // ✅ filtro por usuario (combo trae usuario/login)
+        if (usuario != null && !usuario.isBlank() && !usuario.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND u.usuario = ? ");
+            params.add(usuario);
+        }
+
+        sql.append(" ORDER BY v.fecha DESC ");
+
+        try (PreparedStatement pst = connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                pst.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = pst.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new VentaRow(
+                        rs.getInt("id_venta"),
+                        rs.getTimestamp("fecha").toLocalDateTime(),
+                        rs.getString("cliente"),
+                        rs.getString("vendedor"),
+                        rs.getString("usuario"),
+                        rs.getString("estado"),
+                        rs.getString("tipo_pago"),
+                        rs.getDouble("total_gs")
+                    ));
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error filtrando ventas: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return lista;
+    }
+
+    // =========================
+    // ResultSet -> Ventas (modelo)
+    // =========================
+    private Ventas extraerVentaDeResultSet(ResultSet rs) throws SQLException {
+        Ventas venta = new Ventas();
+        venta.setIdVenta(rs.getInt("id_venta"));
+
+        Timestamp ts = rs.getTimestamp("fecha");
+        if (ts != null) venta.setFecha(ts.toLocalDateTime());
+
+        int idCliente = rs.getInt("id_cliente");
+        if (!rs.wasNull()) venta.setIdCliente(idCliente);
+
+        venta.setTotalGs(rs.getDouble("total_gs"));
+        venta.setTipoPago(rs.getString("tipo_pago"));
+
+        // Si existen en tu tabla:
+        try {
+            int idUsuario = rs.getInt("id_usuario");
+            if (!rs.wasNull()) venta.setIdUsuario(idUsuario);
+        } catch (SQLException ignored) {}
+
+        try {
+            int idVendedor = rs.getInt("id_vendedor");
+            if (!rs.wasNull()) venta.setIdVendedor(idVendedor);
+        } catch (SQLException ignored) {}
+
+        try {
+            venta.setEstado(rs.getString("estado"));
+        } catch (SQLException ignored) {}
+
+        return venta;
+    }
+
+    public void cerrarConexion() {
+        try {
+            if (connection != null) connection.close();
+        } catch (SQLException e) {
+            System.err.println("Error al cerrar conexión: " + e.getMessage());
+        }
+    }
 }
