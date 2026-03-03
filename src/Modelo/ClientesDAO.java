@@ -408,7 +408,6 @@ public class ClientesDAO {
                 RolCliente rol = new RolCliente();
                 rol.setId_rol(rs.getInt("id_rol"));
                 rol.setNombre_rol(rs.getString("nombre_rol"));
-                rol.setDescripcion(rs.getString("descripcion"));
                 rol.setDescuento_porcentaje(rs.getDouble("descuento_porcentaje"));
                 lista.add(rol);
             }
