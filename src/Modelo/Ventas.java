@@ -1,74 +1,73 @@
 package Modelo;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class Ventas {
+
     private Integer idVenta;
     private LocalDateTime fecha;
+
     private Integer idCliente;
-    private Integer totalGs;
+
+    // ✅ ahora double (como pediste)
+    private double totalGs;
+
     private String tipoPago;
 
-    public Ventas() {
-    }
+    // ✅ nuevos campos para PostgreSQL
+    private Integer idUsuario;
+    private Integer idVendedor;
+    private String estado; // ej: "FINALIZADA", "ANULADA", "PENDIENTE"
 
-    public Ventas(Integer idVenta, LocalDateTime fecha, Integer idCliente, Integer totalGs, String tipoPago) {
+    public Ventas() {}
+
+    public Ventas(Integer idVenta, LocalDateTime fecha, Integer idCliente, double totalGs,
+                  String tipoPago, Integer idUsuario, Integer idVendedor, String estado) {
         this.idVenta = idVenta;
         this.fecha = fecha;
         this.idCliente = idCliente;
         this.totalGs = totalGs;
         this.tipoPago = tipoPago;
+        this.idUsuario = idUsuario;
+        this.idVendedor = idVendedor;
+        this.estado = estado;
     }
 
-    public Integer getIdVenta() {
-        return idVenta;
-    }
+    public Integer getIdVenta() { return idVenta; }
+    public void setIdVenta(Integer idVenta) { this.idVenta = idVenta; }
 
-    public void setIdVenta(Integer idVenta) {
-        this.idVenta = idVenta;
-    }
+    public LocalDateTime getFecha() { return fecha; }
+    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
 
-    public LocalDateTime getFecha() {
-        return fecha;
-    }
+    public Integer getIdCliente() { return idCliente; }
+    public void setIdCliente(Integer idCliente) { this.idCliente = idCliente; }
 
-    public void setFecha(LocalDateTime fecha) {
-        this.fecha = fecha;
-    }
+    public double getTotalGs() { return totalGs; }
+    public void setTotalGs(double totalGs) { this.totalGs = totalGs; }
 
-    public Integer getIdCliente() {
-        return idCliente;
-    }
+    public String getTipoPago() { return tipoPago; }
+    public void setTipoPago(String tipoPago) { this.tipoPago = tipoPago; }
 
-    public void setIdCliente(Integer idCliente) {
-        this.idCliente = idCliente;
-    }
+    public Integer getIdUsuario() { return idUsuario; }
+    public void setIdUsuario(Integer idUsuario) { this.idUsuario = idUsuario; }
 
-    public Integer getTotalGs() {
-        return totalGs;
-    }
+    public Integer getIdVendedor() { return idVendedor; }
+    public void setIdVendedor(Integer idVendedor) { this.idVendedor = idVendedor; }
 
-    public void setTotalGs(Integer totalGs) {
-        this.totalGs = totalGs;
-    }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 
-    public String getTipoPago() {
-        return tipoPago;
-    }
-
-    public void setTipoPago(String tipoPago) {
-        this.tipoPago = tipoPago;
-    }
-    
     @Override
     public String toString() {
-        return "Venta{" +
+        return "Ventas{" +
                 "idVenta=" + idVenta +
                 ", fecha=" + fecha +
                 ", idCliente=" + idCliente +
                 ", totalGs=" + totalGs +
                 ", tipoPago='" + tipoPago + '\'' +
+                ", idUsuario=" + idUsuario +
+                ", idVendedor=" + idVendedor +
+                ", estado='" + estado + '\'' +
                 '}';
     }
 }
