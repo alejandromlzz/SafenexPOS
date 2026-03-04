@@ -32,6 +32,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
+import com.toedter.calendar.JDateChooser;
 
 public class FrmVenta extends javax.swing.JInternalFrame {
     
@@ -56,6 +57,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         inicializarTabla();
         inicializarTablaVentas();
         
+        // Fecha de hoy por defecto en los calendarios
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        
         tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tablaProductosMouseClicked(evt);
@@ -77,6 +82,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
         });
 
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FINALIZADA", "PRESUPUESTO", "ANULADO" }));
+        cmbEstado.setSelectedIndex(1); // arranca en FINALIZADA
+        
         estiloTotal(txtTotalGs,  18, java.awt.Color.RED, java.awt.Color.WHITE);
         estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK,            new java.awt.Color(230, 255, 230)); // verde suave
         estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK,            new java.awt.Color(230, 230, 255)); // azul suave
@@ -184,8 +192,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
        
         txtCodigoBarra.requestFocus();
         
-        configurarFechaMask(ffDesde);
-        configurarFechaMask(ffHasta);
     }
 
     private enum TipoBusquedaCliente { NOMBRE_O_ID, TELEFONO, DIRECCION, RUC }
@@ -808,19 +814,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         int precioAplicado = obtenerPrecioAplicado(productoActual);
         txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
     }
-    
     /* ===== PANEL FILTRAR VENTAS =====*/
-    private void configurarFechaMask(javax.swing.JFormattedTextField ff) {
-        try {
-            javax.swing.text.MaskFormatter mf = new javax.swing.text.MaskFormatter("##/##/####");
-            mf.setPlaceholderCharacter('0'); // muestra 00/00/0000
-            mf.setValueContainsLiteralCharacters(true);
-            ff.setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(mf));
-            ff.setText("00/00/0000");
-        } catch (java.text.ParseException e) {
-            e.printStackTrace();
-        }
-    }
     
     private javax.swing.table.DefaultTableModel modelVentas;
 
@@ -851,6 +845,23 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             return LocalDate.parse(texto, f);
         } catch (Exception e) {
             return null;
+        }
+    }
+    
+    private void configurarFechaMask(javax.swing.JFormattedTextField ff) {
+        try {
+            javax.swing.text.MaskFormatter mf = new javax.swing.text.MaskFormatter("##/##/####");
+            mf.setPlaceholderCharacter('0');
+            mf.setValueContainsLiteralCharacters(true);
+            ff.setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(mf));
+
+            // ← fecha de hoy por defecto
+            String hoy = java.time.LocalDate.now()
+                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            ff.setText(hoy);
+
+        } catch (java.text.ParseException e) {
+            e.printStackTrace();
         }
     }
     
@@ -905,9 +916,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel2 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
-        ffHasta = new javax.swing.JFormattedTextField();
         jLabel3 = new javax.swing.JLabel();
-        ffDesde = new javax.swing.JFormattedTextField();
         cmbFiltrarTipoPago = new javax.swing.JComboBox<>();
         btnFiltrar = new javax.swing.JButton();
         btnLimpiarCampos = new javax.swing.JButton();
@@ -927,6 +936,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel9 = new javax.swing.JLabel();
         btnExportarExcel = new javax.swing.JButton();
         btnExportarPdf = new javax.swing.JButton();
+        dcDesde = new com.toedter.calendar.JDateChooser();
+        dcHasta = new com.toedter.calendar.JDateChooser();
         jPanel11 = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         tblVentas = new javax.swing.JTable();
@@ -1233,26 +1244,12 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel2.setText("DESDE:");
         jPanel9.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 20));
 
-        try {
-            ffHasta.setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(new javax.swing.text.MaskFormatter("##/##/####")));
-        } catch (java.text.ParseException ex) {
-            ex.printStackTrace();
-        }
-        jPanel9.add(ffHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 70, 20));
-
         jLabel3.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel3.setText("HASTA:");
-        jPanel9.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 10, -1, 20));
-
-        try {
-            ffDesde.setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(new javax.swing.text.MaskFormatter("##/##/####")));
-        } catch (java.text.ParseException ex) {
-            ex.printStackTrace();
-        }
-        jPanel9.add(ffDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 70, 20));
+        jPanel9.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 10, -1, 20));
 
         cmbFiltrarTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
-        jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 10, -1, 20));
+        jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 80, -1, 20));
 
         btnFiltrar.setText("FILTRAR");
         btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
@@ -1266,11 +1263,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel9.add(btnLimpiarCampos, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 100, 50, 40));
 
         txtNumeroVenta.setText("TODOS");
-        jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 50, -1, 20));
+        jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, -1, 20));
 
         jLabel4.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel4.setText("NRO. VENTA:");
-        jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(300, 50, -1, 20));
+        jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 50, -1, 20));
 
         txtFCliente.setText("TODOS");
         jPanel9.add(txtFCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 50, 130, 20));
@@ -1289,7 +1286,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jLabel8.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel8.setText("TIPO DE PAGO:");
-        jPanel9.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(300, 10, -1, -1));
+        jPanel9.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 80, -1, -1));
 
         cmbUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
         jPanel9.add(cmbUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 110, 110, 20));
@@ -1308,11 +1305,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FACTURADO", "PRESUPUESTO", "ANULADO" }));
         cmbEstado.setSelectedIndex(1);
-        jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 80, -1, 20));
+        jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 110, -1, 20));
 
         jLabel9.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel9.setText("ESTADO:");
-        jPanel9.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(300, 80, -1, -1));
+        jPanel9.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 110, -1, -1));
 
         btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
         btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
@@ -1321,8 +1318,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
         btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
         jPanel9.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 100, 40, 40));
+        jPanel9.add(dcDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 20));
+        jPanel9.add(dcHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
 
-        jPanel2.add(jPanel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(6, 6, 880, 150));
+        jPanel2.add(jPanel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 880, 150));
 
         jPanel11.setBackground(new java.awt.Color(255, 255, 255));
         jPanel11.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1468,151 +1467,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btnCancelarVentaActionPerformed
 
-    private void btnCargarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCargarActionPerformed
-        agregarProductoATabla();
-    }//GEN-LAST:event_btnCargarActionPerformed
-
-    private void txtCodigoBarraKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCodigoBarraKeyPressed
-        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-            String codigoBarra = txtCodigoBarra.getText().trim();
-            
-            if (!codigoBarra.isEmpty()) {
-                buscarPorCodigoBarra(codigoBarra);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Ingrese un código de barra",
-                    "Campo vacío",
-                    JOptionPane.WARNING_MESSAGE);
-            }
-        }
-    }//GEN-LAST:event_txtCodigoBarraKeyPressed
-
-    private void txtCategoriaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyPressed
-        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-            String categoria = txtCategoria.getText().trim();
-            
-            if (!categoria.isEmpty()) {
-                buscarPorCategoria(categoria);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Ingrese una categoría",
-                    "Campo vacío",
-                    JOptionPane.WARNING_MESSAGE);
-            }
-        }
-    }//GEN-LAST:event_txtCategoriaKeyPressed
-
-    private void txtNombreProductoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyPressed
-        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-            String busqueda = txtNombreProducto.getText().trim();
-            
-            if (!busqueda.isEmpty()) {
-                buscarPorNombreOId(busqueda);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Ingrese un nombre o ID de producto",
-                    "Campo vacío",
-                    JOptionPane.WARNING_MESSAGE);
-            }
-        }
-    }//GEN-LAST:event_txtNombreProductoKeyPressed
-
-    private void txtMarcaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyPressed
-         if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-            String marca = txtMarca.getText().trim();
-            
-            if (!marca.isEmpty()) {
-                buscarPorMarca(marca);
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Ingrese una marca",
-                    "Campo vacío",
-                    JOptionPane.WARNING_MESSAGE);
-            }
-        }
-    }//GEN-LAST:event_txtMarcaKeyPressed
-
-    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
-        txtCodigoBarra.setText("");
-        txtNombreProducto.setText("");
-        txtCategoria.setText("");
-        txtMarca.setText("");
-        txtPrecioVentaMinimo.setText("");
-        txtCantidad.setText("");
-        txtTotal.setText("");
-    }//GEN-LAST:event_btnLimpiarActionPerformed
-
-    private void txtTotalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalActionPerformed
-        
-    }//GEN-LAST:event_txtTotalActionPerformed
-
-    private void txtCantidadKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyReleased
-        calcularTotalLineaActual();
-    }//GEN-LAST:event_txtCantidadKeyReleased
-
-    private void txtPrecioVentaMinimoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtPrecioVentaMinimo.transferFocus();
-        }
-    }//GEN-LAST:event_txtPrecioVentaMinimoKeyPressed
-
-    private void txtCantidadKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtCantidad.transferFocus();
-        }
-    }//GEN-LAST:event_txtCantidadKeyPressed
-
-    private void txtTotalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtTotal.transferFocus();
-        }
-    }//GEN-LAST:event_txtTotalKeyPressed
-
-    private void btnCargarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnCargarKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            btnCargar.doClick(); // Simula un click en el botón
-        }
-    }//GEN-LAST:event_btnCargarKeyPressed
-
-    private void txtCantidadKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtCantidadKeyTyped
-
-    private void txtTotalKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyReleased
-        txtTotal.setText(GsFormatter.formatTextoNumerico(txtTotal.getText()));
-    }//GEN-LAST:event_txtTotalKeyReleased
-
-    private void txtTotalKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtTotalKeyTyped
-
-    private void txtClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyPressed
-        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            buscarYCargarCliente(TipoBusquedaCliente.NOMBRE_O_ID);
-        }
-    }//GEN-LAST:event_txtClienteKeyPressed
-
-    private void txtTelefonoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyPressed
-        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            buscarYCargarCliente(TipoBusquedaCliente.TELEFONO);
-        }
-    }//GEN-LAST:event_txtTelefonoKeyPressed
-
-    private void txtDireccionKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyPressed
-        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
-        }
-
-    }//GEN-LAST:event_txtDireccionKeyPressed
-
-    private void txtRUCKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRUCKeyPressed
-        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            buscarYCargarCliente(TipoBusquedaCliente.RUC);
-        }
-    }//GEN-LAST:event_txtRUCKeyPressed
-
     private void txtTotalGsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalGsActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtTotalGsActionPerformed
@@ -1659,11 +1513,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_tablaProductosMouseClicked
 
-    private void txtPrecioVentaMinimoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtPrecioVentaMinimoKeyTyped
-
     private void btnLimpiarCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarCamposActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_btnLimpiarCamposActionPerformed
@@ -1703,12 +1552,16 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnExportarPdfActionPerformed
 
     private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
-        LocalDate desde = parseFecha(ffDesde.getText());
-        LocalDate hasta = parseFecha(ffHasta.getText());
+        LocalDate desde = dcDesde.getDate() != null 
+            ? dcDesde.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() 
+            : null;
+        LocalDate hasta = dcHasta.getDate() != null 
+            ? dcHasta.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() 
+            : null;
 
         String tipoPago = cmbFiltrarTipoPago.getSelectedItem().toString(); // combo del panel FILTRAR
         String cliente = txtFCliente.getText().trim();
-        String estado  = cmbEstado.getSelectedItem().toString();  // FACTURADO/PRESUPUESTO/ANULADO
+        String estado = cmbEstado.getSelectedItem().toString();  // FACTURADO/PRESUPUESTO/ANULADO
         String usuario = cmbUsuario.getSelectedItem().toString();  // si vas a filtrar por usuario
         String vendedor = cmbVendedor.getSelectedItem().toString();// si vas a filtrar por vendedor
 
@@ -1719,7 +1572,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
 
         List<VentasDAO.VentaRow> filas =
-                    ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
+            ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
+
+        System.out.println("Filas devueltas: " + filas.size()); // ← agrega esto
 
         modelVentas.setRowCount(0);
 
@@ -1737,25 +1592,174 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btnFiltrarActionPerformed
 
-    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
-         txtCliente.setText(txtCliente.getText().toUpperCase());
-    }//GEN-LAST:event_txtClienteKeyReleased
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        txtCodigoBarra.setText("");
+        txtNombreProducto.setText("");
+        txtCategoria.setText("");
+        txtMarca.setText("");
+        txtPrecioVentaMinimo.setText("");
+        txtCantidad.setText("");
+        txtTotal.setText("");
+    }//GEN-LAST:event_btnLimpiarActionPerformed
 
-    private void txtNombreProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyReleased
-        txtNombreProducto.setText(txtNombreProducto.getText().toUpperCase());
-    }//GEN-LAST:event_txtNombreProductoKeyReleased
+    private void btnCargarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnCargarKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            btnCargar.doClick(); // Simula un click en el botón
+        }
+    }//GEN-LAST:event_btnCargarKeyPressed
 
-    private void txtCategoriaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyReleased
-        txtCategoria.setText(txtCategoria.getText().toUpperCase());
-    }//GEN-LAST:event_txtCategoriaKeyReleased
+    private void btnCargarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCargarActionPerformed
+        agregarProductoATabla();
+    }//GEN-LAST:event_btnCargarActionPerformed
+
+    private void txtCantidadKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtCantidadKeyTyped
+
+    private void txtCantidadKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyReleased
+        calcularTotalLineaActual();
+    }//GEN-LAST:event_txtCantidadKeyReleased
+
+    private void txtCantidadKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtCantidad.transferFocus();
+        }
+    }//GEN-LAST:event_txtCantidadKeyPressed
+
+    private void txtTotalKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtTotalKeyTyped
+
+    private void txtTotalKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyReleased
+        txtTotal.setText(GsFormatter.formatTextoNumerico(txtTotal.getText()));
+    }//GEN-LAST:event_txtTotalKeyReleased
+
+    private void txtTotalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtTotal.transferFocus();
+        }
+    }//GEN-LAST:event_txtTotalKeyPressed
+
+    private void txtTotalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalActionPerformed
+
+    }//GEN-LAST:event_txtTotalActionPerformed
+
+    private void txtPrecioVentaMinimoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtPrecioVentaMinimoKeyTyped
+
+    private void txtPrecioVentaMinimoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtPrecioVentaMinimo.transferFocus();
+        }
+    }//GEN-LAST:event_txtPrecioVentaMinimoKeyPressed
 
     private void txtMarcaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyReleased
         txtMarca.setText(txtMarca.getText().toUpperCase());
     }//GEN-LAST:event_txtMarcaKeyReleased
 
+    private void txtMarcaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String marca = txtMarca.getText().trim();
+
+            if (!marca.isEmpty()) {
+                buscarPorMarca(marca);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese una marca",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtMarcaKeyPressed
+
+    private void txtCategoriaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyReleased
+        txtCategoria.setText(txtCategoria.getText().toUpperCase());
+    }//GEN-LAST:event_txtCategoriaKeyReleased
+
+    private void txtCategoriaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCategoriaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String categoria = txtCategoria.getText().trim();
+
+            if (!categoria.isEmpty()) {
+                buscarPorCategoria(categoria);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese una categoría",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtCategoriaKeyPressed
+
+    private void txtCodigoBarraKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCodigoBarraKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String codigoBarra = txtCodigoBarra.getText().trim();
+
+            if (!codigoBarra.isEmpty()) {
+                buscarPorCodigoBarra(codigoBarra);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese un código de barra",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtCodigoBarraKeyPressed
+
+    private void txtNombreProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyReleased
+        txtNombreProducto.setText(txtNombreProducto.getText().toUpperCase());
+    }//GEN-LAST:event_txtNombreProductoKeyReleased
+
+    private void txtNombreProductoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            String busqueda = txtNombreProducto.getText().trim();
+
+            if (!busqueda.isEmpty()) {
+                buscarPorNombreOId(busqueda);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                    "Ingrese un nombre o ID de producto",
+                    "Campo vacío",
+                    JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    }//GEN-LAST:event_txtNombreProductoKeyPressed
+
+    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
+        txtCliente.setText(txtCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtClienteKeyReleased
+
+    private void txtClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.NOMBRE_O_ID);
+        }
+    }//GEN-LAST:event_txtClienteKeyPressed
+
+    private void txtTelefonoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.TELEFONO);
+        }
+    }//GEN-LAST:event_txtTelefonoKeyPressed
+
+    private void txtRUCKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRUCKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.RUC);
+        }
+    }//GEN-LAST:event_txtRUCKeyPressed
+
     private void txtDireccionKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyReleased
         txtDireccion.setText(txtDireccion.getText().toUpperCase());
     }//GEN-LAST:event_txtDireccionKeyReleased
+
+    private void txtDireccionKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
+        }
+    }//GEN-LAST:event_txtDireccionKeyPressed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
@@ -1777,8 +1781,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JComboBox<String> cmbTipoPago;
     private javax.swing.JComboBox<String> cmbUsuario;
     private javax.swing.JComboBox<String> cmbVendedor;
-    private javax.swing.JFormattedTextField ffDesde;
-    private javax.swing.JFormattedTextField ffHasta;
+    private com.toedter.calendar.JDateChooser dcDesde;
+    private com.toedter.calendar.JDateChooser dcHasta;
     private javax.swing.JButton jButton2;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
