@@ -56,4 +56,24 @@ public class ExportadorPDF {
         documento.add(pdfTabla);
         documento.close();
     }
+    
+    public static void exportarTexto(String texto, String rutaArchivo, String titulo) throws Exception {
+        // Tamaño ticket térmico ~80mm de ancho
+        Rectangle tamanoTicket = new Rectangle(226, 600);
+        Document documento = new Document(tamanoTicket, 10, 10, 10, 10);
+        PdfWriter.getInstance(documento, new FileOutputStream(rutaArchivo));
+        documento.open();
+
+        Font fuenteTitulo = FontFactory.getFont(FontFactory.COURIER_BOLD, 10, BaseColor.BLACK);
+        Paragraph tit = new Paragraph(titulo, fuenteTitulo);
+        tit.setAlignment(Element.ALIGN_CENTER);
+        tit.setSpacingAfter(5);
+        documento.add(tit);
+
+        Font fuenteTexto = FontFactory.getFont(FontFactory.COURIER, 8, BaseColor.BLACK);
+        Paragraph contenido = new Paragraph(texto, fuenteTexto);
+        documento.add(contenido);
+
+        documento.close();
+    }
 }
