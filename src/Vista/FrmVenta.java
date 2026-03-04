@@ -60,6 +60,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         // Fecha de hoy por defecto en los calendarios
         dcDesde.setDate(new java.util.Date());
         dcHasta.setDate(new java.util.Date());
+        // Solo editar desde el calendario, no escribiendo
+        ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
+        ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
         
         tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -100,7 +103,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         productoDAO = new ProductosDAO();
         cliDAO = new ClientesDAO();
         setTitle("VENTA");
-        setSize(902, 653);
+        setSize(980, 702);
         aplicarListenerRecursivo(this);
         configurarComponentes();
         lblNumeroVenta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -830,6 +833,37 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         // opcional: ordenar por columnas
         tblVentas.setAutoCreateRowSorter(true);
+        
+        tblVentas.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                if (evt.getClickCount() == 2) {
+                    int fila = tblVentas.getSelectedRow();
+                    if (fila == -1) return;
+
+                    int idVenta = (int) modelVentas.getValueAt(fila, 0);
+                    // abrir detalle de la venta
+                    mostrarDetalleVenta(idVenta);
+                }
+            }
+        });
+    }
+    
+    private void mostrarDetalleVenta(int idVenta) {
+        // Por ahora mostramos los datos en un mensaje
+        int fila = tblVentas.getSelectedRow();
+
+        String mensaje = 
+            "NRO VENTA: " + modelVentas.getValueAt(fila, 0) + "\n" +
+            "FECHA:     " + modelVentas.getValueAt(fila, 1) + "\n" +
+            "CLIENTE:   " + modelVentas.getValueAt(fila, 2) + "\n" +
+            "TIPO PAGO: " + modelVentas.getValueAt(fila, 3) + "\n" +
+            "TOTAL GS:  " + modelVentas.getValueAt(fila, 4) + "\n" +
+            "VENDEDOR:  " + modelVentas.getValueAt(fila, 5) + "\n" +
+            "USUARIO:   " + modelVentas.getValueAt(fila, 6) + "\n" +
+            "ESTADO:    " + modelVentas.getValueAt(fila, 7);
+
+        JOptionPane.showMessageDialog(this, mensaje, "Detalle Venta #" + idVenta, JOptionPane.INFORMATION_MESSAGE);
     }
     
     private LocalDate parseFecha(String texto) {
@@ -864,6 +898,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             e.printStackTrace();
         }
     }
+    
+    
     
      /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -963,7 +999,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtDireccionKeyReleased(evt);
             }
         });
-        jPanel4.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 10, 180, -1));
+        jPanel4.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 10, 180, -1));
 
         txtRUC.setBorder(javax.swing.BorderFactory.createTitledBorder("RUC/CI:"));
         txtRUC.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -971,7 +1007,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtRUCKeyPressed(evt);
             }
         });
-        jPanel4.add(txtRUC, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 10, 150, -1));
+        jPanel4.add(txtRUC, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 150, -1));
 
         txtTelefono.setBorder(javax.swing.BorderFactory.createTitledBorder("TELEFONO:"));
         txtTelefono.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -979,7 +1015,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTelefonoKeyPressed(evt);
             }
         });
-        jPanel4.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 10, 150, -1));
+        jPanel4.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 10, 150, -1));
 
         txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder("CLIENTE:"));
         txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -990,7 +1026,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtClienteKeyReleased(evt);
             }
         });
-        jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 220, -1));
+        jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 290, -1));
 
         txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("NOMBRE DEL PRODUCTO:"));
         txtNombreProducto.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -1021,7 +1057,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCategoriaKeyReleased(evt);
             }
         });
-        jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 210, -1));
+        jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 260, -1));
 
         txtMarca.setBorder(javax.swing.BorderFactory.createTitledBorder("MARCA:"));
         txtMarca.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -1032,7 +1068,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtMarcaKeyReleased(evt);
             }
         });
-        jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 60, 210, -1));
+        jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 60, 230, -1));
 
         txtPrecioVentaMinimo.setEditable(false);
         txtPrecioVentaMinimo.setBackground(new java.awt.Color(255, 102, 102));
@@ -1045,7 +1081,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtPrecioVentaMinimoKeyTyped(evt);
             }
         });
-        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 130, -1));
+        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 150, -1));
 
         txtTotal.setEditable(false);
         txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL:"));
@@ -1061,9 +1097,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTotalKeyTyped(evt);
             }
         });
-        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 110, 130, -1));
+        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 110, 130, -1));
 
         txtCantidad.setBorder(javax.swing.BorderFactory.createTitledBorder("CANTIDAD:"));
+        txtCantidad.addActionListener(this::txtCantidadActionPerformed);
         txtCantidad.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtCantidadKeyPressed(evt);
@@ -1075,16 +1112,16 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCantidadKeyTyped(evt);
             }
         });
-        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 110, 70, -1));
+        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 110, 100, -1));
 
         jPanel8.setBackground(new java.awt.Color(204, 255, 255));
         jPanel8.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel8.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         chkPresupuesto.setBackground(new java.awt.Color(255, 255, 255));
-        chkPresupuesto.setFont(new java.awt.Font("Segoe UI", 1, 9)); // NOI18N
+        chkPresupuesto.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         chkPresupuesto.setText("PRESUPUESTO");
-        jPanel8.add(chkPresupuesto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 90, 20));
+        jPanel8.add(chkPresupuesto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 100, 30));
 
         lblNumeroVenta.setBackground(new java.awt.Color(51, 51, 255));
         lblNumeroVenta.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
@@ -1092,9 +1129,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         lblNumeroVenta.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0), 2));
         lblNumeroVenta.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         lblNumeroVenta.setOpaque(true);
-        jPanel8.add(lblNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 20));
+        jPanel8.add(lblNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 100, 20));
 
-        jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 70, 110, 80));
+        jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 70, 120, 80));
 
         btnCargar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/add.png"))); // NOI18N
         btnCargar.addActionListener(this::btnCargarActionPerformed);
@@ -1103,11 +1140,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 btnCargarKeyPressed(evt);
             }
         });
-        jPanel4.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 110, 30, 40));
+        jPanel4.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 110, 40, 40));
 
         btnLimpiar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/clean.png"))); // NOI18N
         btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
-        jPanel4.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(710, 110, 30, 40));
+        jPanel4.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 110, 40, 40));
 
         jPanel5.setBackground(new java.awt.Color(204, 255, 255));
         jPanel5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1127,9 +1164,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 30, 10));
 
-        jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 10, 110, 50));
+        jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 120, 50));
 
-        jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 11, 870, 160));
+        jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 11, 950, 160));
 
         jPanel7.setBackground(new java.awt.Color(255, 255, 255));
         jPanel7.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1161,9 +1198,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tablaProductos);
 
-        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(1, 1, 868, 288));
+        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 288));
 
-        jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 870, 290));
+        jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 950, 290));
 
         jPanel6.setBackground(new java.awt.Color(204, 255, 255));
         jPanel6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1173,41 +1210,42 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnFacturarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/factura.png"))); // NOI18N
         btnFacturarVenta.setText("FACTURAR");
         btnFacturarVenta.addActionListener(this::btnFacturarVentaActionPerformed);
-        jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(690, 60, 170, 40));
+        jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 100, 170, 40));
 
         btnCancelarVenta.setBackground(new java.awt.Color(255, 102, 102));
         btnCancelarVenta.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnCancelarVenta.setText("CANCELAR");
         btnCancelarVenta.addActionListener(this::btnCancelarVentaActionPerformed);
-        jPanel6.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 60, 123, 40));
+        jPanel6.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 100, 123, 40));
 
+        txtPorcentajeDescuento.setText("0");
         txtPorcentajeDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("% :"));
-        jPanel6.add(txtPorcentajeDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 10, 40, 40));
+        jPanel6.add(txtPorcentajeDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 10, 40, 40));
 
         rbContado.setBackground(new java.awt.Color(255, 255, 255));
         rbContado.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbContado.setSelected(true);
         rbContado.setText("CONTADO");
-        jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 90, -1));
+        jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, -1));
 
         rbCredito.setBackground(new java.awt.Color(255, 255, 255));
         rbCredito.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbCredito.setText("CREDITO");
-        jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 40, 90, -1));
+        jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 10, 90, 20));
 
         cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "EFECTIVO", "TRANSFERENCIA", "QR" }));
-        jPanel6.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 130, -1));
+        jPanel6.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 130, 20));
 
         txtTotalUsd.setEditable(false);
         txtTotalUsd.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         txtTotalUsd.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL $:"));
-        jPanel6.add(txtTotalUsd, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 10, 90, 40));
+        jPanel6.add(txtTotalUsd, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 10, 90, 40));
 
         txtTotalRs.setEditable(false);
         txtTotalRs.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         txtTotalRs.setToolTipText("");
         txtTotalRs.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL RS:"));
-        jPanel6.add(txtTotalRs, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 10, 90, 40));
+        jPanel6.add(txtTotalRs, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 10, 90, 40));
 
         txtTotalGs.setEditable(false);
         txtTotalGs.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
@@ -1221,16 +1259,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTotalGsKeyTyped(evt);
             }
         });
-        jPanel6.add(txtTotalGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 10, 140, 40));
+        jPanel6.add(txtTotalGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(730, 10, 160, 50));
 
+        txtDescuento.setText("0");
         txtDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("DESCUENTO:"));
-        jPanel6.add(txtDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 10, 120, -1));
+        jPanel6.add(txtDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(350, 10, 120, -1));
 
         btnBorrarProductoCargado.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/borrar.png"))); // NOI18N
         btnBorrarProductoCargado.addActionListener(this::btnBorrarProductoCargadoActionPerformed);
-        jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 40, 40));
+        jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(900, 10, 40, 40));
 
-        jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 870, 110));
+        jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
         jTabbedPane.addTab("CREAR VENTA", jPanel1);
 
@@ -1358,11 +1397,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 890, Short.MAX_VALUE)
+            .addGap(0, 968, Short.MAX_VALUE)
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 590, Short.MAX_VALUE)
+            .addGap(0, 631, Short.MAX_VALUE)
         );
 
         jTabbedPane.addTab("DEVOLUCION", jPanel3);
@@ -1760,6 +1799,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
         }
     }//GEN-LAST:event_txtDireccionKeyPressed
+
+    private void txtCantidadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtCantidadActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtCantidadActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
