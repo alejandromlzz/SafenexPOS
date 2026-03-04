@@ -68,6 +68,8 @@ public class Sistema extends javax.swing.JFrame {
         jMenuBar1 = new javax.swing.JMenuBar();
         jMenu1 = new javax.swing.JMenu();
         jMenuItem1_CrearVenta = new javax.swing.JMenuItem();
+        jMenuItem1 = new javax.swing.JMenuItem();
+        jMenuItem2 = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem4_NuevoProducto = new javax.swing.JMenuItem();
         jMenuItem5_GestionarProducto = new javax.swing.JMenuItem();
@@ -255,6 +257,12 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem1_CrearVenta.setText("CREAR VENTA");
         jMenuItem1_CrearVenta.addActionListener(this::jMenuItem1_CrearVentaActionPerformed);
         jMenu1.add(jMenuItem1_CrearVenta);
+
+        jMenuItem1.setText("FILTRAR VENTA");
+        jMenu1.add(jMenuItem1);
+
+        jMenuItem2.setText("FILTRAR VENTA POR PRODUCTO");
+        jMenu1.add(jMenuItem2);
 
         jMenuBar1.add(jMenu1);
 
@@ -758,10 +766,12 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenu8;
     private javax.swing.JMenu jMenu9;
     private javax.swing.JMenuBar jMenuBar1;
+    private javax.swing.JMenuItem jMenuItem1;
     private javax.swing.JMenuItem jMenuItem10_GestionarVendedores;
     private javax.swing.JMenuItem jMenuItem1_ConfigurarPrecios;
     private javax.swing.JMenuItem jMenuItem1_CrearVenta;
     private javax.swing.JMenuItem jMenuItem1_VerProductos;
+    private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
     private javax.swing.JMenuItem jMenuItem4_NuevoProducto;
