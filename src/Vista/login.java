@@ -56,6 +56,8 @@ public class login extends javax.swing.JFrame {
                 this.dispose();
             } else {
                 JOptionPane.showMessageDialog(null, "Usuario o contraseña incorrecta.");
+                txtPassword.setText("");
+                txtPassword.requestFocus();
             }
         }
     }
