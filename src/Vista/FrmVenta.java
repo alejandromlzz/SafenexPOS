@@ -2,8 +2,10 @@ package Vista;
 
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
+import Modelo.LoginDAO;
 import Modelo.Productos;
 import Modelo.ProductosDAO;
+import Modelo.VendedoresDAO;
 import Modelo.Ventas;
 import Modelo.VentasDAO;
 import Util.ExportadorExcel;
@@ -33,6 +35,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import com.toedter.calendar.JDateChooser;
+import java.awt.Frame;
 
 public class FrmVenta extends javax.swing.JInternalFrame {
     
@@ -56,6 +59,21 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         initComponents();
         inicializarTabla();
         inicializarTablaVentas();
+        
+        VendedoresDAO vendedoresDAO = new VendedoresDAO();
+        // Sin TODOS - para crear venta
+        cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(
+            vendedoresDAO.obtenerNombresSinTodos().toArray(new String[0])
+        ));
+        // Con TODOS - para filtrar
+        cmbFVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(
+            vendedoresDAO.obtenerNombres().toArray(new String[0])
+        ));
+        
+        LoginDAO loginDAO = new LoginDAO();
+        cmbFUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(
+            loginDAO.obtenerUsuarios().toArray(new String[0])
+        ));
         
         // Fecha de hoy por defecto en los calendarios
         dcDesde.setDate(new java.util.Date());
@@ -88,7 +106,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FINALIZADA", "PRESUPUESTO", "ANULADO" }));
         cmbEstado.setSelectedIndex(1); // arranca en FINALIZADA
         
-        estiloTotal(txtTotalGs,  18, java.awt.Color.RED, java.awt.Color.WHITE);
+        estiloTotal(txtTotalGs,  20, java.awt.Color.RED, java.awt.Color.WHITE);
         estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK,            new java.awt.Color(230, 255, 230)); // verde suave
         estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK,            new java.awt.Color(230, 230, 255)); // azul suave
         estiloTotal(txtPrecioVentaMinimo, 14, java.awt.Color.BLACK, new java.awt.Color(250, 50, 50));
@@ -838,32 +856,36 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 if (evt.getClickCount() == 2) {
-                    int fila = tblVentas.getSelectedRow();
-                    if (fila == -1) return;
-
-                    int idVenta = (int) modelVentas.getValueAt(fila, 0);
-                    // abrir detalle de la venta
-                    mostrarDetalleVenta(idVenta);
+                    int filaVista = tblVentas.getSelectedRow();
+                    if (filaVista == -1) return;
+                    int fila = tblVentas.convertRowIndexToModel(filaVista);
+                    mostrarDetalleVenta(fila);
                 }
             }
         });
     }
     
-    private void mostrarDetalleVenta(int idVenta) {
-        // Por ahora mostramos los datos en un mensaje
-        int fila = tblVentas.getSelectedRow();
+    private void mostrarDetalleVenta(int fila) {
+        int idVenta = (int) modelVentas.getValueAt(fila, 0);
 
-        String mensaje = 
-            "NRO VENTA: " + modelVentas.getValueAt(fila, 0) + "\n" +
-            "FECHA:     " + modelVentas.getValueAt(fila, 1) + "\n" +
-            "CLIENTE:   " + modelVentas.getValueAt(fila, 2) + "\n" +
-            "TIPO PAGO: " + modelVentas.getValueAt(fila, 3) + "\n" +
-            "TOTAL GS:  " + modelVentas.getValueAt(fila, 4) + "\n" +
-            "VENDEDOR:  " + modelVentas.getValueAt(fila, 5) + "\n" +
-            "USUARIO:   " + modelVentas.getValueAt(fila, 6) + "\n" +
-            "ESTADO:    " + modelVentas.getValueAt(fila, 7);
+        Object[] cabecera = new Object[]{
+            modelVentas.getValueAt(fila, 0),
+            modelVentas.getValueAt(fila, 1),
+            modelVentas.getValueAt(fila, 2),
+            modelVentas.getValueAt(fila, 3),
+            modelVentas.getValueAt(fila, 4),
+            modelVentas.getValueAt(fila, 5),
+            modelVentas.getValueAt(fila, 6),
+            modelVentas.getValueAt(fila, 7)
+        };
 
-        JOptionPane.showMessageDialog(this, mensaje, "Detalle Venta #" + idVenta, JOptionPane.INFORMATION_MESSAGE);
+        List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(idVenta);
+
+        DialogTicket ticket = new DialogTicket(
+            (Frame) SwingUtilities.getWindowAncestor(this),
+            idVenta, cabecera, detalle
+        );
+        ticket.setVisible(true);
     }
     
     private LocalDate parseFecha(String texto) {
@@ -949,13 +971,12 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTotalGs = new javax.swing.JTextField();
         txtDescuento = new javax.swing.JTextField();
         btnBorrarProductoCargado = new javax.swing.JButton();
+        cmbVendedor = new javax.swing.JComboBox<>();
         jPanel2 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
         cmbFiltrarTipoPago = new javax.swing.JComboBox<>();
-        btnFiltrar = new javax.swing.JButton();
-        btnLimpiarCampos = new javax.swing.JButton();
         txtNumeroVenta = new javax.swing.JTextField();
         jLabel4 = new javax.swing.JLabel();
         txtFCliente = new javax.swing.JTextField();
@@ -963,20 +984,23 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel6 = new javax.swing.JLabel();
         jLabel7 = new javax.swing.JLabel();
         jLabel8 = new javax.swing.JLabel();
-        cmbUsuario = new javax.swing.JComboBox<>();
-        cmbVendedor = new javax.swing.JComboBox<>();
-        btnHoy = new javax.swing.JButton();
-        btnAyer = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
+        cmbFUsuario = new javax.swing.JComboBox<>();
+        cmbFVendedor = new javax.swing.JComboBox<>();
         cmbEstado = new javax.swing.JComboBox<>();
         jLabel9 = new javax.swing.JLabel();
-        btnExportarExcel = new javax.swing.JButton();
-        btnExportarPdf = new javax.swing.JButton();
         dcDesde = new com.toedter.calendar.JDateChooser();
         dcHasta = new com.toedter.calendar.JDateChooser();
         jPanel11 = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         tblVentas = new javax.swing.JTable();
+        jPanel10 = new javax.swing.JPanel();
+        btnLimpiarCampos = new javax.swing.JButton();
+        btnFiltrar = new javax.swing.JButton();
+        jButton2 = new javax.swing.JButton();
+        btnExportarPdf = new javax.swing.JButton();
+        btnExportarExcel = new javax.swing.JButton();
+        btnHoy = new javax.swing.JButton();
+        btnAyer = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
 
         setClosable(true);
@@ -1210,13 +1234,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnFacturarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/factura.png"))); // NOI18N
         btnFacturarVenta.setText("FACTURAR");
         btnFacturarVenta.addActionListener(this::btnFacturarVentaActionPerformed);
-        jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 100, 170, 40));
+        jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 90, 170, 50));
 
         btnCancelarVenta.setBackground(new java.awt.Color(255, 102, 102));
         btnCancelarVenta.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnCancelarVenta.setText("CANCELAR");
         btnCancelarVenta.addActionListener(this::btnCancelarVentaActionPerformed);
-        jPanel6.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 100, 123, 40));
+        jPanel6.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 90, 123, 50));
 
         txtPorcentajeDescuento.setText("0");
         txtPorcentajeDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("% :"));
@@ -1226,15 +1250,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         rbContado.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbContado.setSelected(true);
         rbContado.setText("CONTADO");
-        jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, -1));
+        jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 30));
 
         rbCredito.setBackground(new java.awt.Color(255, 255, 255));
         rbCredito.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbCredito.setText("CREDITO");
-        jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 10, 90, 20));
+        jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 10, 90, 30));
 
         cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "EFECTIVO", "TRANSFERENCIA", "QR" }));
-        jPanel6.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 130, 20));
+        jPanel6.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 130, 30));
 
         txtTotalUsd.setEditable(false);
         txtTotalUsd.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -1259,7 +1283,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTotalGsKeyTyped(evt);
             }
         });
-        jPanel6.add(txtTotalGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(730, 10, 160, 50));
+        jPanel6.add(txtTotalGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(730, 10, 160, 60));
 
         txtDescuento.setText("0");
         txtDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("DESCUENTO:"));
@@ -1267,7 +1291,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         btnBorrarProductoCargado.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/borrar.png"))); // NOI18N
         btnBorrarProductoCargado.addActionListener(this::btnBorrarProductoCargadoActionPerformed);
-        jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(900, 10, 40, 40));
+        jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(900, 20, 40, 40));
+
+        cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 70, 180, -1));
 
         jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
@@ -1285,28 +1312,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jLabel3.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel3.setText("HASTA:");
-        jPanel9.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 10, -1, 20));
+        jPanel9.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
 
         cmbFiltrarTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
-        jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 80, -1, 20));
-
-        btnFiltrar.setText("FILTRAR");
-        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
-        jPanel9.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(700, 100, 110, 40));
-
-        btnLimpiarCampos.setBackground(new java.awt.Color(255, 102, 102));
-        btnLimpiarCampos.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
-        btnLimpiarCampos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/clean.png"))); // NOI18N
-        btnLimpiarCampos.setText("LIMPIAR");
-        btnLimpiarCampos.addActionListener(this::btnLimpiarCamposActionPerformed);
-        jPanel9.add(btnLimpiarCampos, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 100, 50, 40));
+        jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 50, -1, 20));
 
         txtNumeroVenta.setText("TODOS");
-        jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, -1, 20));
+        jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 10, -1, 20));
 
         jLabel4.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel4.setText("NRO. VENTA:");
-        jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 50, -1, 20));
+        jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, -1, 20));
 
         txtFCliente.setText("TODOS");
         jPanel9.add(txtFCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 50, 130, 20));
@@ -1325,42 +1341,25 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jLabel8.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel8.setText("TIPO DE PAGO:");
-        jPanel9.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 80, -1, -1));
+        jPanel9.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 50, -1, -1));
 
-        cmbUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
-        jPanel9.add(cmbUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 110, 110, 20));
+        cmbFUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
+        jPanel9.add(cmbFUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 110, 110, 20));
 
-        cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
-        jPanel9.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 80, 110, 20));
-
-        btnHoy.setText("HOY");
-        jPanel9.add(btnHoy, new org.netbeans.lib.awtextra.AbsoluteConstraints(700, 10, 80, 30));
-
-        btnAyer.setText("AYER");
-        jPanel9.add(btnAyer, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 10, 80, 30));
-
-        jButton2.setText("ESTA SEMANA");
-        jPanel9.add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(700, 50, 170, 40));
+        cmbFVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
+        jPanel9.add(cmbFVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 80, 110, 20));
 
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FACTURADO", "PRESUPUESTO", "ANULADO" }));
         cmbEstado.setSelectedIndex(1);
-        jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 110, -1, 20));
+        jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 80, 160, 20));
 
         jLabel9.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel9.setText("ESTADO:");
-        jPanel9.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 110, -1, -1));
-
-        btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
-        btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
-        jPanel9.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 50, 40, 40));
-
-        btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
-        btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
-        jPanel9.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 100, 40, 40));
+        jPanel9.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 80, -1, -1));
         jPanel9.add(dcDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 20));
         jPanel9.add(dcHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
 
-        jPanel2.add(jPanel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 880, 150));
+        jPanel2.add(jPanel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 700, 150));
 
         jPanel11.setBackground(new java.awt.Color(255, 255, 255));
         jPanel11.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1387,9 +1386,43 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane2.setViewportView(tblVentas);
 
-        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 390));
+        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 930, 390));
 
-        jPanel2.add(jPanel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, 870, 410));
+        jPanel2.add(jPanel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, 950, 410));
+
+        jPanel10.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel10.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel10.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        btnLimpiarCampos.setBackground(new java.awt.Color(255, 102, 102));
+        btnLimpiarCampos.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
+        btnLimpiarCampos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/clean.png"))); // NOI18N
+        btnLimpiarCampos.setText("LIMPIAR");
+        btnLimpiarCampos.addActionListener(this::btnLimpiarCamposActionPerformed);
+        jPanel10.add(btnLimpiarCampos, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 100, 50, 40));
+
+        btnFiltrar.setText("FILTRAR");
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
+        jPanel10.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 100, 110, 40));
+
+        jButton2.setText("ESTA SEMANA");
+        jPanel10.add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 50, 170, 40));
+
+        btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
+        btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
+        jPanel10.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, 40, 40));
+
+        btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
+        btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
+        jPanel10.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 40, 40));
+
+        btnHoy.setText("HOY");
+        jPanel10.add(btnHoy, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 10, 80, 30));
+
+        btnAyer.setText("AYER");
+        jPanel10.add(btnAyer, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 10, 80, 30));
+
+        jPanel2.add(jPanel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 10, 240, 150));
 
         jTabbedPane.addTab("FILTRAR VENTA", jPanel2);
 
@@ -1454,26 +1487,30 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
-                
-                // Actualizar stock de productos
-                actualizarStockProductos();
-                
-                JOptionPane.showMessageDialog(this,
-                    "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
-                    "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
-                    "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
-                    "Tipo de Pago: " + nuevaVenta.getTipoPago(),
-                    "Venta Exitosa",
-                    JOptionPane.INFORMATION_MESSAGE);
-                
-                limpiarFormulario();
-                actualizarNumeroVenta();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                    "Error al registrar la venta",
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
+    
+            // Guardar detalle de productos
+            for (int i = 0; i < getModelo().getRowCount(); i++) {
+                int idProducto     = (int)    getModelo().getValueAt(i, 0);
+                int cantidad       = (int)    getModelo().getValueAt(i, 6);
+                double precio      = (double) ((int) getModelo().getValueAt(i, 5));
+                double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
+                ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
             }
+
+            // Actualizar stock
+            actualizarStockProductos();
+
+            JOptionPane.showMessageDialog(this,
+                "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
+                "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
+                "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
+                "Tipo de Pago: " + nuevaVenta.getTipoPago(),
+                "Venta Exitosa",
+                JOptionPane.INFORMATION_MESSAGE);
+
+            limpiarFormulario();
+            actualizarNumeroVenta();
+        }
             
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
@@ -1601,8 +1638,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         String tipoPago = cmbFiltrarTipoPago.getSelectedItem().toString(); // combo del panel FILTRAR
         String cliente = txtFCliente.getText().trim();
         String estado = cmbEstado.getSelectedItem().toString();  // FACTURADO/PRESUPUESTO/ANULADO
-        String usuario = cmbUsuario.getSelectedItem().toString();  // si vas a filtrar por usuario
-        String vendedor = cmbVendedor.getSelectedItem().toString();// si vas a filtrar por vendedor
+        String usuario = cmbFUsuario.getSelectedItem().toString();  // si vas a filtrar por usuario
+        String vendedor = cmbFVendedor.getSelectedItem().toString();// si vas a filtrar por vendedor
 
         Integer nroVenta = null;
         if (!txtNumeroVenta.getText().isBlank() && 
@@ -1820,9 +1857,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.ButtonGroup buttonGroup2;
     private javax.swing.JCheckBox chkPresupuesto;
     private javax.swing.JComboBox<String> cmbEstado;
+    private javax.swing.JComboBox<String> cmbFUsuario;
+    private javax.swing.JComboBox<String> cmbFVendedor;
     private javax.swing.JComboBox<String> cmbFiltrarTipoPago;
     private javax.swing.JComboBox<String> cmbTipoPago;
-    private javax.swing.JComboBox<String> cmbUsuario;
     private javax.swing.JComboBox<String> cmbVendedor;
     private com.toedter.calendar.JDateChooser dcDesde;
     private com.toedter.calendar.JDateChooser dcHasta;
@@ -1837,6 +1875,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
     private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel10;
     private javax.swing.JPanel jPanel11;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
