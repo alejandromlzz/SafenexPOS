@@ -1,5 +1,6 @@
 package Modelo;
 
+import java.beans.Statement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -128,6 +129,21 @@ public class LoginDAO {
                 System.out.println(e.toString());
             }
         }
+    }
+    
+    public List<String> obtenerUsuarios() {
+        List<String> lista = new ArrayList<>();
+        lista.add("TODOS");
+        String sql = "SELECT usuario FROM usuarios ORDER BY usuario";
+        try {
+            conn = cn.getConnection();
+            ps = conn.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) lista.add(rs.getString("usuario"));
+        } catch (SQLException e) {
+            System.err.println("Error al obtener usuarios: " + e.getMessage());
+        }
+        return lista;
     }
     
 }
