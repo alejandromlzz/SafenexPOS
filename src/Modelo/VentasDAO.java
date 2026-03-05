@@ -454,4 +454,61 @@ public class VentasDAO {
             System.err.println("Error al cerrar conexión: " + e.getMessage());
         }
     }
+    
+    public static class DetalleRow {
+        public String producto;
+        public int cantidad;
+        public double precioUnitario;
+        public double subtotal;
+
+        public DetalleRow(String producto, int cantidad, double precioUnitario, double subtotal) {
+            this.producto = producto;
+            this.cantidad = cantidad;
+            this.precioUnitario = precioUnitario;
+            this.subtotal = subtotal;
+        }
+    }
+
+    public List<DetalleRow> obtenerDetalle(int idVenta) {
+        List<DetalleRow> lista = new ArrayList<>();
+        String sql = """
+            SELECT p.nombre, d.cantidad, d.precio_unitario, d.subtotal
+              FROM detalle_ventas d
+              JOIN productos p ON p.id_producto = d.id_producto
+             WHERE d.id_venta = ?
+        """;
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setInt(1, idVenta);
+            try (ResultSet rs = pst.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new DetalleRow(
+                        rs.getString("nombre"),
+                        rs.getInt("cantidad"),
+                        rs.getDouble("precio_unitario"),
+                        rs.getDouble("subtotal")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error detalle venta: " + e.getMessage());
+        }
+        return lista;
+    }
+    
+    public boolean insertarDetalle(int idVenta, int idProducto, int cantidad, double precioUnitario, double subtotal) {
+        String sql = "INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement pst = connection.prepareStatement(sql)) {
+            pst.setInt(1, idVenta);
+            pst.setInt(2, idProducto);
+            pst.setInt(3, cantidad);
+            pst.setDouble(4, precioUnitario);
+            pst.setDouble(5, subtotal);
+            return pst.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.err.println("Error al insertar detalle: " + e.getMessage());
+            return false;
+        }
+    }
+    
 }
+
