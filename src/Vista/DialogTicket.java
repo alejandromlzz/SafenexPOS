@@ -108,7 +108,7 @@ public class DialogTicket extends JDialog {
         sb.append(String.format("FORMA PAGO: %s%n", cabecera[3]));
         sb.append(L1);
         sb.append("    ¡Gracias por su compra!     \n");
-        sb.append("   Atendido por: ").append(cabecera[6]).append("\n");
+        sb.append("   Atendido por: ").append(cabecera[5]).append("\n");
         sb.append(L1);
 
         return sb.toString();
