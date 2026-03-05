@@ -104,6 +104,18 @@ public class VendedoresDAO {
         }
         return lista;
     }
+    
+    public List<String> obtenerNombresSinTodos() {
+        List<String> lista = new ArrayList<>();
+        String sql = "SELECT nombre || ' ' || apellido AS nombre_completo FROM vendedores WHERE activo = true ORDER BY nombre";
+        try (Statement st = connection.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) lista.add(rs.getString("nombre_completo"));
+        } catch (SQLException e) {
+            System.err.println("Error al obtener nombres vendedores: " + e.getMessage());
+        }
+        return lista;
+    }
 
     // =========================
     // UPDATE
