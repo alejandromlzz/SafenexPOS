@@ -39,8 +39,8 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         buscarProducto("");
         ResizeUtil.hacerResponsive(this);
-        // Buscador (por defecto: columna 2 = NOMBRE)
-        buscador = new TableSearchUtil(tblProductos, txtBuscarProducto, 2);
+      
+        buscador = new TableSearchUtil(tblProductos, txtBuscarProducto, 1);
     }
     /**
      * Método que agrega el MouseListener a todos los componentes del formulario
