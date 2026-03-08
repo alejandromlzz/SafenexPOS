@@ -19,6 +19,7 @@ import javax.swing.JTextField;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
+import Util.TableSearchUtil;
 import javax.swing.JFileChooser;
 import javax.swing.SwingUtilities;
 
@@ -27,6 +28,7 @@ public class FrmUsuarios extends javax.swing.JInternalFrame {
     Modelo.LoginDAO usuDao = new Modelo.LoginDAO();
     int idSeleccionado = 0;
     DefaultTableModel modelo = new DefaultTableModel();
+    private TableSearchUtil buscador;
     public FrmUsuarios() {
         initComponents();
         aplicarListenerRecursivo(this);
@@ -36,6 +38,8 @@ public class FrmUsuarios extends javax.swing.JInternalFrame {
         configurarBordesFoco();
         buscarUsuarios("");
         ResizeUtil.hacerResponsive(this);
+        // Buscador (por defecto: columna 2 = NOMBRE)
+        buscador = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
     }
 
     /**
