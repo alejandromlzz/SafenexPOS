@@ -332,6 +332,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenu11.setText("VENDEDOR");
 
         jMenuItem9_NuevoVendedor.setText("Nuevo Vendedor");
+        jMenuItem9_NuevoVendedor.addActionListener(this::jMenuItem9_NuevoVendedorActionPerformed);
         jMenu11.add(jMenuItem9_NuevoVendedor);
 
         jMenuItem10_GestionarVendedores.setText("Gestionar Vendedores");
@@ -721,6 +722,37 @@ public class Sistema extends javax.swing.JFrame {
             panelBase.repaint();
         }
     }//GEN-LAST:event_jMenuItem1_ConfigurarPreciosActionPerformed
+
+    private void jMenuItem9_NuevoVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9_NuevoVendedorActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden gestionar vendedores.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        }else{
+            FrmVendedor gestionarVendedores = new FrmVendedor();
+            panelBase.add(gestionarVendedores, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - gestionarVendedores.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - gestionarVendedores.getHeight()) / 2) + 60;
+            gestionarVendedores.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            gestionarVendedores.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(gestionarVendedores);
+                }
+            });
+
+            // 5. Mostrar y enfocar
+            gestionarVendedores.setVisible(true);
+            try {
+                gestionarVendedores.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
+        }
+    }//GEN-LAST:event_jMenuItem9_NuevoVendedorActionPerformed
 
     /**
      * @param args the command line arguments
