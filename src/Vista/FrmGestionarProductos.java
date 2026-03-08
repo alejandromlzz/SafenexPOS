@@ -23,22 +23,25 @@ import javax.swing.JFileChooser;
 import Util.GsFormatter;
 import Util.MilesRenderer;
 import Util.ResizeUtil;
+import Util.TableSearchUtil;
 
 public class FrmGestionarProductos extends javax.swing.JInternalFrame {
     Modelo.Productos pro = new Modelo.Productos();
     Modelo.ProductosDAO proDao = new Modelo.ProductosDAO();
     int idSeleccionado = 0;
     DefaultTableModel modelo = new DefaultTableModel();
+    private TableSearchUtil buscador;
     public FrmGestionarProductos() {
         initComponents();
         this.setSize(900, 550);
         listar();
-        buscarProducto("");
+        txtBuscarProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("BUSCAR PRODUCTO:"));
         ajustarAnchoColumnas();
         aplicarFormatoPrecios();
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
         ResizeUtil.hacerResponsive(this);
+        buscador = new TableSearchUtil(tblActualizarProductos, txtBuscarProducto, 1);
     }
     
     /**
@@ -528,13 +531,7 @@ public class FrmGestionarProductos extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtBuscarProductoKeyPressed
 
     private void txtBuscarProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductoKeyReleased
-        txtBuscarProducto.setText(txtBuscarProducto.getText().toUpperCase());
-        String texto = txtBuscarProducto.getText().trim();
-        if(texto.isEmpty() || texto.equals("BUSCAR PRODUCTO:")) {
-            listar();
-        } else {
-            buscarProducto(texto);
-        }
+        
     }//GEN-LAST:event_txtBuscarProductoKeyReleased
 
     private void txtNombreKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreKeyPressed
