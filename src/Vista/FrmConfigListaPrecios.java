@@ -571,15 +571,15 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
         txtMargenBaseActual.setEditable(false);
         txtMargenBaseActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtMargenBaseActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 40, 40));
+        jPanel1.add(txtMargenBaseActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
 
         txtMargenMinimoActual.setEditable(false);
         txtMargenMinimoActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtMargenMinimoActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 50, 40, 40));
+        jPanel1.add(txtMargenMinimoActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
 
         txtDescMayoristaActual.setEditable(false);
         txtDescMayoristaActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtDescMayoristaActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 90, 40, 40));
+        jPanel1.add(txtDescMayoristaActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         txtDescAActual.setEditable(false);
         txtDescAActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
@@ -661,7 +661,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtMargenBaseEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtMargenBaseEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 40, 40));
+        jPanel4.add(txtMargenBaseEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
 
         txtMargenMinimoEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtMargenMinimoEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -672,7 +672,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtMargenMinimoEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtMargenMinimoEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 50, 40, 40));
+        jPanel4.add(txtMargenMinimoEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
 
         txtDescMayoristaEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescMayoristaEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -683,7 +683,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescMayoristaEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtDescMayoristaEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 90, 40, 40));
+        jPanel4.add(txtDescMayoristaEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         txtDescAEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescAEdit.addKeyListener(new java.awt.event.KeyAdapter() {
