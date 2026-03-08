@@ -154,10 +154,11 @@ public class PrecioConfigDAO {
             return;
         }
 
+        // PostgreSQL usa INSERT ... ON CONFLICT DO UPDATE
         String up =
             "INSERT INTO precio_por_rol (id_producto, id_rol, precio_especial) " +
             "VALUES (?, ?, ?) " +
-            "ON DUPLICATE KEY UPDATE precio_especial = VALUES(precio_especial)";
+            "ON CONFLICT (id_producto, id_rol) DO UPDATE SET precio_especial = EXCLUDED.precio_especial";
 
         try (PreparedStatement ps = con.prepareStatement(up)) {
             ps.setInt(1, idProducto);
