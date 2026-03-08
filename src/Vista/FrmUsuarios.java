@@ -75,15 +75,15 @@ public class FrmUsuarios extends javax.swing.JInternalFrame {
         try {
             Conexion conexion = new Conexion();
             Connection con = conexion.getConnection();
-            String sql = "SELECT * FROM usuarios WHERE nombre_completo LIKE ? OR usuario LIKE ? OR id_usuario LIKE ?";
+            
+            String sql = "SELECT * FROM usuarios WHERE nombre_completo ILIKE ? OR usuario ILIKE ?";
             PreparedStatement ps = con.prepareStatement(sql);
             ps.setString(1, "%" + texto + "%");
             ps.setString(2, "%" + texto + "%");
-            ps.setString(3, "%" + texto + "%");
 
             ResultSet rs = ps.executeQuery();
 
-            while(rs.next()) {
+            while (rs.next()) {
                 modelo.addRow(new Object[]{
                     rs.getInt("id_usuario"),
                     rs.getString("nombre_completo"),
@@ -93,15 +93,13 @@ public class FrmUsuarios extends javax.swing.JInternalFrame {
                 });
             }
 
-            if(modelo.getRowCount() == 0) {
-                listar();
-            }
+            if (modelo.getRowCount() == 0) listar();
 
             rs.close();
             ps.close();
             con.close();
 
-        } catch(Exception e) {
+        } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error al buscar: " + e.getMessage());
         }
     }
