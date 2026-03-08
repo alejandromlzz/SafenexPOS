@@ -19,6 +19,7 @@ import javax.swing.JTextField;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
+import Util.TableSearchUtil;
 import javax.swing.JFileChooser;
 
 public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
@@ -26,6 +27,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
     Modelo.LoginDAO usuDao = new Modelo.LoginDAO();
     int idSeleccionado = 0;
     DefaultTableModel modelo = new DefaultTableModel();
+    private TableSearchUtil buscadorClientes;
     public FrmGestionarUsuarios() {
         initComponents();
         aplicarListenerRecursivo(this);
@@ -35,6 +37,8 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         configurarBordesFoco();
         buscarUsuarios("");
         ResizeUtil.hacerResponsive(this);
+        // Buscador (por defecto: columna 2 = NOMBRE)
+        buscadorClientes = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
     }
 
     /**
@@ -74,11 +78,10 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         try {
             Conexion conexion = new Conexion();
             Connection con = conexion.getConnection();
-            String sql = "SELECT * FROM usuarios WHERE nombre_completo LIKE ? OR usuario LIKE ? OR id_usuario LIKE ?";
+            String sql = "SELECT * FROM usuarios WHERE nombre_completo LIKE ? OR usuario LIKE ?";
             PreparedStatement ps = con.prepareStatement(sql);
             ps.setString(1, "%" + texto + "%");
             ps.setString(2, "%" + texto + "%");
-            ps.setString(3, "%" + texto + "%");
 
             ResultSet rs = ps.executeQuery();
 
@@ -368,13 +371,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtNombreCompletoKeyPressed
 
     private void txtBuscarUsuarioKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarUsuarioKeyReleased
-        txtBuscarUsuario.setText(txtBuscarUsuario.getText());
-        String texto = txtBuscarUsuario.getText().trim();
-        if(texto.isEmpty() || texto.equals("BUSCAR USUARIO:")) {
-            listar();
-        } else {
-            buscarUsuarios(texto);
-        }
+       
     }//GEN-LAST:event_txtBuscarUsuarioKeyReleased
 
     private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
