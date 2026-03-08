@@ -18,6 +18,7 @@ import javax.swing.table.DefaultTableModel;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.MilesRenderer;
+import Util.TableSearchUtil;
 import javax.swing.JFileChooser;
 
 
@@ -25,6 +26,7 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
     Modelo.Productos pro = new Modelo.Productos();
     Modelo.ProductosDAO proDao = new Modelo.ProductosDAO();
     DefaultTableModel modelo = new DefaultTableModel();
+    private TableSearchUtil buscadorClientes;
     public FrmVerProductos() {
         initComponents();
         this.setSize(1200, 600);
@@ -34,6 +36,8 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
         ajustarAnchoColumnas();
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
+        // Buscador (por defecto: columna 2 = NOMBRE)
+        buscadorClientes = new TableSearchUtil(tblVerProductos, txtBuscarProductos, 2);
     }
     
     /**
@@ -320,13 +324,7 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtBuscarProductosActionPerformed
 
     private void txtBuscarProductosKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductosKeyReleased
-        txtBuscarProductos.setText(txtBuscarProductos.getText().toUpperCase());
-        String texto = txtBuscarProductos.getText().trim();
-        if(texto.isEmpty() || texto.equals("BUSCAR PRODUCTO:")) {
-            ListarTabla();
-        } else {
-            buscarProducto(texto);
-        }
+        
     }//GEN-LAST:event_txtBuscarProductosKeyReleased
 
     private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
