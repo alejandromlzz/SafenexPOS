@@ -217,6 +217,11 @@ public class FrmVendedor extends javax.swing.JInternalFrame {
         jPanel1.add(txtApellido, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 180, -1));
 
         txtComision.setBorder(javax.swing.BorderFactory.createTitledBorder("COMISION:"));
+        txtComision.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtComisionKeyTyped(evt);
+            }
+        });
         jPanel1.add(txtComision, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 60, 180, 40));
 
         getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 580, 110));
@@ -355,7 +360,7 @@ public class FrmVendedor extends javax.swing.JInternalFrame {
 
     private void txtRucCIKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRucCIKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtNombreVendedor.requestFocus();
+            txtComision.requestFocus();
         }
     }//GEN-LAST:event_txtRucCIKeyPressed
 
@@ -478,6 +483,10 @@ public class FrmVendedor extends javax.swing.JInternalFrame {
     private void tblVendedorMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblVendedorMouseClicked
 
     }//GEN-LAST:event_tblVendedorMouseClicked
+
+    private void txtComisionKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtComisionKeyTyped
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtComisionKeyTyped
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
