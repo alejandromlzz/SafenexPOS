@@ -27,7 +27,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
     Modelo.LoginDAO usuDao = new Modelo.LoginDAO();
     int idSeleccionado = 0;
     DefaultTableModel modelo = new DefaultTableModel();
-    private TableSearchUtil buscadorClientes;
+    private TableSearchUtil buscador;
     public FrmGestionarUsuarios() {
         initComponents();
         aplicarListenerRecursivo(this);
@@ -38,7 +38,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         buscarUsuarios("");
         ResizeUtil.hacerResponsive(this);
         // Buscador (por defecto: columna 2 = NOMBRE)
-        buscadorClientes = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
+        buscador = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
     }
 
     /**
