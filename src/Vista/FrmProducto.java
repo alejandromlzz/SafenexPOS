@@ -23,10 +23,12 @@ import Util.ExportadorPDF;
 import Util.GsFormatter;
 import Util.MilesRenderer;
 import Util.ResizeUtil;
+import Util.TableSearchUtil;
 
 public class FrmProducto extends javax.swing.JInternalFrame {
     Productos pro = new Productos();
     ProductosDAO proDao = new ProductosDAO();
+    private TableSearchUtil buscador;
     public FrmProducto() {
         initComponents();
         this.setSize(900, 550);
@@ -37,6 +39,8 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         buscarProducto("");
         ResizeUtil.hacerResponsive(this);
+        // Buscador (por defecto: columna 2 = NOMBRE)
+        buscador = new TableSearchUtil(tblProductos, txtBuscarProducto, 2);
     }
     /**
      * Método que agrega el MouseListener a todos los componentes del formulario
@@ -495,13 +499,7 @@ public class FrmProducto extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtBuscarProductoKeyPressed
 
     private void txtBuscarProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductoKeyReleased
-        txtBuscarProducto.setText(txtBuscarProducto.getText().toUpperCase());
-        String texto = txtBuscarProducto.getText().trim();
-        if(texto.isEmpty() || texto.equals("BUSCAR PRODUCTO:")) {
-            listarTabla();
-        } else {
-            buscarProducto(texto);
-        }
+       
     }//GEN-LAST:event_txtBuscarProductoKeyReleased
 
     private void txtNombreProductoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreProductoKeyPressed
