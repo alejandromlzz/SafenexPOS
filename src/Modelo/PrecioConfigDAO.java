@@ -52,26 +52,18 @@ public class PrecioConfigDAO {
         }
     }
 
-    public void guardarConfigGeneral(double margenBase, double margenMinimo,
-                                     double descA, double descB, double descC, double descMayorista) throws SQLException {
-
+    public void guardarConfigGeneral(double margenMinimo, double descA, double descB, double descC, double descMayorista) throws SQLException {
         try (Connection con = Conexion.getConnection()) {
             con.setAutoCommit(false);
-
-            // Guardar márgenes
-            String sqlCfg = "UPDATE config_precios SET margen_base=?, margen_minimo=? WHERE id_config=1";
+            String sqlCfg = "UPDATE config_precios SET margen_minimo=? WHERE id_config=1";
             try (PreparedStatement ps = con.prepareStatement(sqlCfg)) {
-                ps.setDouble(1, margenBase);
-                ps.setDouble(2, margenMinimo);
+                ps.setDouble(1, margenMinimo);
                 ps.executeUpdate();
             }
-
-            // Guardar descuentos por rol
             actualizarDescuentoRol(con, "A", descA);
             actualizarDescuentoRol(con, "B", descB);
             actualizarDescuentoRol(con, "C", descC);
             actualizarDescuentoRol(con, "MAYORISTA", descMayorista);
-
             con.commit();
         }
     }
@@ -171,17 +163,25 @@ public class PrecioConfigDAO {
     // ==========================
     // PREVIEW TABLAS
     // ==========================
-    public List<Object[]> obtenerPreviewProductos() throws SQLException {
+   public List<Object[]> obtenerPreviewProductos() throws SQLException {
         String sql =
             "SELECT " +
             "  p.nombre AS producto, " +
             "  CASE WHEN (pra.precio_especial IS NULL AND prb.precio_especial IS NULL AND prc.precio_especial IS NULL AND prm.precio_especial IS NULL) " +
             "       THEN 'GENERAL' ELSE 'MIXTO' END AS modo, " +
-            "  cfg.margen_base, cfg.margen_minimo, " +
-            "  ROUND(GREATEST(COALESCE(pra.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-ra.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_a, " +
-            "  ROUND(GREATEST(COALESCE(prb.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rb.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_b, " +
-            "  ROUND(GREATEST(COALESCE(prc.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rc.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_c, " +
-            "  ROUND(GREATEST(COALESCE(prm.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rm.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_mayorista " +
+            "  p.precio_venta, cfg.margen_minimo, " +
+            "  CASE WHEN pra.precio_especial IS NOT NULL THEN pra.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-ra.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_a, " +
+            "  CASE WHEN prb.precio_especial IS NOT NULL THEN prb.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rb.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_b, " +
+            "  CASE WHEN prc.precio_especial IS NOT NULL THEN prc.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rc.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_c, " +
+            "  CASE WHEN prm.precio_especial IS NOT NULL THEN prm.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rm.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_mayorista " +
             "FROM productos p " +
             "CROSS JOIN config_precios cfg " +
             "JOIN rol_cliente ra ON ra.nombre_rol='A' " +
@@ -192,20 +192,17 @@ public class PrecioConfigDAO {
             "LEFT JOIN precio_por_rol prb ON prb.id_producto=p.id_producto AND prb.id_rol=rb.id_rol " +
             "LEFT JOIN precio_por_rol prc ON prc.id_producto=p.id_producto AND prc.id_rol=rc.id_rol " +
             "LEFT JOIN precio_por_rol prm ON prm.id_producto=p.id_producto AND prm.id_rol=rm.id_rol " +
-            "WHERE cfg.id_config=1 " +
-            "ORDER BY p.nombre";
+            "WHERE cfg.id_config=1 ORDER BY p.nombre";
 
         List<Object[]> filas = new ArrayList<>();
-
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-
             while (rs.next()) {
-                filas.add(new Object[] {
+                filas.add(new Object[]{
                     rs.getString("producto"),
                     rs.getString("modo"),
-                    rs.getDouble("margen_base"),
+                    rs.getLong("precio_venta"),
                     rs.getDouble("margen_minimo"),
                     rs.getLong("precio_a"),
                     rs.getLong("precio_b"),
@@ -214,22 +211,29 @@ public class PrecioConfigDAO {
                 });
             }
         }
-
+        System.out.println("SQL PREVIEW: " + sql);
         return filas;
     }
 
     public List<Object[]> obtenerPreviewProductosConId() throws SQLException {
         String sql =
             "SELECT " +
-            "  p.id_producto, " +
-            "  p.nombre AS producto, " +
+            "  p.id_producto, p.nombre AS producto, " +
             "  CASE WHEN (pra.precio_especial IS NULL AND prb.precio_especial IS NULL AND prc.precio_especial IS NULL AND prm.precio_especial IS NULL) " +
             "       THEN 'GENERAL' ELSE 'MIXTO' END AS modo, " +
-            "  cfg.margen_base, cfg.margen_minimo, " +
-            "  ROUND(GREATEST(COALESCE(pra.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-ra.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_a, " +
-            "  ROUND(GREATEST(COALESCE(prb.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rb.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_b, " +
-            "  ROUND(GREATEST(COALESCE(prc.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rc.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_c, " +
-            "  ROUND(GREATEST(COALESCE(prm.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rm.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_mayorista " +
+            "  p.precio_venta, cfg.margen_minimo, " +
+            "  CASE WHEN pra.precio_especial IS NOT NULL THEN pra.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-ra.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_a, " +
+            "  CASE WHEN prb.precio_especial IS NOT NULL THEN prb.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rb.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_b, " +
+            "  CASE WHEN prc.precio_especial IS NOT NULL THEN prc.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rc.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_c, " +
+            "  CASE WHEN prm.precio_especial IS NOT NULL THEN prm.precio_especial " +
+            "       ELSE ROUND(GREATEST(p.precio_venta*(1-rm.descuento_porcentaje/100), (p.precio_compra*(1+cfg.margen_minimo/100)))) " +
+            "  END AS precio_mayorista " +
             "FROM productos p " +
             "CROSS JOIN config_precios cfg " +
             "JOIN rol_cliente ra ON ra.nombre_rol='A' " +
@@ -240,21 +244,18 @@ public class PrecioConfigDAO {
             "LEFT JOIN precio_por_rol prb ON prb.id_producto=p.id_producto AND prb.id_rol=rb.id_rol " +
             "LEFT JOIN precio_por_rol prc ON prc.id_producto=p.id_producto AND prc.id_rol=rc.id_rol " +
             "LEFT JOIN precio_por_rol prm ON prm.id_producto=p.id_producto AND prm.id_rol=rm.id_rol " +
-            "WHERE cfg.id_config=1 " +
-            "ORDER BY p.nombre";
+            "WHERE cfg.id_config=1 ORDER BY p.nombre";
 
         List<Object[]> filas = new ArrayList<>();
-
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-
             while (rs.next()) {
-                filas.add(new Object[] {
+                filas.add(new Object[]{
                     rs.getInt("id_producto"),
                     rs.getString("producto"),
                     rs.getString("modo"),
-                    rs.getDouble("margen_base"),
+                    rs.getLong("precio_venta"),
                     rs.getDouble("margen_minimo"),
                     rs.getLong("precio_a"),
                     rs.getLong("precio_b"),
@@ -263,7 +264,6 @@ public class PrecioConfigDAO {
                 });
             }
         }
-
         return filas;
     }
 }
