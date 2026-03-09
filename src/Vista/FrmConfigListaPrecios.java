@@ -108,73 +108,86 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     
     private void cargarPanelesDesdeFilaSeleccionada() {
         int viewRow = tblPreview1.getSelectedRow();
-        if (viewRow < 0) {
-            costoActual = 0;
-            return;
-        }
+        System.out.println("SELECCION viewRow=" + viewRow + " cols=" + tblPreview1.getModel().getColumnCount());
+        if (viewRow < 0) { costoActual = 0; return; }
 
-        int    modelRow  = tblPreview1.convertRowIndexToModel(viewRow);
-        var    model     = tblPreview1.getModel();
-
+        int    modelRow   = tblPreview1.convertRowIndexToModel(viewRow);
+        var    model      = tblPreview1.getModel();
         int    idProducto = toInt(model.getValueAt(modelRow, 0));
-        double margenBase = toDouble(model.getValueAt(modelRow, 3));
-        double margenMin  = toDouble(model.getValueAt(modelRow, 4));
-        long   pA         = toLong(model.getValueAt(modelRow, 5));
-        long   pB         = toLong(model.getValueAt(modelRow, 6));
-        long   pC         = toLong(model.getValueAt(modelRow, 7));
-        long   pM         = toLong(model.getValueAt(modelRow, 8));
+        long   precioVenta = toLong(model.getValueAt(modelRow, 3)); // precio_venta
+        double margenMin   = toDouble(model.getValueAt(modelRow, 4));
+        long   pA          = toLong(model.getValueAt(modelRow, 5));
+        long   pB          = toLong(model.getValueAt(modelRow, 6));
+        long   pC          = toLong(model.getValueAt(modelRow, 7));
+        long   pM          = toLong(model.getValueAt(modelRow, 8));
 
-        // Obtener precio_compra desde BD
         costoActual = obtenerPrecioCompra(idProducto);
 
-        double precioBase = (costoActual > 0) ? costoActual * (1.0 + margenBase / 100.0) : 0;
-
-        // Escribir en campos sin disparar los listeners
         syncActiva = true;
         try {
-            // Panel izquierdo: GS
             txtDescuentoA.setText(GsFormatter.format(pA));
             txtDescuentoB.setText(GsFormatter.format(pB));
             txtDescuentoC.setText(GsFormatter.format(pC));
             txtDescuentoMayorista.setText(GsFormatter.format(pM));
 
-            // Panel derecho: %
-            txtMargenBaseEdit1.setText(intStr(margenBase));
-            txtMargenMinimoEdit1.setText(intStr(margenMin));
+            // Precio venta (solo lectura)
+            txtMargenBase.setText(GsFormatter.format(precioVenta));
 
-            if (precioBase > 0) {
-                txtDescAEdit1.setText(calcPctStr(pA, precioBase));
-                txtDescBEdit1.setText(calcPctStr(pB, precioBase));
-                txtDescCEdit1.setText(calcPctStr(pC, precioBase));
-                txtDescMayoristaEdit1.setText(calcPctStr(pM, precioBase));
+            // Margen mínimo en % y Gs
+            txtMargenMinimoEdit1.setText(intStr(margenMin));
+            if (costoActual > 0) {
+                long pisoGs = Math.round(costoActual * (1.0 + margenMin / 100.0));
+                txtMargenMinimoGs.setText(GsFormatter.format(pisoGs));
             } else {
-                txtDescAEdit1.setText("0");
-                txtDescBEdit1.setText("0");
-                txtDescCEdit1.setText("0");
-                txtDescMayoristaEdit1.setText("0");
+                txtMargenMinimoGs.setText("0");
             }
-        } finally {
-            syncActiva = false;
-        }
+
+            if (precioVenta > 0) {
+                txtDescAEdit1.setText(calcPctStr(pA, precioVenta));
+                txtDescBEdit1.setText(calcPctStr(pB, precioVenta));
+                txtDescCEdit1.setText(calcPctStr(pC, precioVenta));
+                txtDescMayoristaEdit1.setText(calcPctStr(pM, precioVenta));
+            } else {
+                txtDescAEdit1.setText("0"); txtDescBEdit1.setText("0");
+                txtDescCEdit1.setText("0"); txtDescMayoristaEdit1.setText("0");
+            }
+        } finally { syncActiva = false; }
     }
+
     
      //  [3] Sincronizacion bidireccional GS <-> %
     private void configurarSincronizacion() {
-        // txtDescuentoX (GS) -> txtDescXEdit1 (%)
         docListener(txtDescuentoA,         () -> gsAPct(txtDescuentoA,         txtDescAEdit1));
         docListener(txtDescuentoB,         () -> gsAPct(txtDescuentoB,         txtDescBEdit1));
         docListener(txtDescuentoC,         () -> gsAPct(txtDescuentoC,         txtDescCEdit1));
         docListener(txtDescuentoMayorista, () -> gsAPct(txtDescuentoMayorista, txtDescMayoristaEdit1));
 
-        // txtDescXEdit1 (%) -> txtDescuentoX (GS)
         docListener(txtDescAEdit1,         () -> pctAGs(txtDescAEdit1,         txtDescuentoA));
         docListener(txtDescBEdit1,         () -> pctAGs(txtDescBEdit1,         txtDescuentoB));
         docListener(txtDescCEdit1,         () -> pctAGs(txtDescCEdit1,         txtDescuentoC));
         docListener(txtDescMayoristaEdit1, () -> pctAGs(txtDescMayoristaEdit1, txtDescuentoMayorista));
 
-        // Cambio de margenBase o margenMinimo -> recalcular todos los GS
-        docListener(txtMargenBaseEdit1,   this::recalcularTodosGsDesdePanel);
-        docListener(txtMargenMinimoEdit1, this::recalcularTodosGsDesdePanel);
+        // Margen mínimo % -> Gs
+        docListener(txtMargenMinimoEdit1, () -> {
+            if (syncActiva || costoActual <= 0) return;
+            double pct = parsePct(txtMargenMinimoEdit1.getText());
+            long gs = Math.round(costoActual * (1.0 + pct / 100.0));
+            syncActiva = true;
+            try { txtMargenMinimoGs.setText(GsFormatter.format(gs)); }
+            finally { syncActiva = false; }
+        });
+
+        // Margen mínimo Gs -> %
+        docListener(txtMargenMinimoGs, () -> {
+            if (syncActiva || costoActual <= 0) return;
+            long gs = parseLongGs(txtMargenMinimoGs.getText());
+            if (gs <= 0) return;
+            double pct = ((double) gs / costoActual - 1.0) * 100.0;
+            if (pct < 0) pct = 0;
+            syncActiva = true;
+            try { txtMargenMinimoEdit1.setText(intStr(pct)); }
+            finally { syncActiva = false; }
+        });
     }
     
     /**
@@ -183,25 +196,20 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
      * desc% = (1 - gs / precioBase) x 100
      */
     private void gsAPct(JTextField txtGs, JTextField txtPct) {
-        if (syncActiva || costoActual <= 0) return;
-
-        double margenBase = parsePct(txtMargenBaseEdit1.getText());
-        double precioBase = costoActual * (1.0 + margenBase / 100.0);
-        if (precioBase <= 0) return;
+        if (syncActiva) return;
+        long precioVenta = parseLongGs(txtMargenBase.getText()); // precio_venta
+        if (precioVenta <= 0) return;
 
         long gs = parseLongGs(txtGs.getText());
         if (gs <= 0) return;
 
-        double pct = (1.0 - (double) gs / precioBase) * 100.0;
+        double pct = (1.0 - (double) gs / precioVenta) * 100.0;
         if (pct < 0) pct = 0;
         if (pct > 100) return;
 
         syncActiva = true;
-        try {
-            txtPct.setText(intStr(pct));
-        } finally {
-            syncActiva = false;
-        }
+        try { txtPct.setText(intStr(pct)); }
+        finally { syncActiva = false; }
     }
     
     /**
@@ -210,10 +218,10 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
      * gs = precioBase x (1 - pct/100), con piso = precio_compra x (1 + margenMin/100)
      */
     private void pctAGs(JTextField txtPct, JTextField txtGs) {
-        if (syncActiva || costoActual <= 0) return;
-
-        double margenBase = parsePct(txtMargenBaseEdit1.getText());
-        double margenMin  = parsePct(txtMargenMinimoEdit1.getText());
+        if (syncActiva) return;
+        long precioVenta = parseLongGs(txtMargenBase.getText());
+        double margenMin = parsePct(txtMargenMinimoEdit1.getText());
+        if (precioVenta <= 0) return;
 
         String pctStr = txtPct.getText().trim();
         if (pctStr.isEmpty()) return;
@@ -223,17 +231,13 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         catch (NumberFormatException e) { return; }
         if (pct < 0 || pct > 100) return;
 
-        double precioBase = costoActual * (1.0 + margenBase / 100.0);
-        double gs         = precioBase  * (1.0 - pct / 100.0);
-        double piso       = costoActual * (1.0 + margenMin  / 100.0);
+        double gs   = precioVenta * (1.0 - pct / 100.0);
+        double piso = costoActual > 0 ? costoActual * (1.0 + margenMin / 100.0) : 0;
         gs = Math.max(gs, piso);
 
         syncActiva = true;
-        try {
-            txtGs.setText(GsFormatter.format(Math.round(gs)));
-        } finally {
-            syncActiva = false;
-        }
+        try { txtGs.setText(GsFormatter.format(Math.round(gs))); }
+        finally { syncActiva = false; }
     }
     
     /** Cuando cambia margenBase o margenMinimo, recalcula todos los GS manteniendo los % */
@@ -248,7 +252,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     //  Configuracion de tablas
     private void configurarTablaGeneral() {
         tblPreview.setModel(new javax.swing.table.DefaultTableModel(
-            new Object[]{"PRODUCTO","MODO","MARGEN BASE","MARGEN MINIMO",
+            new Object[]{"PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
                          "PRECIO A","PRECIO B","PRECIO C","PRECIO MAYORISTA"}, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         });
@@ -256,7 +260,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     private void configurarTablaProducto() {
         tblPreview1.setModel(new javax.swing.table.DefaultTableModel(
-            new Object[]{"ID","PRODUCTO","MODO","MARGEN BASE","MARGEN MINIMO",
+            new Object[]{"ID","PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
                          "PRECIO A","PRECIO B","PRECIO C","PRECIO MAYORISTA"}, 0) {
             public boolean isCellEditable(int r, int c) { return false; }
         });
@@ -268,7 +272,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     private void cargarActualesEnPanelDerecho() {
         try {
             PrecioConfigDAO.ConfigGeneral cfg = dao.obtenerConfigGeneral();
-            txtMargenBaseActual.setText(intStr(cfg.margenBase));
             txtMargenMinimoActual.setText(intStr(cfg.margenMinimo));
             txtDescAActual.setText(intStr(cfg.descA));
             txtDescBActual.setText(intStr(cfg.descB));
@@ -393,22 +396,23 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     }
 
     private boolean todosVaciosEdicion() {
-        return txtMargenBaseEdit.getText().isBlank() && txtMargenMinimoEdit.getText().isBlank() &&
+        return txtMargenMinimoEdit.getText().isBlank() &&
                txtDescAEdit.getText().isBlank()      && txtDescBEdit.getText().isBlank()        &&
                txtDescCEdit.getText().isBlank()      && txtDescMayoristaEdit.getText().isBlank();
     }
 
     private void limpiarCamposGeneral() {
-        txtMargenBaseEdit.setText(""); txtMargenMinimoEdit.setText("");
+        txtMargenMinimoEdit.setText("");
         txtDescAEdit.setText("");      txtDescBEdit.setText("");
         txtDescCEdit.setText("");      txtDescMayoristaEdit.setText("");
-        txtMargenBaseEdit.requestFocus();
+        txtMargenMinimoEdit.requestFocus();
     }
 
     private void limpiarCamposProducto() {
         syncActiva = true;
         try {
-            txtMargenBaseEdit1.setText(""); txtMargenMinimoEdit1.setText("");
+            txtMargenBase.setText(""); txtMargenMinimoEdit1.setText("");
+            txtMargenMinimoGs.setText("");
             txtDescAEdit1.setText("");      txtDescBEdit1.setText("");
             txtDescCEdit1.setText("");      txtDescMayoristaEdit1.setText("");
             txtDescuentoA.setText(""); txtDescuentoB.setText("");
@@ -428,9 +432,9 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     public void configurarBordesFoco() {
         JTextField[] campos = {
-            txtMargenBaseEdit, txtMargenMinimoEdit, txtDescAEdit, txtDescBEdit,
+            txtMargenMinimoEdit, txtDescAEdit, txtDescBEdit,
             txtDescCEdit, txtDescMayoristaEdit, txtDescuentoA, txtDescuentoB,
-            txtDescuentoC, txtDescuentoMayorista, txtMargenBaseEdit1, txtMargenMinimoEdit1,
+            txtDescuentoC, txtDescuentoMayorista, txtMargenMinimoEdit1,
             txtDescAEdit1, txtDescBEdit1, txtDescCEdit1, txtDescMayoristaEdit1, txtBuscarProducto
         };
         Color celeste = new Color(0, 191, 255);
@@ -476,13 +480,11 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         jTabbedPane1 = new javax.swing.JTabbedPane();
         pnlGeneral = new javax.swing.JPanel();
         jPanel1 = new javax.swing.JPanel();
-        jLabel2 = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
         jLabel5 = new javax.swing.JLabel();
         jLabel1 = new javax.swing.JLabel();
         jLabel6 = new javax.swing.JLabel();
-        txtMargenBaseActual = new javax.swing.JTextField();
         txtMargenMinimoActual = new javax.swing.JTextField();
         txtDescMayoristaActual = new javax.swing.JTextField();
         txtDescAActual = new javax.swing.JTextField();
@@ -492,13 +494,11 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         jScrollPane1 = new javax.swing.JScrollPane();
         tblPreview = new javax.swing.JTable();
         jPanel4 = new javax.swing.JPanel();
-        jLabel7 = new javax.swing.JLabel();
         jLabel8 = new javax.swing.JLabel();
         jLabel9 = new javax.swing.JLabel();
         jLabel10 = new javax.swing.JLabel();
         jLabel11 = new javax.swing.JLabel();
         jLabel12 = new javax.swing.JLabel();
-        txtMargenBaseEdit = new javax.swing.JTextField();
         txtMargenMinimoEdit = new javax.swing.JTextField();
         txtDescMayoristaEdit = new javax.swing.JTextField();
         txtDescAEdit = new javax.swing.JTextField();
@@ -519,14 +519,14 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         txtDescuentoA = new javax.swing.JTextField();
         txtDescuentoB = new javax.swing.JTextField();
         txtDescuentoMayorista = new javax.swing.JTextField();
+        txtMargenMinimoGs = new javax.swing.JTextField();
+        txtMargenBase = new javax.swing.JTextField();
         jPanel8 = new javax.swing.JPanel();
-        jLabel13 = new javax.swing.JLabel();
         jLabel14 = new javax.swing.JLabel();
         jLabel15 = new javax.swing.JLabel();
         jLabel16 = new javax.swing.JLabel();
         jLabel17 = new javax.swing.JLabel();
         jLabel18 = new javax.swing.JLabel();
-        txtMargenBaseEdit1 = new javax.swing.JTextField();
         txtMargenMinimoEdit1 = new javax.swing.JTextField();
         txtDescMayoristaEdit1 = new javax.swing.JTextField();
         txtDescAEdit1 = new javax.swing.JTextField();
@@ -545,53 +545,45 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabel2.setText("Margen Base:");
-        jPanel1.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
-
         jLabel3.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel3.setText("Margen Minimo:");
-        jPanel1.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
+        jPanel1.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel4.setText("Descuento A:");
-        jPanel1.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
+        jPanel1.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
 
         jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel5.setText("Descuento B:");
-        jPanel1.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
+        jPanel1.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel1.setText("Descuento Mayorista:");
-        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
 
         jLabel6.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel6.setText("Descuento C:");
-        jPanel1.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 100, -1, -1));
-
-        txtMargenBaseActual.setEditable(false);
-        txtMargenBaseActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtMargenBaseActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
+        jPanel1.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
 
         txtMargenMinimoActual.setEditable(false);
         txtMargenMinimoActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtMargenMinimoActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
+        jPanel1.add(txtMargenMinimoActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
 
         txtDescMayoristaActual.setEditable(false);
         txtDescMayoristaActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtDescMayoristaActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
+        jPanel1.add(txtDescMayoristaActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
 
         txtDescAActual.setEditable(false);
         txtDescAActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtDescAActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
+        jPanel1.add(txtDescAActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         txtDescBActual.setEditable(false);
         txtDescBActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtDescBActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
+        jPanel1.add(txtDescBActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
 
         txtDescCActual.setEditable(false);
         txtDescCActual.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        jPanel1.add(txtDescCActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 90, 40, 40));
+        jPanel1.add(txtDescCActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
 
         pnlGeneral.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 10, 430, 140));
 
@@ -628,40 +620,25 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         jPanel4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel4.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabel7.setText("Margen Base:");
-        jPanel4.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
-
         jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel8.setText("Margen Minimo:");
-        jPanel4.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
+        jPanel4.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
 
         jLabel9.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel9.setText("Descuento A:");
-        jPanel4.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
+        jPanel4.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
 
         jLabel10.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel10.setText("Descuento B:");
-        jPanel4.add(jLabel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
+        jPanel4.add(jLabel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
 
         jLabel11.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel11.setText("Descuento Mayorista:");
-        jPanel4.add(jLabel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
+        jPanel4.add(jLabel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
 
         jLabel12.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel12.setText("Descuento C:");
-        jPanel4.add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 100, -1, -1));
-
-        txtMargenBaseEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        txtMargenBaseEdit.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                txtMargenBaseEditKeyPressed(evt);
-            }
-            public void keyTyped(java.awt.event.KeyEvent evt) {
-                txtMargenBaseEditKeyTyped(evt);
-            }
-        });
-        jPanel4.add(txtMargenBaseEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
+        jPanel4.add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
 
         txtMargenMinimoEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtMargenMinimoEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -672,7 +649,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtMargenMinimoEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtMargenMinimoEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
+        jPanel4.add(txtMargenMinimoEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
 
         txtDescMayoristaEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescMayoristaEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -683,7 +660,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescMayoristaEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtDescMayoristaEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
+        jPanel4.add(txtDescMayoristaEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
 
         txtDescAEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescAEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -694,7 +671,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescAEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtDescAEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
+        jPanel4.add(txtDescAEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         txtDescBEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescBEdit.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -705,7 +682,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescBEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtDescBEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
+        jPanel4.add(txtDescBEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
 
         txtDescCEdit.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescCEdit.addActionListener(this::txtDescCEditActionPerformed);
@@ -717,7 +694,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescCEditKeyTyped(evt);
             }
         });
-        jPanel4.add(txtDescCEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 90, 40, 40));
+        jPanel4.add(txtDescCEdit, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
 
         pnlGeneral.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 430, 140));
 
@@ -769,7 +746,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 {null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "PRODUCTO", "MODO", "MARGEN BASE", "MARGEN MINIMO", "PRECIO A", "PRECIO B", "PRECIO C", "nullPRECIO MAYORISTA"
+                "PRODUCTO", "MODO", "MARGEN BASE", "MARGEN MINIMO", "PRECIO A", "PRECIO B", "PRECIO C", "PRECIO MAYORISTA"
             }
         ) {
             boolean[] canEdit = new boolean [] {
@@ -846,46 +823,38 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         });
         jPanel3.add(txtDescuentoMayorista, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 10, 190, -1));
 
+        txtMargenMinimoGs.setBorder(javax.swing.BorderFactory.createTitledBorder("MARGEN MINIMO:"));
+        jPanel3.add(txtMargenMinimoGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 50, 190, -1));
+
+        txtMargenBase.setEditable(false);
+        txtMargenBase.setBorder(javax.swing.BorderFactory.createTitledBorder("MARGEN BASE:"));
+        jPanel3.add(txtMargenBase, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 90, 190, -1));
+
         pnlProducto.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 430, 140));
 
         jPanel8.setBackground(new java.awt.Color(255, 255, 255));
         jPanel8.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel8.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        jLabel13.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabel13.setText("Margen Base:");
-        jPanel8.add(jLabel13, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
-
         jLabel14.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel14.setText("Margen Minimo:");
-        jPanel8.add(jLabel14, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
+        jPanel8.add(jLabel14, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
 
         jLabel15.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel15.setText("Descuento A:");
-        jPanel8.add(jLabel15, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
+        jPanel8.add(jLabel15, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
 
         jLabel16.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel16.setText("Descuento B:");
-        jPanel8.add(jLabel16, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
+        jPanel8.add(jLabel16, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 20, -1, -1));
 
         jLabel17.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel17.setText("Descuento Mayorista:");
-        jPanel8.add(jLabel17, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
+        jPanel8.add(jLabel17, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
 
         jLabel18.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel18.setText("Descuento C:");
-        jPanel8.add(jLabel18, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 100, -1, -1));
-
-        txtMargenBaseEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
-        txtMargenBaseEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                txtMargenBaseEdit1KeyPressed(evt);
-            }
-            public void keyTyped(java.awt.event.KeyEvent evt) {
-                txtMargenBaseEdit1KeyTyped(evt);
-            }
-        });
-        jPanel8.add(txtMargenBaseEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 40, 40));
+        jPanel8.add(jLabel18, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 60, -1, -1));
 
         txtMargenMinimoEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtMargenMinimoEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -896,7 +865,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtMargenMinimoEdit1KeyTyped(evt);
             }
         });
-        jPanel8.add(txtMargenMinimoEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 50, 40, 40));
+        jPanel8.add(txtMargenMinimoEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 10, 40, 40));
 
         txtDescMayoristaEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescMayoristaEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -907,7 +876,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescMayoristaEdit1KeyTyped(evt);
             }
         });
-        jPanel8.add(txtDescMayoristaEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 90, 40, 40));
+        jPanel8.add(txtDescMayoristaEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
 
         txtDescAEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescAEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -918,7 +887,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescAEdit1KeyTyped(evt);
             }
         });
-        jPanel8.add(txtDescAEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
+        jPanel8.add(txtDescAEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         txtDescBEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescBEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -929,7 +898,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescBEdit1KeyTyped(evt);
             }
         });
-        jPanel8.add(txtDescBEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
+        jPanel8.add(txtDescBEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 40, 40));
 
         txtDescCEdit1.setBorder(javax.swing.BorderFactory.createTitledBorder("%"));
         txtDescCEdit1.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -940,7 +909,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 txtDescCEdit1KeyTyped(evt);
             }
         });
-        jPanel8.add(txtDescCEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 90, 40, 40));
+        jPanel8.add(txtDescCEdit1, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 50, 40, 40));
 
         pnlProducto.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 10, 430, 140));
 
@@ -954,19 +923,17 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     private void btnActualizarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarActionPerformed
         try {
             if (todosVaciosEdicion()) return;
-            double margenBase = parseDoubleSeguro(txtMargenBaseEdit.getText());
-            double margenMin  = parseDoubleSeguro(txtMargenMinimoEdit.getText());
+            double margenMin = parseDoubleSeguro(txtMargenMinimoEdit.getText());
             double descA = parseDoubleSeguro(txtDescAEdit.getText());
             double descB = parseDoubleSeguro(txtDescBEdit.getText());
             double descC = parseDoubleSeguro(txtDescCEdit.getText());
             double descM = parseDoubleSeguro(txtDescMayoristaEdit.getText());
-            validarPorcentaje(margenBase, "Margen Base");
-            validarPorcentaje(margenMin,  "Margen Minimo");
+            validarPorcentaje(margenMin, "Margen Minimo");
             validarPorcentaje(descA, "Descuento A");
             validarPorcentaje(descB, "Descuento B");
             validarPorcentaje(descC, "Descuento C");
             validarPorcentaje(descM, "Descuento Mayorista");
-            dao.guardarConfigGeneral(margenBase, margenMin, descA, descB, descC, descM);
+            dao.guardarConfigGeneral(margenMin, descA, descB, descC, descM);
             cargarActualesEnPanelDerecho();
             cargarTablaGeneral();
             javax.swing.JOptionPane.showMessageDialog(this, "Configuracion general actualizada.");
@@ -997,12 +964,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         } catch (Exception e) { error("Error guardando precios por producto", e); }
     }//GEN-LAST:event_btnActualizar1ActionPerformed
 
-    private void txtMargenBaseEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenBaseEditKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtMargenMinimoEdit.requestFocus();
-        }
-    }//GEN-LAST:event_txtMargenBaseEditKeyPressed
-
     private void txtMargenMinimoEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenMinimoEditKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
             txtDescMayoristaEdit.requestFocus();
@@ -1029,7 +990,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     private void txtDescCEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescCEditKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtMargenBaseEdit.requestFocus();
+            txtMargenMinimoEdit.requestFocus();
         }
     }//GEN-LAST:event_txtDescCEditKeyPressed
 
@@ -1077,7 +1038,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     private void txtDescCEdit1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescCEdit1KeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtMargenBaseEdit1.requestFocus();
+            txtMargenMinimoEdit1.requestFocus();
         }
     }//GEN-LAST:event_txtDescCEdit1KeyPressed
 
@@ -1086,12 +1047,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             txtDescMayoristaEdit1.requestFocus();
         }
     }//GEN-LAST:event_txtMargenMinimoEdit1KeyPressed
-
-    private void txtMargenBaseEdit1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenBaseEdit1KeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtMargenMinimoEdit1.requestFocus();
-        }
-    }//GEN-LAST:event_txtMargenBaseEdit1KeyPressed
 
     private void txtDescuentoAKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoAKeyTyped
         char car = evt.getKeyChar();
@@ -1129,11 +1084,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         txtDescuentoMayorista.setText(GsFormatter.formatTextoNumerico(txtDescuentoMayorista.getText()));
     }//GEN-LAST:event_txtDescuentoMayoristaKeyReleased
 
-    private void txtMargenBaseEditKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenBaseEditKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtMargenBaseEditKeyTyped
-
     private void txtMargenMinimoEditKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenMinimoEditKeyTyped
         char car = evt.getKeyChar();
         if (!GsFormatter.esDigito(car)) evt.consume();
@@ -1162,11 +1112,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         char car = evt.getKeyChar();
         if (!GsFormatter.esDigito(car)) evt.consume();
     }//GEN-LAST:event_txtDescCEditKeyTyped
-
-    private void txtMargenBaseEdit1KeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenBaseEdit1KeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtMargenBaseEdit1KeyTyped
 
     private void txtMargenMinimoEdit1KeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMargenMinimoEdit1KeyTyped
         char car = evt.getKeyChar();
@@ -1210,18 +1155,15 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
-    private javax.swing.JLabel jLabel13;
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
     private javax.swing.JLabel jLabel16;
     private javax.swing.JLabel jLabel17;
     private javax.swing.JLabel jLabel18;
-    private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
-    private javax.swing.JLabel jLabel7;
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
     private javax.swing.JPanel jPanel1;
@@ -1256,11 +1198,10 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txtDescuentoB;
     private javax.swing.JTextField txtDescuentoC;
     private javax.swing.JTextField txtDescuentoMayorista;
-    private javax.swing.JTextField txtMargenBaseActual;
-    private javax.swing.JTextField txtMargenBaseEdit;
-    private javax.swing.JTextField txtMargenBaseEdit1;
+    private javax.swing.JTextField txtMargenBase;
     private javax.swing.JTextField txtMargenMinimoActual;
     private javax.swing.JTextField txtMargenMinimoEdit;
     private javax.swing.JTextField txtMargenMinimoEdit1;
+    private javax.swing.JTextField txtMargenMinimoGs;
     // End of variables declaration//GEN-END:variables
 }
