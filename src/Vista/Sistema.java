@@ -33,12 +33,34 @@ public class Sistema extends javax.swing.JFrame {
         panelBase.setLayer(jPanel2, javax.swing.JLayeredPane.DEFAULT_LAYER);
         panelBase.setBorder(javax.swing.BorderFactory.createEmptyBorder());
         mostrarUsuarioLogueado();
+        cargarCotizaciones();
     }
     
     // Mostrar quién está logueado
     private void mostrarUsuarioLogueado() {
         this.setTitle("SISTEMA DE VENTAS - Usuario: " + SesionUsuario.getNombreCompleto() + 
                       " (" + SesionUsuario.getRolActual().toUpperCase() + ")");
+    }
+    
+    private void cargarCotizaciones() {
+        String sql = "SELECT nombre, simbolo, cotizacion FROM monedas ORDER BY id_moneda";
+        try (java.sql.Connection con = Modelo.Conexion.getConnection();
+             java.sql.PreparedStatement ps = con.prepareStatement(sql);
+             java.sql.ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String nombre = rs.getString("nombre");
+                String simbolo = rs.getString("simbolo");
+                String cotizacion = String.format("%,.0f", rs.getDouble("cotizacion"));
+                if (nombre.equalsIgnoreCase("Dolar")) {
+                    jLabel1.setText("Dolar: " + simbolo + " " + cotizacion);
+                } else if (nombre.equalsIgnoreCase("Real")) {
+                    jLabel2.setText("Real: " + simbolo + " " + cotizacion);
+                }
+            }
+        } catch (Exception e) {
+            jLabel1.setText("Dolar: (error)");
+            jLabel2.setText("Real: (error)");
+        }
     }
 
     /**
@@ -215,13 +237,13 @@ public class Sistema extends javax.swing.JFrame {
         btnCotizacion.addActionListener(this::btnCotizacionActionPerformed);
         jPanel2.add(btnCotizacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 210, 30));
 
-        jLabel1.setFont(new java.awt.Font("Serif", 1, 18)); // NOI18N
+        jLabel1.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
         jLabel1.setText("Dolar:");
-        jPanel2.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 80, -1, -1));
+        jPanel2.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, -1, -1));
 
-        jLabel2.setFont(new java.awt.Font("Serif", 1, 18)); // NOI18N
+        jLabel2.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
         jLabel2.setText("Real:");
-        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, -1, -1));
+        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, -1, -1));
 
         panelBase.setLayer(jPanel1, javax.swing.JLayeredPane.DEFAULT_LAYER);
         panelBase.setLayer(jPanel2, javax.swing.JLayeredPane.DEFAULT_LAYER);
@@ -244,8 +266,8 @@ public class Sistema extends javax.swing.JFrame {
                 .addContainerGap()
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, 133, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(402, Short.MAX_VALUE))
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(366, Short.MAX_VALUE))
         );
 
         getContentPane().add(panelBase, java.awt.BorderLayout.CENTER);
@@ -505,7 +527,32 @@ public class Sistema extends javax.swing.JFrame {
     }//GEN-LAST:event_btnVentaActionPerformed
 
     private void btnCotizacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCotizacionActionPerformed
-        // TODO add your handling code here:
+        String[] monedas = {"Dolar", "Real"};
+        String moneda = (String) JOptionPane.showInputDialog(this,
+            "¿Qué moneda desea actualizar?", "Actualizar Cotización",
+            JOptionPane.QUESTION_MESSAGE, null, monedas, monedas[0]);
+        if (moneda == null) return;
+
+        String input = JOptionPane.showInputDialog(this,
+            "Ingrese el nuevo valor de " + moneda + " en Gs:", "Cotización");
+        if (input == null || input.trim().isEmpty()) return;
+
+        try {
+            double nuevaCotizacion = Double.parseDouble(input.trim().replace(".", "").replace(",", "."));
+            String sql = "UPDATE monedas SET cotizacion = ? WHERE nombre = ?";
+            try (java.sql.Connection con = Modelo.Conexion.getConnection();
+                 java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setDouble(1, nuevaCotizacion);
+                ps.setString(2, moneda);
+                ps.executeUpdate();
+            }
+            cargarCotizaciones(); // Refrescar labels
+            JOptionPane.showMessageDialog(this, moneda + " actualizado correctamente.");
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Ingrese un número válido.", "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_btnCotizacionActionPerformed
 
     private void btnCerrarSesionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarSesionActionPerformed
