@@ -37,9 +37,9 @@ public class FrmUsuarios extends javax.swing.JInternalFrame {
         ajustarAnchoColumnas();
         configurarBordesFoco();
         buscarUsuarios("");
-        ResizeUtil.hacerResponsive(this);
         // Buscador (por defecto: columna 2 = NOMBRE)
         buscador = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
+        ResizeUtil.hacerResponsive(this);
     }
 
     /**
