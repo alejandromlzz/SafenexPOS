@@ -2,9 +2,12 @@ package Vista;
 
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
+import Modelo.Login;
 import Modelo.LoginDAO;
 import Modelo.Productos;
 import Modelo.ProductosDAO;
+import Modelo.SesionUsuario;
+import Modelo.Vendedores;
 import Modelo.VendedoresDAO;
 import Modelo.Ventas;
 import Modelo.VentasDAO;
@@ -49,11 +52,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private int idRolCliente = 0;              // 0 = sin cliente / ocasional por defecto
     private String nombreRolCliente = "OCASIONAL";
     private double totalVentaGs = 0;
-    // definí tus cotizaciones (después las podés leer desde tabla monedas)
-    private double cotizacionUsd = 7300.0; // ejemplo
-    private double cotizacionRs  = 1500.0; // ejemplo
     private int filaEditando = -1;
-    
+    private double cotizacionUsd = 0; // default fallback
+    private double cotizacionRs  = 0; // default fallback
+    private boolean actualizandoDescuento = false;
 
     public FrmVenta() {
         initComponents();
@@ -109,9 +111,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         estiloTotal(txtTotalGs,  20, java.awt.Color.RED, java.awt.Color.WHITE);
         estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK,            new java.awt.Color(230, 255, 230)); // verde suave
         estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK,            new java.awt.Color(230, 230, 255)); // azul suave
-        estiloTotal(txtPrecioVentaMinimo, 14, java.awt.Color.BLACK, new java.awt.Color(250, 50, 50));
         estiloTotal(txtTotal, 14, java.awt.Color.BLACK, java.awt.Color.LIGHT_GRAY);
         txtTotalGs.setText("0"); txtTotalUsd.setText("0,00"); txtTotalRs.setText("0,00");
+        
+        txtPrecio.setFont(new java.awt.Font("Consolas", java.awt.Font.BOLD, 14));
+        txtPrecio.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        txtPrecio.setForeground(java.awt.Color.BLACK);
+        txtPrecio.setEditable(true);
 
         setClosable(true);
         setMaximizable(true);
@@ -128,10 +134,44 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         actualizarNumeroVenta();
         configurarAtajos();
         ResizeUtil.hacerResponsive(this);
+        cargarCotizaciones();
+        
         javax.swing.SwingUtilities.invokeLater(() -> {
             txtCliente.requestFocusInWindow();
         });
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
+        
+        txtDescuento.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                txtPorcentajeDescuento.setText("0");
+                aplicarDescuento();
+            }
+        });
+
+        txtPorcentajeDescuento.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                txtDescuento.setText("0");
+                aplicarDescuento();
+            }
+        });
+    }
+    
+    private void cargarCotizaciones() {
+        String sql = "SELECT nombre, cotizacion FROM monedas";
+        try (java.sql.Connection con = Modelo.Conexion.getConnection();
+             java.sql.PreparedStatement ps = con.prepareStatement(sql);
+             java.sql.ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String nombre = rs.getString("nombre");
+                double valor  = rs.getDouble("cotizacion");
+                if (nombre.equalsIgnoreCase("Dolar")) cotizacionUsd = valor;
+                else if (nombre.equalsIgnoreCase("Real")) cotizacionRs = valor;
+            }
+        } catch (Exception e) {
+            System.err.println("Error cargando cotizaciones: " + e.getMessage());
+        }
     }
     
     @Override
@@ -297,8 +337,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
             }
 
-            txtPrecioVentaMinimo.setEditable(false);
-            txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
+            txtPrecio.setEditable(true);
+            txtPrecio.setText(GsFormatter.format(precioAplicado));
 
             // opcional: recalcular total de línea si ya había cantidad escrita
             calcularTotalLineaActual();
@@ -366,8 +406,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         // ====== PRECIO SEGÚN ROL ======
         int precioAplicado = obtenerPrecioAplicado(producto);
 
-        txtPrecioVentaMinimo.setEditable(false);
-        txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
+        txtPrecio.setEditable(true);
+        txtPrecio.setText(GsFormatter.format(precioAplicado));
 
         // Reset de línea actual
         txtCantidad.setText("");
@@ -430,11 +470,26 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 return;
             }
 
-            int precio = Integer.parseInt(txtPrecioVentaMinimo.getText().replace(".", "").trim());
+            int precio = Integer.parseInt(txtPrecio.getText().replace(".", "").trim());
             int totalLinea = precio * cantidad;
 
             // MODO EDICIÓN
-            if (filaEditando != -1) {
+            if (filaEditando != -1 && filaEditando < getModelo().getRowCount()) {
+
+                // Validar margen mínimo en edición también
+                int costFila = (int) getModelo().getValueAt(filaEditando, 9); // columna COSTO
+                double margenMinimo = obtenerMargenMinimo();
+                int precioMinimo = (int) Math.round(costFila * (1.0 + margenMinimo / 100.0));
+
+                if (precio < precioMinimo) {
+                    JOptionPane.showMessageDialog(this,
+                        "Precio por debajo del margen mínimo permitido.\n" +
+                        "Precio mínimo: " + GsFormatter.format(precioMinimo) + " Gs",
+                        "Precio inválido", JOptionPane.ERROR_MESSAGE);
+                    txtPrecio.requestFocus();
+                    return;
+                }
+
                 getModelo().setValueAt(precio, filaEditando, 5);
                 getModelo().setValueAt(cantidad, filaEditando, 6);
                 getModelo().setValueAt(totalLinea, filaEditando, 8);
@@ -461,11 +516,16 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 if (confirmacion != JOptionPane.YES_OPTION) return;
             }
 
-            int costo = productoActual.getPrecio_compra();
-            if (precio <= costo) {
+            // Obtener margen mínimo de BD
+            double margenMinimo = obtenerMargenMinimo();
+            int precioMinimo = (int) Math.round(productoActual.getPrecio_compra() * (1.0 + margenMinimo / 100.0));
+
+            if (precio < precioMinimo) {
                 JOptionPane.showMessageDialog(this,
-                    "Venta bloqueada: el precio no puede ser menor o igual al costo.\nCosto: " + costo + "\nPrecio: " + precio,
+                    "Precio por debajo del margen mínimo permitido.\n" +
+                    "Precio mínimo: " + GsFormatter.format(precioMinimo) + " Gs",
                     "Precio inválido", JOptionPane.ERROR_MESSAGE);
+                txtPrecio.requestFocus();
                 return;
             }
 
@@ -505,6 +565,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             JOptionPane.showMessageDialog(this, "La cantidad y el precio deben ser números válidos", "Error", JOptionPane.ERROR_MESSAGE);
             txtCantidad.requestFocus();
         }
+    }
+    
+    private double obtenerMargenMinimo() {
+        try {
+            String sql = "SELECT margen_minimo FROM config_precios WHERE id_config=1";
+            try (java.sql.Connection con = Modelo.Conexion.getConnection();
+                 java.sql.PreparedStatement ps = con.prepareStatement(sql);
+                 java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getDouble(1);
+            }
+        } catch (Exception e) { e.printStackTrace(); }
+        return 20.0; // fallback
     }
 
     // ========== ACTUALIZAR STOCK ==========
@@ -725,13 +797,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtNombreProducto.setText("");
         txtCategoria.setText("");
         txtMarca.setText("");
-        txtPrecioVentaMinimo.setText("");
+        txtPrecio.setText("");
+        txtPrecio.setEditable(true);
+        txtPrecio.setBackground(java.awt.Color.WHITE);
         txtCantidad.setText("");
         txtTotal.setText("");
     }
     
     private void calcularTotalLineaActual() {
-        String precioStr = txtPrecioVentaMinimo.getText().replace(".", "").trim();
+        String precioStr = txtPrecio.getText().replace(".", "").trim();
         String cantTxt   = txtCantidad.getText().replace(".", "").trim();
 
         if (precioStr.isEmpty() || cantTxt.isEmpty()) {
@@ -767,28 +841,22 @@ public class FrmVenta extends javax.swing.JInternalFrame {
  
     private void recalcularTotalesDesdeTabla() {
         long total = 0;
-
         for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-            Object valor = modeloTabla.getValueAt(i, 8); // TOTAL linea
+            Object valor = modeloTabla.getValueAt(i, 8);
             if (valor != null) {
                 String limpio = valor.toString().replace(".", "").trim();
-                if (!limpio.isEmpty()) {
-                    total += Long.parseLong(limpio);
-                }
+                if (!limpio.isEmpty()) total += Long.parseLong(limpio);
             }
         }
-
         totalVentaGs = total;
 
-        // GS
-        txtTotalGs.setText(GsFormatter.format((long) totalVentaGs));
+        // Resetear descuento al modificar tabla
+        txtDescuento.setText("0");
+        txtPorcentajeDescuento.setText("0");
 
-        // USD y RS
-        double totalUsd = totalVentaGs / cotizacionUsd;
-        double totalRs  = totalVentaGs / cotizacionRs;
-
-        txtTotalUsd.setText(GsFormatter.formatDecimal(totalUsd));
-        txtTotalRs.setText(GsFormatter.formatDecimal(totalRs));
+        txtTotalGs.setText(GsFormatter.format(total));
+        txtTotalUsd.setText(GsFormatter.formatDecimal(total / cotizacionUsd));
+        txtTotalRs.setText(GsFormatter.formatDecimal(total / cotizacionRs));
     }
 
     private void estiloTotal(javax.swing.JTextField campo,int size, java.awt.Color colorTexto, java.awt.Color colorFondo) {
@@ -833,7 +901,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void refrescarPrecioProductoActual() {
         if (productoActual == null) return;
         int precioAplicado = obtenerPrecioAplicado(productoActual);
-        txtPrecioVentaMinimo.setText(GsFormatter.format(precioAplicado));
+        txtPrecio.setText(GsFormatter.format(precioAplicado));
     }
     /* ===== PANEL FILTRAR VENTAS =====*/
     
@@ -921,7 +989,75 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }
     
-    
+    private void aplicarDescuento() {
+        if (totalVentaGs <= 0) return;
+
+        // Calcular el total mínimo permitido según precios de rol
+        long totalMinimo = 0;
+        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+            Object precioMin = modeloTabla.getValueAt(i, 4); // columna PRECIO_MIN (precio por rol)
+            Object cantidad  = modeloTabla.getValueAt(i, 6); // columna CANTIDAD
+            if (precioMin != null && cantidad != null) {
+                totalMinimo += Long.parseLong(precioMin.toString().replace(".", "").trim())
+                             * Long.parseLong(cantidad.toString().replace(".", "").trim());
+            }
+        }
+
+        double descuentoMaximo = totalVentaGs - totalMinimo;
+        if (descuentoMaximo < 0) descuentoMaximo = 0;
+
+        try {
+            String gsTexto  = txtDescuento.getText().replace(".", "").trim();
+            String pctTexto = txtPorcentajeDescuento.getText().replace(",", ".").trim();
+
+            double descuentoGs  = gsTexto.isEmpty()  || gsTexto.equals("0")  ? 0 : Double.parseDouble(gsTexto);
+            double descuentoPct = pctTexto.isEmpty() || pctTexto.equals("0") ? 0 : Double.parseDouble(pctTexto);
+
+            if (!actualizandoDescuento) {
+                actualizandoDescuento = true;
+
+                if (descuentoGs > 0) {
+                    // Validar que no baje del costo
+                    if (descuentoGs > descuentoMaximo) {
+                        descuentoGs = descuentoMaximo;
+                        txtDescuento.setText(GsFormatter.format((long) descuentoGs));
+                        JOptionPane.showMessageDialog(this,
+                            "Descuento máximo permitido: " + GsFormatter.format((long) descuentoMaximo) + " Gs\n" +
+                            "No se puede vender por debajo del costo.",
+                            "Límite de descuento", JOptionPane.WARNING_MESSAGE);
+                    }
+                    descuentoPct = (descuentoGs / totalVentaGs) * 100;
+                    txtPorcentajeDescuento.setText(String.format("%.1f", descuentoPct));
+
+                } else if (descuentoPct > 0) {
+                    descuentoGs = (totalVentaGs * descuentoPct) / 100;
+                    if (descuentoGs > descuentoMaximo) {
+                        descuentoGs = descuentoMaximo;
+                        descuentoPct = (descuentoGs / totalVentaGs) * 100;
+                        txtPorcentajeDescuento.setText(String.format("%.1f", descuentoPct));
+                        txtDescuento.setText(GsFormatter.format((long) descuentoGs));
+                        JOptionPane.showMessageDialog(this,
+                            "Descuento máximo permitido: " + String.format("%.1f", descuentoPct) + "%\n" +
+                            "No se puede vender por debajo del costo.",
+                            "Límite de descuento", JOptionPane.WARNING_MESSAGE);
+                    } else {
+                        txtDescuento.setText(GsFormatter.format((long) descuentoGs));
+                    }
+                }
+
+                actualizandoDescuento = false;
+            }
+
+            double totalConDescuento = totalVentaGs - descuentoGs;
+
+            txtTotalGs.setText(GsFormatter.format((long) totalConDescuento));
+            txtTotalUsd.setText(GsFormatter.formatDecimal(totalConDescuento / cotizacionUsd));
+            txtTotalRs.setText(GsFormatter.formatDecimal(totalConDescuento / cotizacionRs));
+
+        } catch (NumberFormatException e) {
+            // ignorar entrada inválida
+        }
+    }
     
      /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -943,7 +1079,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtCodigoBarra = new javax.swing.JTextField();
         txtCategoria = new javax.swing.JTextField();
         txtMarca = new javax.swing.JTextField();
-        txtPrecioVentaMinimo = new javax.swing.JTextField();
+        txtPrecio = new javax.swing.JTextField();
         txtTotal = new javax.swing.JTextField();
         txtCantidad = new javax.swing.JTextField();
         jPanel8 = new javax.swing.JPanel();
@@ -972,6 +1108,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtDescuento = new javax.swing.JTextField();
         btnBorrarProductoCargado = new javax.swing.JButton();
         cmbVendedor = new javax.swing.JComboBox<>();
+        jTextField1 = new javax.swing.JTextField();
         jPanel2 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
@@ -1026,6 +1163,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel4.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 10, 180, -1));
 
         txtRUC.setBorder(javax.swing.BorderFactory.createTitledBorder("RUC/CI:"));
+        txtRUC.addActionListener(this::txtRUCActionPerformed);
         txtRUC.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtRUCKeyPressed(evt);
@@ -1094,18 +1232,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 60, 230, -1));
 
-        txtPrecioVentaMinimo.setEditable(false);
-        txtPrecioVentaMinimo.setBackground(new java.awt.Color(255, 102, 102));
-        txtPrecioVentaMinimo.setBorder(javax.swing.BorderFactory.createTitledBorder("P. VENTA MINIMO:"));
-        txtPrecioVentaMinimo.addKeyListener(new java.awt.event.KeyAdapter() {
+        txtPrecio.setBorder(javax.swing.BorderFactory.createTitledBorder("PRECIO PRODUCTO:"));
+        txtPrecio.addActionListener(this::txtPrecioActionPerformed);
+        txtPrecio.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                txtPrecioVentaMinimoKeyPressed(evt);
+                txtPrecioKeyPressed(evt);
             }
             public void keyTyped(java.awt.event.KeyEvent evt) {
-                txtPrecioVentaMinimoKeyTyped(evt);
+                txtPrecioKeyTyped(evt);
             }
         });
-        jPanel4.add(txtPrecioVentaMinimo, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 150, -1));
+        jPanel4.add(txtPrecio, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 150, -1));
 
         txtTotal.setEditable(false);
         txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL:"));
@@ -1244,6 +1381,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtPorcentajeDescuento.setText("0");
         txtPorcentajeDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("% :"));
+        txtPorcentajeDescuento.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtPorcentajeDescuentoKeyTyped(evt);
+            }
+        });
         jPanel6.add(txtPorcentajeDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 10, 40, 40));
 
         rbContado.setBackground(new java.awt.Color(255, 255, 255));
@@ -1287,6 +1429,14 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtDescuento.setText("0");
         txtDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("DESCUENTO:"));
+        txtDescuento.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtDescuentoKeyReleased(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtDescuentoKeyTyped(evt);
+            }
+        });
         jPanel6.add(txtDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(350, 10, 120, -1));
 
         btnBorrarProductoCargado.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/borrar.png"))); // NOI18N
@@ -1294,7 +1444,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(900, 20, 40, 40));
 
         cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
-        jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 70, 180, -1));
+        cmbVendedor.setBorder(javax.swing.BorderFactory.createTitledBorder("VENDEDOR:"));
+        cmbVendedor.addActionListener(this::cmbVendedorActionPerformed);
+        jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 65, 180, 50));
+
+        jTextField1.setEditable(false);
+        jTextField1.setBorder(javax.swing.BorderFactory.createTitledBorder("%:"));
+        jPanel6.add(jTextField1, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 70, 40, 40));
 
         jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
@@ -1386,9 +1542,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane2.setViewportView(tblVentas);
 
-        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 930, 390));
+        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 930, 440));
 
-        jPanel2.add(jPanel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, 950, 410));
+        jPanel2.add(jPanel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, 950, 460));
 
         jPanel10.setBackground(new java.awt.Color(255, 255, 255));
         jPanel10.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1453,7 +1609,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
-        
+       
         int totalGs = Integer.parseInt(txtTotalGs.getText().replace(".", "").trim());
 
         if (totalGs <= 0) {
@@ -1470,20 +1626,42 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             Ventas nuevaVenta = new Ventas();
             nuevaVenta.setFecha(LocalDateTime.now());
             
+            // Total con descuento aplicado
+            double totalConDescuento = Double.parseDouble(
+                txtTotalGs.getText().replace(".", "").trim()
+            );
+            nuevaVenta.setTotalGs(totalConDescuento);
+            
             // ID Cliente
             String clienteTexto = txtCliente.getText().trim();
-            if (!clienteTexto.isEmpty()) {
-                try {
-                    int idCliente = Integer.parseInt(clienteTexto);
-                    nuevaVenta.setIdCliente(idCliente);
-                } catch (NumberFormatException e) {
-                    nuevaVenta.setIdCliente(null);
-                }
+            if (idClienteSeleccionado > 0) {
+                nuevaVenta.setIdCliente(idClienteSeleccionado);
+            } else {
+                nuevaVenta.setIdCliente(null);
             }
             
             // Total y tipo de pago
             nuevaVenta.setTotalGs(totalVentaGs);
             nuevaVenta.setTipoPago(cmbTipoPago.getSelectedItem().toString());
+            
+            // Usuario logueado
+            Login usuarioActual = SesionUsuario.getUsuarioActual();
+            if (usuarioActual != null) {
+                nuevaVenta.setIdUsuario(usuarioActual.getId_usuario());
+            }
+            
+            // Vendedor seleccionado
+            String nombreVendedor = cmbVendedor.getSelectedItem().toString();
+            if (!nombreVendedor.isBlank()) {
+                VendedoresDAO vendedoresDAO = new VendedoresDAO();
+                List<Vendedores> vendedores = vendedoresDAO.obtenerActivos();
+                for (Vendedores v : vendedores) {
+                    if (v.getNombreCompleto().equals(nombreVendedor)) {
+                        nuevaVenta.setIdVendedor(v.getIdVendedor());
+                        break;
+                    }
+                }
+            }
             
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
@@ -1507,7 +1685,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 "Tipo de Pago: " + nuevaVenta.getTipoPago(),
                 "Venta Exitosa",
                 JOptionPane.INFORMATION_MESSAGE);
-
+            
             limpiarFormulario();
             actualizarNumeroVenta();
         }
@@ -1573,7 +1751,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             String precioStr   = getModelo().getValueAt(filaEditando, 5).toString();
             String cantidadStr = getModelo().getValueAt(filaEditando, 6).toString();
 
-            txtPrecioVentaMinimo.setText(precioStr);
+            txtPrecio.setText(precioStr);
             txtCantidad.setText(cantidadStr);
 
             try {
@@ -1673,7 +1851,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtNombreProducto.setText("");
         txtCategoria.setText("");
         txtMarca.setText("");
-        txtPrecioVentaMinimo.setText("");
+        txtPrecio.setText("");
         txtCantidad.setText("");
         txtTotal.setText("");
     }//GEN-LAST:event_btnLimpiarActionPerformed
@@ -1722,16 +1900,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
     }//GEN-LAST:event_txtTotalActionPerformed
 
-    private void txtPrecioVentaMinimoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyTyped
+    private void txtPrecioKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioKeyTyped
         char car = evt.getKeyChar();
         if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtPrecioVentaMinimoKeyTyped
+    }//GEN-LAST:event_txtPrecioKeyTyped
 
-    private void txtPrecioVentaMinimoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioVentaMinimoKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtPrecioVentaMinimo.transferFocus();
+    private void txtPrecioKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            calcularTotalLineaActual();
+            txtCantidad.requestFocus();
         }
-    }//GEN-LAST:event_txtPrecioVentaMinimoKeyPressed
+    }//GEN-LAST:event_txtPrecioKeyPressed
 
     private void txtMarcaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyReleased
         txtMarca.setText(txtMarca.getText().toUpperCase());
@@ -1841,6 +2020,32 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_txtCantidadActionPerformed
 
+    private void cmbVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbVendedorActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_cmbVendedorActionPerformed
+
+    private void txtRUCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtRUCActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtRUCActionPerformed
+
+    private void txtDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtDescuentoKeyTyped
+
+    private void txtDescuentoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyReleased
+        txtDescuento.setText(GsFormatter.formatTextoNumerico(txtDescuento.getText()));
+    }//GEN-LAST:event_txtDescuentoKeyReleased
+
+    private void txtPorcentajeDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtPorcentajeDescuentoKeyTyped
+
+    private void txtPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtPrecioActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
     private javax.swing.JButton btnBorrarProductoCargado;
@@ -1888,6 +2093,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JTabbedPane jTabbedPane;
+    private javax.swing.JTextField jTextField1;
     private javax.swing.JLabel jlabel;
     private javax.swing.JLabel lblIdCliente;
     private javax.swing.JLabel lblNumeroVenta;
@@ -1907,7 +2113,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txtNombreProducto;
     private javax.swing.JTextField txtNumeroVenta;
     private javax.swing.JTextField txtPorcentajeDescuento;
-    private javax.swing.JTextField txtPrecioVentaMinimo;
+    private javax.swing.JTextField txtPrecio;
     private javax.swing.JTextField txtRUC;
     private javax.swing.JTextField txtTelefono;
     private javax.swing.JTextField txtTotal;
