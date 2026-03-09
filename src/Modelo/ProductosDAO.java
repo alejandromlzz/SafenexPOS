@@ -439,60 +439,63 @@ public class ProductosDAO {
        return buscarProductosPorNombre(busqueda);
    }
    
-   public Integer obtenerPrecioPorRol(int idProducto, int idRol) {
-        // Primero buscar precio específico para ese producto y rol
-        String sqlEspecifico = """
-            SELECT precio_especial, modo, descuento_override
-            FROM precio_por_rol
-            WHERE id_producto = ? AND id_rol = ?
-            LIMIT 1
-        """;
+    public Integer obtenerPrecioPorRol(int idProducto, int idRol) {
+      // Buscar precio especial para ese producto y rol
+      String sqlEspecifico = "SELECT precio_especial FROM precio_por_rol WHERE id_producto = ? AND id_rol = ? LIMIT 1";
 
+      try (Connection con = new Conexion().getConnection();
+           PreparedStatement ps = con.prepareStatement(sqlEspecifico)) {
+          ps.setInt(1, idProducto);
+          ps.setInt(2, idRol);
+          try (ResultSet rs = ps.executeQuery()) {
+              if (rs.next()) {
+                  return rs.getInt("precio_especial");
+              }
+          }
+      } catch (Exception e) {
+          System.out.println("Error obtenerPrecioPorRol especifico: " + e);
+      }
+
+      // Si no hay precio especial, aplicar descuento del rol sobre precio_venta
+      String sqlGeneral = "SELECT descuento_porcentaje FROM rol_cliente WHERE id_rol = ? LIMIT 1";
+
+      try (Connection con = new Conexion().getConnection();
+           PreparedStatement ps = con.prepareStatement(sqlGeneral)) {
+          ps.setInt(1, idRol);
+          try (ResultSet rs = ps.executeQuery()) {
+              if (rs.next()) {
+                  double descuento = rs.getDouble("descuento_porcentaje");
+                  if (descuento > 0) {
+                      Productos pro = buscarPorId(idProducto);
+                      if (pro != null) {
+                          // Precio con descuento sobre precio_venta
+                          double precioConDescuento = pro.getPrecio_venta() * (1 - descuento / 100.0);
+
+                          // Verificar que no baje del margen mínimo
+                          double margenMinimo = obtenerMargenMinimo();
+                          double pisoMinimo = pro.getPrecio_compra() * (1 + margenMinimo / 100.0);
+
+                          return (int) Math.round(Math.max(precioConDescuento, pisoMinimo));
+                      }
+                  }
+              }
+          }
+      } catch (Exception e) {
+          System.out.println("Error obtenerPrecioPorRol general: " + e);
+      }
+
+      return null;
+  }
+
+    private double obtenerMargenMinimo() {
+        String sql = "SELECT margen_minimo FROM config_precios WHERE id_config = 1";
         try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlEspecifico)) {
-
-            ps.setInt(1, idProducto);
-            ps.setInt(2, idRol);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("precio_especial");
-                }
-            }
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) return rs.getDouble(1);
         } catch (Exception e) {
-            System.out.println("Error obtenerPrecioPorRol especifico: " + e);
+            System.out.println("Error obtenerMargenMinimo: " + e);
         }
-
-        // Si no hay precio específico, aplicar descuento general del rol
-        String sqlGeneral = """
-            SELECT descuento_porcentaje
-            FROM rol_cliente
-            WHERE id_rol = ?
-            LIMIT 1
-        """;
-
-        try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlGeneral)) {
-
-            ps.setInt(1, idRol);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    double descuento = rs.getDouble("descuento_porcentaje");
-                    if (descuento > 0) {
-                        // Obtener precio_venta del producto
-                        Productos pro = buscarPorId(idProducto);
-                        if (pro != null) {
-                            double precioConDescuento = pro.getPrecio_venta() * (1 - descuento / 100.0);
-                            return (int) Math.round(precioConDescuento);
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            System.out.println("Error obtenerPrecioPorRol general: " + e);
-        }
-
-        return null; // sin precio especial, usar precio normal
+        return 30.0; // fallback
     }
 }
