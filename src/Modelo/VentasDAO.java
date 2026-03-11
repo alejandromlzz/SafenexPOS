@@ -44,42 +44,28 @@ public class VentasDAO {
     // =========================
     public boolean insertar(Ventas venta) {
 
-        // ✅ Si querés que "aparezca la fecha del día" sí o sí
-        // si venta.getFecha() viene null, la ponemos ahora.
         if (venta.getFecha() == null) {
             venta.setFecha(LocalDateTime.now());
         }
 
-        // ⚠️ Si tu tabla ventas todavía NO tiene estas columnas,
-        // cambiá este INSERT al de antes, o agregá las columnas en DB.
         String sql = """
-            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, id_usuario, id_vendedor, estado)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """;
+            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, id_usuario, id_vendedor, estado, descuento_gs)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""";
 
         try (PreparedStatement pst = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
             pst.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
-
             if (venta.getIdCliente() != null) pst.setInt(2, venta.getIdCliente());
             else pst.setNull(2, Types.INTEGER);
-
             pst.setDouble(3, venta.getTotalGs());
             pst.setString(4, venta.getTipoPago());
-
-            // id_usuario
             if (venta.getIdUsuario() != null) pst.setInt(5, venta.getIdUsuario());
             else pst.setNull(5, Types.INTEGER);
-
-            // id_vendedor
             if (venta.getIdVendedor() != null) pst.setInt(6, venta.getIdVendedor());
             else pst.setNull(6, Types.INTEGER);
-
-            // estado
             String estado = (venta.getEstado() == null || venta.getEstado().isBlank())
-                    ? "FINALIZADA"
-                    : venta.getEstado();
+                    ? "FINALIZADA" : venta.getEstado();
             pst.setString(7, estado);
+            pst.setDouble(8, venta.getDescuentoGs()); 
 
             int filas = pst.executeUpdate();
 
@@ -443,6 +429,10 @@ public class VentasDAO {
         try {
             venta.setEstado(rs.getString("estado"));
         } catch (SQLException ignored) {}
+        
+        try {
+            venta.setDescuentoGs(rs.getDouble("descuento_gs"));
+        } catch (SQLException ignored) {}
 
         return venta;
     }
@@ -457,12 +447,14 @@ public class VentasDAO {
     
     public static class DetalleRow {
         public String producto;
+        public int idProducto;
         public int cantidad;
         public double precioUnitario;
         public double subtotal;
 
-        public DetalleRow(String producto, int cantidad, double precioUnitario, double subtotal) {
+        public DetalleRow(String producto, int idProducto, int cantidad, double precioUnitario, double subtotal) {
             this.producto = producto;
+            this.idProducto = idProducto;
             this.cantidad = cantidad;
             this.precioUnitario = precioUnitario;
             this.subtotal = subtotal;
@@ -472,7 +464,7 @@ public class VentasDAO {
     public List<DetalleRow> obtenerDetalle(int idVenta) {
         List<DetalleRow> lista = new ArrayList<>();
         String sql = """
-            SELECT p.nombre, d.cantidad, d.precio_unitario, d.subtotal
+            SELECT p.nombre, p.id_producto, d.cantidad, d.precio_unitario, d.subtotal
               FROM detalle_ventas d
               JOIN productos p ON p.id_producto = d.id_producto
              WHERE d.id_venta = ?
@@ -483,6 +475,7 @@ public class VentasDAO {
                 while (rs.next()) {
                     lista.add(new DetalleRow(
                         rs.getString("nombre"),
+                        rs.getInt("id_producto"),
                         rs.getInt("cantidad"),
                         rs.getDouble("precio_unitario"),
                         rs.getDouble("subtotal")
