@@ -534,7 +534,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 productoActual.getCodigo_barra(),
                 productoActual.getNombre(),
                 productoActual.getCategoria(),
-                productoActual.getPrecio_venta(),
+                precioMinimo,
                 precio,
                 cantidad,
                 productoActual.getMarca(),
@@ -936,15 +936,25 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void mostrarDetalleVenta(int fila) {
         int idVenta = (int) modelVentas.getValueAt(fila, 0);
 
+        // antes de armar cabecera, obtener descuento de BD
+        double descuentoTicket = 0;
+        try {
+            Ventas vt = ventasDAO.obtenerPorId(idVenta);
+            if (vt != null) descuentoTicket = vt.getDescuentoGs();
+        } catch (Exception ex) {}
+
         Object[] cabecera = new Object[]{
-            modelVentas.getValueAt(fila, 0),
-            modelVentas.getValueAt(fila, 1),
-            modelVentas.getValueAt(fila, 2),
-            modelVentas.getValueAt(fila, 3),
-            modelVentas.getValueAt(fila, 4),
-            modelVentas.getValueAt(fila, 5),
-            modelVentas.getValueAt(fila, 6),
-            modelVentas.getValueAt(fila, 7)
+            modelVentas.getValueAt(fila, 0),  // [0] id
+            modelVentas.getValueAt(fila, 1),  // [1] fecha
+            modelVentas.getValueAt(fila, 2),  // [2] cliente
+            modelVentas.getValueAt(fila, 3),  // [3] tipoPago
+            modelVentas.getValueAt(fila, 4),  // [4] totalGs
+            modelVentas.getValueAt(fila, 5),  // [5] vendedor
+            modelVentas.getValueAt(fila, 6),  // [6] usuario
+            modelVentas.getValueAt(fila, 7),  // [7] estado
+            descuentoTicket,                  // [8] descuento
+            cotizacionUsd,                    // [9] cotizacion USD
+            cotizacionRs                      // [10] cotizacion Real
         };
 
         List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(idVenta);
@@ -1641,7 +1651,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
             
             // Total y tipo de pago
-            nuevaVenta.setTotalGs(totalVentaGs);
             nuevaVenta.setTipoPago(cmbTipoPago.getSelectedItem().toString());
             
             // Usuario logueado
@@ -1663,32 +1672,40 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
             }
             
+            // Descuento aplicado
+            double descuentoAplicado = 0;
+            String descTexto = txtDescuento.getText().replace(".", "").trim();
+            if (!descTexto.isEmpty() && !descTexto.equals("0")) {
+                descuentoAplicado = Double.parseDouble(descTexto);
+            }
+            nuevaVenta.setDescuentoGs(descuentoAplicado);
+            
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
     
-            // Guardar detalle de productos
-            for (int i = 0; i < getModelo().getRowCount(); i++) {
-                int idProducto     = (int)    getModelo().getValueAt(i, 0);
-                int cantidad       = (int)    getModelo().getValueAt(i, 6);
-                double precio      = (double) ((int) getModelo().getValueAt(i, 5));
-                double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
-                ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
+                // Guardar detalle de productos
+                for (int i = 0; i < getModelo().getRowCount(); i++) {
+                    int idProducto     = (int)    getModelo().getValueAt(i, 0);
+                    int cantidad       = (int)    getModelo().getValueAt(i, 6);
+                    double precio      = (double) ((int) getModelo().getValueAt(i, 5));
+                    double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
+                    ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
+                }
+
+                // Actualizar stock
+                actualizarStockProductos();
+
+                JOptionPane.showMessageDialog(this,
+                    "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
+                    "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
+                    "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
+                    "Tipo de Pago: " + nuevaVenta.getTipoPago(),
+                    "Venta Exitosa",
+                    JOptionPane.INFORMATION_MESSAGE);
+
+                limpiarFormulario();
+                actualizarNumeroVenta();
             }
-
-            // Actualizar stock
-            actualizarStockProductos();
-
-            JOptionPane.showMessageDialog(this,
-                "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
-                "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
-                "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
-                "Tipo de Pago: " + nuevaVenta.getTipoPago(),
-                "Venta Exitosa",
-                JOptionPane.INFORMATION_MESSAGE);
-            
-            limpiarFormulario();
-            actualizarNumeroVenta();
-        }
             
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
