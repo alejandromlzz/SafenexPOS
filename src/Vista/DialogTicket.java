@@ -69,48 +69,70 @@ public class DialogTicket extends JDialog {
 
     private String buildTicket() {
         StringBuilder sb = new StringBuilder();
-        String L1 = "================================\n";
-        String L2 = "--------------------------------\n";
+        String L1 = "========================================\n";
+        String L2 = "----------------------------------------\n";
 
         sb.append(L1);
-        sb.append("      ** SISTEMA VENTAS **      \n");
+        sb.append("        ** SISTEMA VENTAS **          \n");
         sb.append(L1);
-        sb.append(String.format("Ticket N°  : %s%n",        cabecera[0]));
-        sb.append(String.format("Fecha      : %s%n",        cabecera[1]));
-        sb.append(String.format("Cliente    : %s%n",        cabecera[2]));
-        sb.append(String.format("Tipo Pago  : %s%n",        cabecera[3]));
-        sb.append(String.format("Vendedor   : %s%n",        cabecera[5]));
-        sb.append(String.format("Usuario    : %s%n",        cabecera[6]));
-        sb.append(String.format("Estado     : %s%n",        cabecera[7]));
+        sb.append(String.format("Ticket N°  : %s%n", cabecera[0]));
+        String fechaStr;
+        try {
+            java.time.LocalDateTime ldt = (java.time.LocalDateTime) cabecera[1];
+            fechaStr = ldt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        } catch (Exception e) {
+            fechaStr = cabecera[1].toString();
+        }
+        sb.append(String.format("Fecha      : %s%n", fechaStr));
+        sb.append(String.format("Cliente    : %s%n", cabecera[2]));
+        sb.append(String.format("Tipo Pago  : %s%n", cabecera[3]));
+        sb.append(String.format("Vendedor   : %s%n", cabecera[5]));
+        sb.append(String.format("Usuario    : %s%n", cabecera[6]));
+        sb.append(String.format("Estado     : %s%n", cabecera[7]));
         sb.append(L2);
-        sb.append(String.format("%-16s %5s %10s%n", "ARTICULO", "CANT", "SUBTOTAL"));
+        // header de tabla
+        sb.append(String.format("%-4s %-18s %4s %9s%n", "COD", "ARTICULO", "CANT", "SUBTOTAL"));
         sb.append(L2);
-
         for (VentasDAO.DetalleRow d : detalle) {
-            // nombre puede ser largo, lo partimos en 2 líneas si hace falta
+            String codigo = String.valueOf(d.idProducto);
             String nombre = d.producto;
-            if (nombre.length() > 16) {
-                sb.append(nombre).append("\n");
-                nombre = "";
+            if (nombre.length() > 18) {
+                sb.append(String.format("%-4s %-18s%n", codigo, nombre.substring(0, 18)));
+                nombre = "     " + nombre.substring(18);
+                codigo = "";
             }
-            sb.append(String.format("%-16s %5d %10s%n",
-                nombre,
-                d.cantidad,
+            sb.append(String.format("%-4s %-18s %4d %9s%n",
+                codigo, nombre, d.cantidad,
                 GsFormatter.format((long) d.subtotal)));
-
-            sb.append(String.format("  P.Unit: %s%n",
+            sb.append(String.format("     P.Unit: %s Gs%n",
                 GsFormatter.format((long) d.precioUnitario)));
+            sb.append(L2);
         }
 
         sb.append(L1);
-        sb.append(String.format("TOTAL GS  : %s%n",
-            GsFormatter.format((long)((double) cabecera[4]))));
+
+        double descuento = cabecera.length > 8 ? (double) cabecera[8] : 0;
+        if (descuento > 0) {
+            sb.append(String.format("DESCUENTO : %s Gs%n",
+                GsFormatter.format((long) descuento)));
+        }
+
+        double totalGs = (double) cabecera[4];
+        sb.append(String.format("TOTAL GS  : %s Gs%n", GsFormatter.format((long) totalGs)));
+
+        if (cabecera.length > 10) {
+            double cotUsd = (double) cabecera[9];
+            double cotRs  = (double) cabecera[10];
+            if (cotUsd > 0)
+                sb.append(String.format("TOTAL USD : $ %.2f%n", totalGs / cotUsd));
+            if (cotRs > 0)
+                sb.append(String.format("TOTAL RS  : R$ %.2f%n", totalGs / cotRs));
+        }
+
         sb.append(String.format("FORMA PAGO: %s%n", cabecera[3]));
         sb.append(L1);
-        sb.append("    ¡Gracias por su compra!     \n");
-        sb.append("   Atendido por: ").append(cabecera[5]).append("\n");
-        sb.append(L1);
-
+        sb.append("      ¡Gracias por su compra!       \n");
+        sb.append(L2);
         return sb.toString();
     }
 
