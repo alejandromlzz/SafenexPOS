@@ -18,6 +18,8 @@ public class Ventas {
     private Integer idUsuario;
     private Integer idVendedor;
     private String estado; // ej: "FINALIZADA", "ANULADA", "PENDIENTE"
+    
+    private double descuentoGs;
 
     public Ventas() {}
 
@@ -31,6 +33,7 @@ public class Ventas {
         this.idUsuario = idUsuario;
         this.idVendedor = idVendedor;
         this.estado = estado;
+        this.descuentoGs = descuentoGs;
     }
 
     public Integer getIdVenta() { return idVenta; }
@@ -56,6 +59,9 @@ public class Ventas {
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+
+    public double getDescuentoGs() { return descuentoGs; }
+    public void setDescuentoGs(double descuentoGs) { this.descuentoGs = descuentoGs; }
 
     @Override
     public String toString() {
