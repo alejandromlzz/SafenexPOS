@@ -2,6 +2,7 @@ package Vista;
 
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
+import Modelo.ComisionesDAO;
 import Modelo.Login;
 import Modelo.LoginDAO;
 import Modelo.Productos;
@@ -61,12 +62,25 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         initComponents();
         inicializarTabla();
         inicializarTablaVentas();
+        configurarBordesFoco();
         
         VendedoresDAO vendedoresDAO = new VendedoresDAO();
         // Sin TODOS - para crear venta
         cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(
             vendedoresDAO.obtenerNombresSinTodos().toArray(new String[0])
         ));
+        
+        // Mostrar comisión del primer vendedor al cargar
+        if (cmbVendedor.getItemCount() > 0) {
+            String nombreVendedor = cmbVendedor.getItemAt(0);
+            for (Vendedores v : vendedoresDAO.obtenerActivos()) {
+                if (v.getNombreCompleto().equals(nombreVendedor)) {
+                    txtComision.setText(String.valueOf(v.getComisionPct()));
+                    break;
+                }
+            }
+        }
+        
         // Con TODOS - para filtrar
         cmbFVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(
             vendedoresDAO.obtenerNombres().toArray(new String[0])
@@ -99,6 +113,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
 
         btnBorrarProductoCargado.setEnabled(false);
+        txtDescuento.setEnabled(false);
+        txtPorcentajeDescuento.setEnabled(false);
         tablaProductos.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 btnBorrarProductoCargado.setEnabled(tablaProductos.getSelectedRow() != -1);
@@ -156,6 +172,41 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 aplicarDescuento();
             }
         });
+        
+        buttonGroup1.add(rbContado);
+        buttonGroup1.add(rbCredito);
+
+        rbContado.addActionListener(e -> {
+            cmbTipoPago.setEnabled(true);
+        });
+
+        rbCredito.addActionListener(e -> {
+            cmbTipoPago.setEnabled(false);
+            cmbTipoPago.setSelectedItem("CREDITO");
+        });
+    }
+    
+    private void configurarBordesFoco() {
+        javax.swing.JTextField[] campos = {
+            txtCliente, txtRUC, txtDireccion, txtTelefono, txtNombreProducto, txtCategoria, txtMarca, txtPrecio, txtCantidad, txtDescuento, txtPorcentajeDescuento
+        };
+        Color celeste = new Color(0, 191, 255);
+        for (javax.swing.JTextField campo : campos) {
+            String titulo = "";
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder) {
+                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            }
+            final String t = titulo;
+            campo.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override public void focusGained(java.awt.event.FocusEvent e) {
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(
+                        javax.swing.BorderFactory.createLineBorder(celeste, 1), t));
+                }
+                @Override public void focusLost(java.awt.event.FocusEvent e) {
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(t));
+                }
+            });
+        }
     }
     
     private void cargarCotizaciones() {
@@ -857,6 +908,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTotalGs.setText(GsFormatter.format(total));
         txtTotalUsd.setText(GsFormatter.formatDecimal(total / cotizacionUsd));
         txtTotalRs.setText(GsFormatter.formatDecimal(total / cotizacionRs));
+        
+        boolean hayProductos = modeloTabla.getRowCount() > 0;
+        txtDescuento.setEnabled(hayProductos);
+        txtPorcentajeDescuento.setEnabled(hayProductos);
+        btnBorrarProductoCargado.setEnabled(hayProductos && tablaProductos.getSelectedRow() != -1);
     }
 
     private void estiloTotal(javax.swing.JTextField campo,int size, java.awt.Color colorTexto, java.awt.Color colorFondo) {
@@ -1118,7 +1174,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtDescuento = new javax.swing.JTextField();
         btnBorrarProductoCargado = new javax.swing.JButton();
         cmbVendedor = new javax.swing.JComboBox<>();
-        jTextField1 = new javax.swing.JTextField();
+        txtComision = new javax.swing.JTextField();
         jPanel2 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
@@ -1392,6 +1448,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtPorcentajeDescuento.setText("0");
         txtPorcentajeDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("% :"));
         txtPorcentajeDescuento.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtPorcentajeDescuentoKeyPressed(evt);
+            }
             public void keyTyped(java.awt.event.KeyEvent evt) {
                 txtPorcentajeDescuentoKeyTyped(evt);
             }
@@ -1439,7 +1498,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtDescuento.setText("0");
         txtDescuento.setBorder(javax.swing.BorderFactory.createTitledBorder("DESCUENTO:"));
+        txtDescuento.addActionListener(this::txtDescuentoActionPerformed);
         txtDescuento.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtDescuentoKeyPressed(evt);
+            }
             public void keyReleased(java.awt.event.KeyEvent evt) {
                 txtDescuentoKeyReleased(evt);
             }
@@ -1458,9 +1521,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         cmbVendedor.addActionListener(this::cmbVendedorActionPerformed);
         jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 65, 180, 50));
 
-        jTextField1.setEditable(false);
-        jTextField1.setBorder(javax.swing.BorderFactory.createTitledBorder("%:"));
-        jPanel6.add(jTextField1, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 70, 40, 40));
+        txtComision.setEditable(false);
+        txtComision.setBorder(javax.swing.BorderFactory.createTitledBorder("%:"));
+        jPanel6.add(txtComision, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 70, 40, 40));
 
         jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
@@ -1680,6 +1743,38 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
             nuevaVenta.setDescuentoGs(descuentoAplicado);
             
+            int diasCredito = 0;
+
+            if (rbCredito.isSelected()) {
+                String[] opciones = {"7 días", "15 días", "30 días", "60 días", "90 días", "Personalizado"};
+                String seleccion = (String) JOptionPane.showInputDialog(this,
+                    "¿Cuántos días de plazo tiene el cliente para pagar?",
+                    "Plazo de Crédito",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null, opciones, opciones[1]);
+
+                if (seleccion == null) return; // canceló
+
+                if (seleccion.equals("Personalizado")) {
+                    String input = JOptionPane.showInputDialog(this, "Ingrese los días:");
+                    if (input == null || input.trim().isEmpty()) return;
+                    diasCredito = Integer.parseInt(input.trim());
+                } else {
+                    diasCredito = Integer.parseInt(seleccion.replace(" días", ""));
+                }
+
+                nuevaVenta.setTipoPago("CREDITO");
+                nuevaVenta.setDiasCredito(diasCredito);
+                nuevaVenta.setFechaVencimiento(LocalDateTime.now().plusDays(diasCredito));
+            }
+            
+            // Estado de pago
+            if (rbCredito.isSelected()) {
+                nuevaVenta.setEstadoPago("PENDIENTE");
+            } else {
+                nuevaVenta.setEstadoPago("PAGADO");
+            }
+            
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
     
@@ -1705,6 +1800,21 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
                 limpiarFormulario();
                 actualizarNumeroVenta();
+            }
+            
+            // Registrar comisión si hay vendedor
+            if (nuevaVenta.getIdVendedor() != null) {
+                String pctTexto = txtComision.getText().trim();
+                double pct = pctTexto.isEmpty() ? 0 : Double.parseDouble(pctTexto);
+                if (pct > 0) {
+                    ComisionesDAO comisionesDAO = new ComisionesDAO();
+                    comisionesDAO.registrar(
+                        nuevaVenta.getIdVenta(),
+                        nuevaVenta.getIdVendedor(),
+                        pct,
+                        nuevaVenta.getTotalGs()
+                    );
+                }
             }
             
         } catch (Exception e) {
@@ -2038,7 +2148,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtCantidadActionPerformed
 
     private void cmbVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbVendedorActionPerformed
-        // TODO add your handling code here:
+        String nombreVendedor = cmbVendedor.getSelectedItem().toString();
+        if (!nombreVendedor.isBlank()) {
+            VendedoresDAO vendedoresDAO = new VendedoresDAO();
+            for (Vendedores v : vendedoresDAO.obtenerActivos()) {
+                if (v.getNombreCompleto().equals(nombreVendedor)) {
+                    txtComision.setText(String.valueOf(v.getComisionPct()));
+                    break;
+                }
+            }
+        } else {
+            txtComision.setText("");
+        }
     }//GEN-LAST:event_cmbVendedorActionPerformed
 
     private void txtRUCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtRUCActionPerformed
@@ -2062,6 +2183,22 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void txtPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtPrecioActionPerformed
+
+    private void txtDescuentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDescuentoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtDescuentoActionPerformed
+
+    private void txtDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtPorcentajeDescuento.requestFocus();
+        }
+    }//GEN-LAST:event_txtDescuentoKeyPressed
+
+    private void txtPorcentajeDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            btnFacturarVenta.requestFocus();
+        }
+    }//GEN-LAST:event_txtPorcentajeDescuentoKeyPressed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
@@ -2110,7 +2247,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JTabbedPane jTabbedPane;
-    private javax.swing.JTextField jTextField1;
     private javax.swing.JLabel jlabel;
     private javax.swing.JLabel lblIdCliente;
     private javax.swing.JLabel lblNumeroVenta;
@@ -2123,6 +2259,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txtCategoria;
     private javax.swing.JTextField txtCliente;
     private javax.swing.JTextField txtCodigoBarra;
+    private javax.swing.JTextField txtComision;
     private javax.swing.JTextField txtDescuento;
     private javax.swing.JTextField txtDireccion;
     private javax.swing.JTextField txtFCliente;
