@@ -42,6 +42,15 @@ public class FrmProducto extends javax.swing.JInternalFrame {
       
         buscador = new TableSearchUtil(tblProductos, txtBuscarProducto, 1);
     }
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane2, tblProductos);
+        });
+    }
+    
     /**
      * Método que agrega el MouseListener a todos los componentes del formulario
      * de manera recursiva para que cualquier clic traiga el formulario al frente
@@ -354,7 +363,7 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         });
         jScrollPane2.setViewportView(tblProductos);
 
-        jPanel2.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 310));
+        jPanel2.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 330));
 
         getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 870, 330));
 
