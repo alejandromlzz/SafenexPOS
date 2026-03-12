@@ -92,6 +92,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem1_CrearVenta = new javax.swing.JMenuItem();
         jMenuItem1 = new javax.swing.JMenuItem();
         jMenuItem2 = new javax.swing.JMenuItem();
+        miCreditos = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem4_NuevoProducto = new javax.swing.JMenuItem();
         jMenuItem5_GestionarProducto = new javax.swing.JMenuItem();
@@ -253,12 +254,12 @@ public class Sistema extends javax.swing.JFrame {
         panelBaseLayout.setHorizontalGroup(
             panelBaseLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelBaseLayout.createSequentialGroup()
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(0, 966, Short.MAX_VALUE))
+            .addGroup(panelBaseLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(453, Short.MAX_VALUE))
-            .addGroup(panelBaseLayout.createSequentialGroup()
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, 234, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         panelBaseLayout.setVerticalGroup(
             panelBaseLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -281,10 +282,15 @@ public class Sistema extends javax.swing.JFrame {
         jMenu1.add(jMenuItem1_CrearVenta);
 
         jMenuItem1.setText("FILTRAR VENTA");
+        jMenuItem1.addActionListener(this::jMenuItem1ActionPerformed);
         jMenu1.add(jMenuItem1);
 
         jMenuItem2.setText("FILTRAR VENTA POR PRODUCTO");
         jMenu1.add(jMenuItem2);
+
+        miCreditos.setText("CREDITO");
+        miCreditos.addActionListener(this::miCreditosActionPerformed);
+        jMenu1.add(miCreditos);
 
         jMenuBar1.add(jMenu1);
 
@@ -833,6 +839,34 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItem10_GestionarVendedoresActionPerformed
 
+    private void miCreditosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_miCreditosActionPerformed
+        FrmCreditos creditos = new FrmCreditos();
+            panelBase.add(creditos, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - creditos.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - creditos.getHeight()) / 2) + 60;
+            creditos.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            creditos.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(creditos);
+                }
+            });
+
+            // 5. Mostrar y enfocar
+            creditos.setVisible(true);
+            try {
+                creditos.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
+    }//GEN-LAST:event_miCreditosActionPerformed
+
+    private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_jMenuItem1ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -893,6 +927,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JMenu menuUsuario;
+    private javax.swing.JMenuItem miCreditos;
     private javax.swing.JLayeredPane panelBase;
     // End of variables declaration//GEN-END:variables
 
