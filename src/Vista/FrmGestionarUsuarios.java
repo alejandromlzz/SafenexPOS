@@ -41,6 +41,14 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         buscador = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
     }
 
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblUsuario);
+        });
+    }
+    
     /**
      * Método que agrega el MouseListener a todos los componentes del formulario
      * de manera recursiva para que cualquier clic traiga el formulario al frente
@@ -192,7 +200,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
 
         setClosable(true);
         setMaximizable(true);
-        setTitle("REGISTRO DE USUARIOS");
+        setTitle("GESTION DE USUARIOS");
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel1.setBackground(new java.awt.Color(255, 255, 255));
@@ -262,7 +270,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tblUsuario);
 
-        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 360));
+        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
         getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, 870, 380));
 
