@@ -79,7 +79,6 @@ public class Sistema extends javax.swing.JFrame {
         btnProducto = new javax.swing.JButton();
         btnCajaLocal = new javax.swing.JButton();
         btnCajaAdmin = new javax.swing.JButton();
-        btnTransferencia = new javax.swing.JButton();
         btnGasto = new javax.swing.JButton();
         btnCliente = new javax.swing.JButton();
         jPanel2 = new javax.swing.JPanel();
@@ -101,7 +100,6 @@ public class Sistema extends javax.swing.JFrame {
         jMenu3 = new javax.swing.JMenu();
         jMenuItem7_NuevoCliente = new javax.swing.JMenuItem();
         jMenuItem8_GestionarClientes = new javax.swing.JMenuItem();
-        jMenu4 = new javax.swing.JMenu();
         menuUsuario = new javax.swing.JMenu();
         jMenuItem2_NuevoUsuario = new javax.swing.JMenuItem();
         jMenuItem3_GestionarUsuarios = new javax.swing.JMenuItem();
@@ -162,14 +160,6 @@ public class Sistema extends javax.swing.JFrame {
         btnCajaAdmin.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCajaAdmin.addActionListener(this::btnCajaAdminActionPerformed);
 
-        btnTransferencia.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
-        btnTransferencia.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/transferencia-de-archivos64px.png"))); // NOI18N
-        btnTransferencia.setText("TRANSFERENCIA");
-        btnTransferencia.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
-        btnTransferencia.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        btnTransferencia.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
-        btnTransferencia.addActionListener(this::btnTransferenciaActionPerformed);
-
         btnGasto.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnGasto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/gastando-dinero64PX.png"))); // NOI18N
         btnGasto.setText("GASTO");
@@ -201,12 +191,10 @@ public class Sistema extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnCajaAdmin, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnTransferencia, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnGasto, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(26, Short.MAX_VALUE))
+                .addContainerGap(13, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -218,13 +206,12 @@ public class Sistema extends javax.swing.JFrame {
                     .addComponent(btnProducto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(btnCajaLocal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(btnCajaAdmin, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnTransferencia, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(btnGasto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(btnCliente, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
 
-        panelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(6, 6, -1, -1));
+        panelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(6, 6, 640, -1));
 
         jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
@@ -307,9 +294,6 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.add(jMenu3);
 
-        jMenu4.setText("TRANSFERENCIA");
-        jMenuBar1.add(jMenu4);
-
         menuUsuario.setText("USUARIO");
         menuUsuario.addActionListener(this::menuUsuarioActionPerformed);
 
@@ -354,17 +338,6 @@ public class Sistema extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
-
-    private void btnTransferenciaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTransferenciaActionPerformed
-        if (!SesionUsuario.esAdministrador()) {
-            JOptionPane.showMessageDialog(this,
-                "Solo los administradores pueden realizar transferencias.\n\n",
-                "Permiso Denegado",
-                JOptionPane.WARNING_MESSAGE);
-        }else{
-            
-        }
-    }//GEN-LAST:event_btnTransferenciaActionPerformed
 
     private void abrirFormularioVenta() {
         // 1. Instanciar la ventana
@@ -877,7 +850,6 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnCotizacion;
     private javax.swing.JButton btnGasto;
     private javax.swing.JButton btnProducto;
-    private javax.swing.JButton btnTransferencia;
     private javax.swing.JButton btnVenta;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
@@ -886,7 +858,6 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenu11;
     private javax.swing.JMenu jMenu2;
     private javax.swing.JMenu jMenu3;
-    private javax.swing.JMenu jMenu4;
     private javax.swing.JMenu jMenu6;
     private javax.swing.JMenu jMenu7;
     private javax.swing.JMenu jMenu8;
