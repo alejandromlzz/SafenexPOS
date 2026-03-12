@@ -75,6 +75,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             }
         });
         
+        aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
         
         txtFiltroCliente.setText("TODOS");
@@ -127,6 +128,34 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
 
         tablaCreditos.getColumnModel().getColumn(0).setMinWidth(0);
         tablaCreditos.getColumnModel().getColumn(0).setMaxWidth(0);
+    }
+    
+    // Método que agrega el MouseListener a todos los componentes del formulario
+    // de manera recursiva para que cualquier clic traiga el formulario al frente
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        // Agregar el listener al componente actual
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane) {
+                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmCreditos.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
+        if (componente instanceof java.awt.Container) {
+            java.awt.Container contenedor = (java.awt.Container) componente;
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
     }
     
     private void buscarClienteFiltro() {
