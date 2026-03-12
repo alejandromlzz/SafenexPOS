@@ -1546,6 +1546,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         cmbFiltrarTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
         jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 50, -1, 20));
 
+        txtNumeroVenta.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
         txtNumeroVenta.setText("TODOS");
         jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 10, -1, 20));
 
@@ -1553,6 +1554,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel4.setText("NRO. VENTA:");
         jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, -1, 20));
 
+        txtFCliente.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
         txtFCliente.setText("TODOS");
         jPanel9.add(txtFCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 50, 130, 20));
 
