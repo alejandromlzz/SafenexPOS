@@ -453,6 +453,15 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         }
     }
 
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblPreview);
+            Util.TableMaximizeUtil.ajustar(jPanel7, jScrollPane2, tblPreview1);
+        });
+    }
+    
     private void aplicarListenerRecursivo(java.awt.Component comp) {
         comp.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mousePressed(java.awt.event.MouseEvent e) {
@@ -612,7 +621,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tblPreview);
 
-        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 230));
+        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 250));
 
         pnlGeneral.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 870, 250));
 
@@ -759,7 +768,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         });
         jScrollPane2.setViewportView(tblPreview1);
 
-        jPanel7.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 230));
+        jPanel7.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 250));
 
         pnlProducto.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 870, 250));
 
