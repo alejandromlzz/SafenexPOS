@@ -43,32 +43,50 @@ public class VentasDAO {
     // CREATE - Insertar venta
     // =========================
     public boolean insertar(Ventas venta) {
-
         if (venta.getFecha() == null) {
             venta.setFecha(LocalDateTime.now());
         }
 
         String sql = """
-            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, id_usuario, id_vendedor, estado, descuento_gs)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""";
+            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, 
+                                id_usuario, id_vendedor, estado, descuento_gs,
+                                dias_credito, fecha_vencimiento, estado_pago)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """;
 
         try (PreparedStatement pst = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             pst.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
+
             if (venta.getIdCliente() != null) pst.setInt(2, venta.getIdCliente());
             else pst.setNull(2, Types.INTEGER);
+
             pst.setDouble(3, venta.getTotalGs());
             pst.setString(4, venta.getTipoPago());
+
             if (venta.getIdUsuario() != null) pst.setInt(5, venta.getIdUsuario());
             else pst.setNull(5, Types.INTEGER);
+
             if (venta.getIdVendedor() != null) pst.setInt(6, venta.getIdVendedor());
             else pst.setNull(6, Types.INTEGER);
+
             String estado = (venta.getEstado() == null || venta.getEstado().isBlank())
                     ? "FINALIZADA" : venta.getEstado();
             pst.setString(7, estado);
-            pst.setDouble(8, venta.getDescuentoGs()); 
+
+            pst.setDouble(8, venta.getDescuentoGs());
+
+            pst.setInt(9, venta.getDiasCredito());
+
+            if (venta.getFechaVencimiento() != null)
+                pst.setTimestamp(10, Timestamp.valueOf(venta.getFechaVencimiento()));
+            else
+                pst.setNull(10, Types.TIMESTAMP);
+
+            String estadoPago = (venta.getEstadoPago() == null || venta.getEstadoPago().isBlank())
+                    ? "PAGADO" : venta.getEstadoPago();
+            pst.setString(11, estadoPago);
 
             int filas = pst.executeUpdate();
-
             if (filas > 0) {
                 try (ResultSet rs = pst.getGeneratedKeys()) {
                     if (rs.next()) venta.setIdVenta(rs.getInt(1));
@@ -434,6 +452,13 @@ public class VentasDAO {
             venta.setDescuentoGs(rs.getDouble("descuento_gs"));
         } catch (SQLException ignored) {}
 
+        try {
+            venta.setDiasCredito(rs.getInt("dias_credito"));
+            Timestamp fv = rs.getTimestamp("fecha_vencimiento");
+            if (fv != null) venta.setFechaVencimiento(fv.toLocalDateTime());
+            venta.setEstadoPago(rs.getString("estado_pago"));
+        } catch (SQLException ignored) {}
+        
         return venta;
     }
 
