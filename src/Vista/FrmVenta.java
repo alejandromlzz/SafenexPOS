@@ -27,6 +27,7 @@ import javax.swing.table.DefaultTableModel;
 import Util.GsFormatter;
 import Util.MilesRenderer;
 import Util.ResizeUtil;
+import Util.TableMaximizeUtil;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.KeyAdapter;
@@ -97,6 +98,39 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         // Solo editar desde el calendario, no escribiendo
         ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
         ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
+        
+        txtNumeroVenta.setPreferredSize(new java.awt.Dimension(80, 20));
+        txtNumeroVenta.setMinimumSize(new java.awt.Dimension(80, 20));
+        
+        txtNumeroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyPressed(java.awt.event.KeyEvent e) {
+                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+                    btnFiltrar.doClick();
+                }
+            }
+            @Override
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                // Solo permitir números o "TODOS"
+                String texto = txtNumeroVenta.getText();
+                if (!texto.equalsIgnoreCase("TODOS")) {
+                    txtNumeroVenta.setText(texto.replaceAll("[^0-9]", ""));
+                }
+            }
+        });
+        
+        txtFCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyPressed(java.awt.event.KeyEvent e) {
+                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+                    buscarClienteParaFiltro();
+                }
+            }
+            @Override
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                txtFCliente.setText(txtFCliente.getText().toUpperCase());
+            }
+        });
         
         tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -186,6 +220,38 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
     }
     
+    private void buscarClienteParaFiltro() {
+        String texto = txtFCliente.getText().trim();
+        if (texto.isEmpty() || texto.equalsIgnoreCase("TODOS")) {
+            btnFiltrar.doClick();
+            return;
+        }
+
+        List<Clientes> lista = cliDAO.buscarPorNombreOId(texto);
+
+        if (lista == null || lista.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Cliente no encontrado.");
+            return;
+        }
+
+        if (lista.size() == 1) {
+            txtFCliente.setText(lista.get(0).getNombre());
+            btnFiltrar.doClick();
+        } else {
+            DialogSelecionarCliente dlg = new DialogSelecionarCliente(
+                (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this),
+                true
+            );
+            dlg.cargarClientes(lista);
+            dlg.setVisible(true);
+
+            if (dlg.isSeleccionRealizada() && dlg.getClienteSeleccionado() != null) {
+                txtFCliente.setText(dlg.getClienteSeleccionado().getNombre());
+                btnFiltrar.doClick();
+            }
+        }
+    }
+    
     private void configurarBordesFoco() {
         javax.swing.JTextField[] campos = {
             txtCliente, txtRUC, txtDireccion, txtTelefono, txtNombreProducto, txtCategoria, txtMarca, txtPrecio, txtCantidad, txtDescuento, txtPorcentajeDescuento
@@ -242,18 +308,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             for (Object[] fila : datos) {
                 getModelo().addRow(fila);
             }
+           // tablaProductos
+            TableMaximizeUtil.ajustar(jPanel7, jScrollPane1, tablaProductos);
 
-            // Forzar tamaño correcto del scrollpane
-            jScrollPane1.setSize(jPanel7.getWidth(), jPanel7.getHeight());
-            jScrollPane1.setPreferredSize(new java.awt.Dimension(jPanel7.getWidth(), jPanel7.getHeight()));
-            tablaProductos.setSize(jScrollPane1.getWidth(), jScrollPane1.getHeight());
-
-            tablaProductos.revalidate();
-            tablaProductos.repaint();
-            jScrollPane1.revalidate();
-            jScrollPane1.repaint();
-            jPanel7.revalidate();
-            jPanel7.repaint();
+            // tblVentas
+            TableMaximizeUtil.ajustar(jPanel11, jScrollPane2, tblVentas);
         });
     }
  
@@ -432,6 +491,28 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
         tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
         tablaProductos.getColumnModel().getColumn(8).setCellRenderer(renderer);
+        
+            tblVentas.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public java.awt.Component getTableCellRendererComponent(
+                    javax.swing.JTable table, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int column) {
+
+                // Formatear números con miles
+                if (value instanceof Double) {
+                    value = Util.GsFormatter.format(((Double) value).longValue());
+                }
+
+                // Formatear fechas
+                if (value instanceof java.time.LocalDateTime) {
+                    value = ((java.time.LocalDateTime) value)
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+                }
+
+                super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                return this;
+            }
+        });
     }
     
     private void ocultarColumna(int index) {
@@ -1199,7 +1280,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel10 = new javax.swing.JPanel();
         btnLimpiarCampos = new javax.swing.JButton();
         btnFiltrar = new javax.swing.JButton();
-        jButton2 = new javax.swing.JButton();
+        btnEstaSemana = new javax.swing.JButton();
         btnExportarPdf = new javax.swing.JButton();
         btnExportarExcel = new javax.swing.JButton();
         btnHoy = new javax.swing.JButton();
@@ -1425,7 +1506,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tablaProductos);
 
-        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 288));
+        jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 290));
 
         jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 950, 290));
 
@@ -1587,7 +1668,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel9.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel9.setText("ESTADO:");
         jPanel9.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 80, -1, -1));
+
+        dcDesde.setRequestFocusEnabled(false);
         jPanel9.add(dcDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 20));
+
+        dcHasta.setRequestFocusEnabled(false);
         jPanel9.add(dcHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
 
         jPanel2.add(jPanel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 700, 150));
@@ -1617,7 +1702,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jScrollPane2.setViewportView(tblVentas);
 
-        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 930, 440));
+        jPanel11.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 460));
 
         jPanel2.add(jPanel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, 950, 460));
 
@@ -1636,8 +1721,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
         jPanel10.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 100, 110, 40));
 
-        jButton2.setText("ESTA SEMANA");
-        jPanel10.add(jButton2, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 50, 170, 40));
+        btnEstaSemana.setText("ESTA SEMANA");
+        btnEstaSemana.addActionListener(this::btnEstaSemanaActionPerformed);
+        jPanel10.add(btnEstaSemana, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 50, 170, 40));
 
         btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
         btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
@@ -1648,26 +1734,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel10.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 40, 40));
 
         btnHoy.setText("HOY");
+        btnHoy.addActionListener(this::btnHoyActionPerformed);
         jPanel10.add(btnHoy, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 10, 80, 30));
 
         btnAyer.setText("AYER");
+        btnAyer.addActionListener(this::btnAyerActionPerformed);
         jPanel10.add(btnAyer, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 10, 80, 30));
 
         jPanel2.add(jPanel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 10, 240, 150));
 
         jTabbedPane.addTab("FILTRAR VENTA", jPanel2);
 
-        javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
-        jPanel3.setLayout(jPanel3Layout);
-        jPanel3Layout.setHorizontalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 968, Short.MAX_VALUE)
-        );
-        jPanel3Layout.setVerticalGroup(
-            jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 631, Short.MAX_VALUE)
-        );
-
+        jPanel3.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
         jTabbedPane.addTab("DEVOLUCION", jPanel3);
 
         getContentPane().add(jTabbedPane, java.awt.BorderLayout.CENTER);
@@ -1897,7 +1975,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_tablaProductosMouseClicked
 
     private void btnLimpiarCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarCamposActionPerformed
-        // TODO add your handling code here:
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbEstado.setSelectedItem("FINALIZADA");
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        modelVentas.setRowCount(0);
     }//GEN-LAST:event_btnLimpiarCamposActionPerformed
 
     private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
@@ -1953,11 +2039,14 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             !txtNumeroVenta.getText().equalsIgnoreCase("TODOS")) {
             nroVenta = Integer.parseInt(txtNumeroVenta.getText());
         }
+        
+        // Si busca por NRO VENTA específico, limpiar cliente para no conflicto
+        if (nroVenta != null) {
+            txtFCliente.setText("TODOS");
+        }
 
         List<VentasDAO.VentaRow> filas =
             ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
-
-        System.out.println("Filas devueltas: " + filas.size()); // ← agrega esto
 
         modelVentas.setRowCount(0);
 
@@ -2202,11 +2291,52 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_txtPorcentajeDescuentoKeyPressed
 
+    private void btnHoyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHoyActionPerformed
+        cmbEstado.setSelectedIndex(1);
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnHoyActionPerformed
+
+    private void btnAyerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAyerActionPerformed
+        cmbEstado.setSelectedIndex(1);
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -1);
+        dcDesde.setDate(cal.getTime());
+        dcHasta.setDate(cal.getTime());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnAyerActionPerformed
+
+    private void btnEstaSemanaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEstaSemanaActionPerformed
+        cmbEstado.setSelectedIndex(1);
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        java.util.Calendar inicio = java.util.Calendar.getInstance();
+        inicio.set(java.util.Calendar.DAY_OF_WEEK, inicio.getFirstDayOfWeek());
+        dcDesde.setDate(inicio.getTime());
+        dcHasta.setDate(new java.util.Date());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnEstaSemanaActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
     private javax.swing.JButton btnBorrarProductoCargado;
     private javax.swing.JButton btnCancelarVenta;
     private javax.swing.JButton btnCargar;
+    private javax.swing.JButton btnEstaSemana;
     private javax.swing.JButton btnExportarExcel;
     private javax.swing.JButton btnExportarPdf;
     private javax.swing.JButton btnFacturarVenta;
@@ -2225,7 +2355,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JComboBox<String> cmbVendedor;
     private com.toedter.calendar.JDateChooser dcDesde;
     private com.toedter.calendar.JDateChooser dcHasta;
-    private javax.swing.JButton jButton2;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
