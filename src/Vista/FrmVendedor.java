@@ -33,6 +33,14 @@ public class FrmVendedor extends javax.swing.JInternalFrame {
         ResizeUtil.hacerResponsive(this);
     }
     
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel3, jScrollPane1, tblVendedor);
+        });
+    }
+    
     private void aplicarListenerRecursivo(java.awt.Component componente) {
         componente.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -294,7 +302,7 @@ public class FrmVendedor extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tblVendedor);
 
-        jPanel3.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 360));
+        jPanel3.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
         getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, 870, 380));
 
