@@ -20,11 +20,17 @@ public class Ventas {
     private String estado; // ej: "FINALIZADA", "ANULADA", "PENDIENTE"
     
     private double descuentoGs;
+    
+    private int diasCredito;
+    private LocalDateTime fechaVencimiento;
+    private String estadoPago;
+    // + getters y setters
 
     public Ventas() {}
 
     public Ventas(Integer idVenta, LocalDateTime fecha, Integer idCliente, double totalGs,
-                  String tipoPago, Integer idUsuario, Integer idVendedor, String estado) {
+                  String tipoPago, Integer idUsuario, Integer idVendedor, String estado, 
+                  double descuentoGs, int diasCredito, LocalDateTime fechaVencimiento, String estadoPago) {
         this.idVenta = idVenta;
         this.fecha = fecha;
         this.idCliente = idCliente;
@@ -34,6 +40,9 @@ public class Ventas {
         this.idVendedor = idVendedor;
         this.estado = estado;
         this.descuentoGs = descuentoGs;
+        this.diasCredito = diasCredito;
+        this.fechaVencimiento = fechaVencimiento;
+        this.estadoPago = estadoPago;
     }
 
     public Integer getIdVenta() { return idVenta; }
@@ -62,6 +71,18 @@ public class Ventas {
 
     public double getDescuentoGs() { return descuentoGs; }
     public void setDescuentoGs(double descuentoGs) { this.descuentoGs = descuentoGs; }
+
+    public int getDiasCredito() { return diasCredito; }
+
+    public void setDiasCredito(int diasCredito) { this.diasCredito = diasCredito; }
+
+    public LocalDateTime getFechaVencimiento() { return fechaVencimiento; }
+
+    public void setFechaVencimiento(LocalDateTime fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
+
+    public String getEstadoPago() { return estadoPago; }
+
+    public void setEstadoPago(String estadoPago) { this.estadoPago = estadoPago; }
 
     @Override
     public String toString() {
