@@ -130,6 +130,14 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         tablaCreditos.getColumnModel().getColumn(0).setMaxWidth(0);
     }
     
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tablaCreditos);
+        });
+    }
+    
     // Método que agrega el MouseListener a todos los componentes del formulario
     // de manera recursiva para que cualquier clic traiga el formulario al frente
     private void aplicarListenerRecursivo(java.awt.Component componente) {
@@ -477,7 +485,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tablaCreditos);
 
-        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 850, 350));
+        jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 370));
 
         getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 140, 870, 370));
 
