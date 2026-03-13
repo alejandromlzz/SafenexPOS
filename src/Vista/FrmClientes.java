@@ -445,7 +445,7 @@ public class FrmClientes extends javax.swing.JInternalFrame {
             // Guardar en la base de datos
             if (cliDao.registrarCliente(cliente)) {
                 JOptionPane.showMessageDialog(this,
-                    "✅ Cliente registrado exitosamente!\n" +
+                    "Cliente registrado exitosamente!\n" +
                     "Nombre: " + cliente.getNombre() + "\n" +
                     "Rol: " + rolSeleccionado.getNombre_rol(),
                     "Éxito",
@@ -453,7 +453,6 @@ public class FrmClientes extends javax.swing.JInternalFrame {
 
                 limpiarFormulario();
                 listarClientes();
-
             } else {
                 JOptionPane.showMessageDialog(this,
                     "Error al registrar el cliente",
