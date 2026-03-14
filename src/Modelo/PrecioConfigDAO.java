@@ -146,7 +146,24 @@ public class PrecioConfigDAO {
             return;
         }
 
-        // PostgreSQL usa INSERT ... ON CONFLICT DO UPDATE
+        // ← AGREGAR: validar margen mínimo antes de guardar
+        int precioCompra = obtenerPrecioCompra(idProducto);
+        if (precioCompra > 0) {
+            double margenMinimo = 0;
+            String sqlMargen = "SELECT margen_minimo FROM config_precios WHERE id_config=1";
+            try (PreparedStatement ps = con.prepareStatement(sqlMargen);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) margenMinimo = rs.getDouble(1);
+            }
+            long pisoMinimo = Math.round(precioCompra * (1.0 + margenMinimo / 100.0));
+            if (precio < pisoMinimo) {
+                throw new SQLException(
+                    "El precio " + precio + " es menor al mínimo permitido (" + pisoMinimo + " Gs). " +
+                    "Margen mínimo: " + (int)margenMinimo + "%"
+                );
+            }
+        }
+
         String up =
             "INSERT INTO precio_por_rol (id_producto, id_rol, precio_especial) " +
             "VALUES (?, ?, ?) " +
