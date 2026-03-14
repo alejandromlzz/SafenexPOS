@@ -211,7 +211,6 @@ public class PrecioConfigDAO {
                 });
             }
         }
-        System.out.println("SQL PREVIEW: " + sql);
         return filas;
     }
 
