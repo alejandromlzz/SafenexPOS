@@ -12,19 +12,18 @@ public class ProductosDAO {
     PreparedStatement ps;
 
     public boolean registrarProducto(Productos pro) {
-        String sql = "INSERT INTO productos (id_producto, nombre, precio_compra, precio_venta, stock, categoria, marca, codigo_barra) VALUES (?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO productos (nombre, precio_compra, precio_venta, stock, categoria, marca, codigo_barra) VALUES (?,?,?,?,?,?,?)";
         try {
             con = cn.getConnection();
             ps = con.prepareStatement(sql);
-            
-            ps.setInt(1, pro.getId_producto());
-            ps.setString(2, pro.getNombre());
-            ps.setInt(3, pro.getPrecio_compra());
-            ps.setInt(4, pro.getPrecio_venta());
-            ps.setInt(5, pro.getStock());
-            ps.setString(6, pro.getCategoria());
-            ps.setString(7, pro.getMarca());
-            ps.setString(8, pro.getCodigo_barra());
+
+            ps.setString(1, pro.getNombre());
+            ps.setInt(2, pro.getPrecio_compra());
+            ps.setInt(3, pro.getPrecio_venta());
+            ps.setInt(4, pro.getStock());
+            ps.setString(5, pro.getCategoria());
+            ps.setString(6, pro.getMarca());
+            ps.setString(7, pro.getCodigo_barra());
             ps.execute();
             return true;
         } catch (SQLException e) {
