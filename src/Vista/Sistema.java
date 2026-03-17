@@ -108,8 +108,8 @@ public class Sistema extends javax.swing.JFrame {
         jMenu8 = new javax.swing.JMenu();
         jMenu9 = new javax.swing.JMenu();
         jMenu4_Proveedores = new javax.swing.JMenu();
-        jMenuItem3 = new javax.swing.JMenuItem();
-        jMenuItem4 = new javax.swing.JMenuItem();
+        jMenuItem3_NuevoProveedor = new javax.swing.JMenuItem();
+        jMenuItem4_GestionarProveedores = new javax.swing.JMenuItem();
         jMenu10 = new javax.swing.JMenu();
         jMenu11 = new javax.swing.JMenu();
         jMenuItem9_NuevoVendedor = new javax.swing.JMenuItem();
@@ -325,11 +325,13 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenu4_Proveedores.setText("PROVEEDORES");
 
-        jMenuItem3.setText("Nuevo Proveedor");
-        jMenu4_Proveedores.add(jMenuItem3);
+        jMenuItem3_NuevoProveedor.setText("Nuevo Proveedor");
+        jMenuItem3_NuevoProveedor.addActionListener(this::jMenuItem3_NuevoProveedorActionPerformed);
+        jMenu4_Proveedores.add(jMenuItem3_NuevoProveedor);
 
-        jMenuItem4.setText("Gestionar Proveedores");
-        jMenu4_Proveedores.add(jMenuItem4);
+        jMenuItem4_GestionarProveedores.setText("Gestionar Proveedores");
+        jMenuItem4_GestionarProveedores.addActionListener(this::jMenuItem4_GestionarProveedoresActionPerformed);
+        jMenu4_Proveedores.add(jMenuItem4_GestionarProveedores);
 
         jMenuBar1.add(jMenu4_Proveedores);
 
@@ -861,6 +863,68 @@ public class Sistema extends javax.swing.JFrame {
         try { comisiones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
     }//GEN-LAST:event_jMenuItemComisionesActionPerformed
 
+    private void jMenuItem3_NuevoProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3_NuevoProveedorActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden gestionar usuarios.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        }else{
+            FrmProveedores gestionarProveedores = new FrmProveedores();
+            panelBase.add(gestionarProveedores, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - gestionarProveedores.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - gestionarProveedores.getHeight()) / 2) + 60;
+            gestionarProveedores.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            gestionarProveedores.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(gestionarProveedores);
+                }
+            });
+
+            // 5. Mostrar y enfocar
+            gestionarProveedores.setVisible(true);
+            try {
+                gestionarProveedores.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
+        }
+    }//GEN-LAST:event_jMenuItem3_NuevoProveedorActionPerformed
+
+    private void jMenuItem4_GestionarProveedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4_GestionarProveedoresActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden gestionar usuarios.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        }else{
+            FrmGestionarProveedores gestionarProveedores = new FrmGestionarProveedores();
+            panelBase.add(gestionarProveedores, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - gestionarProveedores.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - gestionarProveedores.getHeight()) / 2) + 60;
+            gestionarProveedores.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            gestionarProveedores.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(gestionarProveedores);
+                }
+            });
+
+            // 5. Mostrar y enfocar
+            gestionarProveedores.setVisible(true);
+            try {
+                gestionarProveedores.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
+        }
+    }//GEN-LAST:event_jMenuItem4_GestionarProveedoresActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -911,9 +975,9 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem1_VerProductos;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
-    private javax.swing.JMenuItem jMenuItem3;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
-    private javax.swing.JMenuItem jMenuItem4;
+    private javax.swing.JMenuItem jMenuItem3_NuevoProveedor;
+    private javax.swing.JMenuItem jMenuItem4_GestionarProveedores;
     private javax.swing.JMenuItem jMenuItem4_NuevoProducto;
     private javax.swing.JMenuItem jMenuItem5_GestionarProducto;
     private javax.swing.JMenuItem jMenuItem7_NuevoCliente;
