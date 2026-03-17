@@ -197,15 +197,50 @@ public class FrmProveedores extends javax.swing.JInternalFrame {
         jPanel3.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         txtNombre.setBorder(javax.swing.BorderFactory.createTitledBorder("NOMBRE:"));
+        txtNombre.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNombreKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtNombreKeyReleased(evt);
+            }
+        });
         jPanel3.add(txtNombre, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 290, -1));
 
         txtRuc.setBorder(javax.swing.BorderFactory.createTitledBorder("RUC:"));
+        txtRuc.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtRucKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtRucKeyReleased(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtRucKeyTyped(evt);
+            }
+        });
         jPanel3.add(txtRuc, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 290, -1));
 
         txtTelefono.setBorder(javax.swing.BorderFactory.createTitledBorder("TELEFONO:"));
+        txtTelefono.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtTelefonoKeyPressed(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtTelefonoKeyTyped(evt);
+            }
+        });
         jPanel3.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
 
         txtDireccion.setBorder(javax.swing.BorderFactory.createTitledBorder("DIRECCION:"));
+        txtDireccion.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtDireccionKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtDireccionKeyReleased(evt);
+            }
+        });
         jPanel3.add(txtDireccion, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 290, -1));
 
         getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 610, 110));
@@ -294,6 +329,56 @@ public class FrmProveedores extends javax.swing.JInternalFrame {
             }
         }
     }//GEN-LAST:event_btnExportarPdfActionPerformed
+
+    private void txtNombreKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreKeyReleased
+        txtNombre.setText(txtNombre.getText().toUpperCase());
+    }//GEN-LAST:event_txtNombreKeyReleased
+
+    private void txtRucKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRucKeyReleased
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtRucKeyReleased
+
+    private void txtDireccionKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyReleased
+        txtDireccion.setText(txtDireccion.getText().toUpperCase());
+    }//GEN-LAST:event_txtDireccionKeyReleased
+
+    private void txtRucKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRucKeyTyped
+        char car = evt.getKeyChar();
+        if((car < '0' || car > '9')) {
+            evt.consume(); // Ignora la tecla si no es un número
+        }
+    }//GEN-LAST:event_txtRucKeyTyped
+
+    private void txtTelefonoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyTyped
+        char car = evt.getKeyChar();
+        if((car < '0' || car > '9')) {
+            evt.consume(); // Ignora la tecla si no es un número
+        }
+    }//GEN-LAST:event_txtTelefonoKeyTyped
+
+    private void txtNombreKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNombreKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtRuc.requestFocus();
+        }
+    }//GEN-LAST:event_txtNombreKeyPressed
+
+    private void txtRucKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRucKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtTelefono.requestFocus();
+        }
+    }//GEN-LAST:event_txtRucKeyPressed
+
+    private void txtTelefonoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoKeyPressed
+       if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtDireccion.requestFocus();
+        }
+    }//GEN-LAST:event_txtTelefonoKeyPressed
+
+    private void txtDireccionKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtNombre.requestFocus();
+        }
+    }//GEN-LAST:event_txtDireccionKeyPressed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
