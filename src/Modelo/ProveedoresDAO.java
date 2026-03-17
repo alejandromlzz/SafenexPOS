@@ -13,12 +13,18 @@ public class ProveedoresDAO {
     }
 
     public boolean insertar(Proveedores p) {
-        String sql = "INSERT INTO proveedores (nombre, ruc, telefono, direccion, activo) VALUES (?, ?, ?, ?, TRUE)";
+        String sql = """
+                        INSERT INTO proveedores (nombre, ruc, telefono, direccion, activo,
+                                                 creado_por, sesion_creacion)
+                        VALUES (?, ?, ?, ?, TRUE, ?, ?)
+                    """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, p.getNombre());
             ps.setString(2, p.getRuc());
             ps.setString(3, p.getTelefono());
             ps.setString(4, p.getDireccion());
+            ps.setString(5, Modelo.SesionUsuario.getNombreCompleto());
+            ps.setInt(6, Modelo.SesionUsuario.getUsuarioActual().getId_usuario());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Error al insertar proveedor: " + e.getMessage());
@@ -27,13 +33,21 @@ public class ProveedoresDAO {
     }
 
     public boolean actualizar(Proveedores p) {
-        String sql = "UPDATE proveedores SET nombre=?, ruc=?, telefono=?, direccion=? WHERE id_proveedor=?";
+        String sql = """
+                        UPDATE proveedores 
+                           SET nombre=?, ruc=?, telefono=?, direccion=?,
+                               actualizado_en=NOW(), actualizado_por=?, sesion_actualizacion=?
+                         WHERE id_proveedor=?
+                    """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, p.getNombre());
             ps.setString(2, p.getRuc());
             ps.setString(3, p.getTelefono());
             ps.setString(4, p.getDireccion());
             ps.setInt(5, p.getIdProveedor());
+            ps.setString(5, Modelo.SesionUsuario.getNombreCompleto());
+            ps.setInt(6, Modelo.SesionUsuario.getUsuarioActual().getId_usuario());
+            ps.setInt(7, p.getIdProveedor());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Error al actualizar proveedor: " + e.getMessage());
