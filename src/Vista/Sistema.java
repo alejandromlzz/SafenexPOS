@@ -107,10 +107,14 @@ public class Sistema extends javax.swing.JFrame {
         jMenu7 = new javax.swing.JMenu();
         jMenu8 = new javax.swing.JMenu();
         jMenu9 = new javax.swing.JMenu();
+        jMenu4_Proveedores = new javax.swing.JMenu();
+        jMenuItem3 = new javax.swing.JMenuItem();
+        jMenuItem4 = new javax.swing.JMenuItem();
         jMenu10 = new javax.swing.JMenu();
         jMenu11 = new javax.swing.JMenu();
         jMenuItem9_NuevoVendedor = new javax.swing.JMenuItem();
         jMenuItem10_GestionarVendedores = new javax.swing.JMenuItem();
+        jMenuItemComisiones = new javax.swing.JMenuItem();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setBackground(java.awt.Color.lightGray);
@@ -319,6 +323,16 @@ public class Sistema extends javax.swing.JFrame {
         jMenu9.setText("VALE");
         jMenuBar1.add(jMenu9);
 
+        jMenu4_Proveedores.setText("PROVEEDORES");
+
+        jMenuItem3.setText("Nuevo Proveedor");
+        jMenu4_Proveedores.add(jMenuItem3);
+
+        jMenuItem4.setText("Gestionar Proveedores");
+        jMenu4_Proveedores.add(jMenuItem4);
+
+        jMenuBar1.add(jMenu4_Proveedores);
+
         jMenu10.setText("COMPRA");
         jMenuBar1.add(jMenu10);
 
@@ -331,6 +345,10 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem10_GestionarVendedores.setText("Gestionar Vendedores");
         jMenuItem10_GestionarVendedores.addActionListener(this::jMenuItem10_GestionarVendedoresActionPerformed);
         jMenu11.add(jMenuItem10_GestionarVendedores);
+
+        jMenuItemComisiones.setText("Comisiones");
+        jMenuItemComisiones.addActionListener(this::jMenuItemComisionesActionPerformed);
+        jMenu11.add(jMenuItemComisiones);
 
         jMenuBar1.add(jMenu11);
 
@@ -821,6 +839,28 @@ public class Sistema extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_jMenuItem1ActionPerformed
 
+    private void jMenuItemComisionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemComisionesActionPerformed
+         if (!Modelo.SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden ver las comisiones.",
+                "Permiso Denegado", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        FrmComisiones comisiones = new FrmComisiones();
+        panelBase.add(comisiones, javax.swing.JLayeredPane.PALETTE_LAYER);
+        int x = (panelBase.getWidth() - comisiones.getWidth()) / 2;
+        int y = ((panelBase.getHeight() - comisiones.getHeight()) / 2) + 60;
+        comisiones.setLocation(x, y);
+        comisiones.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+            @Override
+            public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                panelBase.moveToFront(comisiones);
+            }
+        });
+        comisiones.setVisible(true);
+        try { comisiones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+    }//GEN-LAST:event_jMenuItemComisionesActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -858,6 +898,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenu11;
     private javax.swing.JMenu jMenu2;
     private javax.swing.JMenu jMenu3;
+    private javax.swing.JMenu jMenu4_Proveedores;
     private javax.swing.JMenu jMenu6;
     private javax.swing.JMenu jMenu7;
     private javax.swing.JMenu jMenu8;
@@ -870,12 +911,15 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem1_VerProductos;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
+    private javax.swing.JMenuItem jMenuItem3;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
+    private javax.swing.JMenuItem jMenuItem4;
     private javax.swing.JMenuItem jMenuItem4_NuevoProducto;
     private javax.swing.JMenuItem jMenuItem5_GestionarProducto;
     private javax.swing.JMenuItem jMenuItem7_NuevoCliente;
     private javax.swing.JMenuItem jMenuItem8_GestionarClientes;
     private javax.swing.JMenuItem jMenuItem9_NuevoVendedor;
+    private javax.swing.JMenuItem jMenuItemComisiones;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JMenu menuUsuario;
