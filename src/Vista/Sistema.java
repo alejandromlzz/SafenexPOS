@@ -111,6 +111,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem3_NuevoProveedor = new javax.swing.JMenuItem();
         jMenuItem4_GestionarProveedores = new javax.swing.JMenuItem();
         jMenu10 = new javax.swing.JMenu();
+        jMenuItem3_CargarCompra = new javax.swing.JMenuItem();
         jMenu11 = new javax.swing.JMenu();
         jMenuItem9_NuevoVendedor = new javax.swing.JMenuItem();
         jMenuItem10_GestionarVendedores = new javax.swing.JMenuItem();
@@ -336,6 +337,11 @@ public class Sistema extends javax.swing.JFrame {
         jMenuBar1.add(jMenu4_Proveedores);
 
         jMenu10.setText("COMPRA");
+
+        jMenuItem3_CargarCompra.setText("Cargar Compra");
+        jMenuItem3_CargarCompra.addActionListener(this::jMenuItem3_CargarCompraActionPerformed);
+        jMenu10.add(jMenuItem3_CargarCompra);
+
         jMenuBar1.add(jMenu10);
 
         jMenu11.setText("VENDEDOR");
@@ -690,11 +696,30 @@ public class Sistema extends javax.swing.JFrame {
     private void btnCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCompraActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
-                "Solo los administradores pueden gestionar compras.\n\n",
+                "Solo los administradores pueden cargar compras.\n\n",
                 "Permiso Denegado",
                 JOptionPane.WARNING_MESSAGE);
         }else{
-            
+            FrmCompra cargarCompra = new FrmCompra();
+            panelBase.add(cargarCompra, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - cargarCompra.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - cargarCompra.getHeight()) / 2) + 60;
+            cargarCompra.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            cargarCompra.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(cargarCompra);
+                }
+            });
+
+            cargarCompra.setVisible(true);
+            try {
+                cargarCompra.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
         }
     }//GEN-LAST:event_btnCompraActionPerformed
 
@@ -925,6 +950,36 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItem4_GestionarProveedoresActionPerformed
 
+    private void jMenuItem3_CargarCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3_CargarCompraActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden cargar compras.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        }else{
+            FrmCompra cargarCompra = new FrmCompra();
+            panelBase.add(cargarCompra, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - cargarCompra.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - cargarCompra.getHeight()) / 2) + 60;
+            cargarCompra.setLocation(x, y);
+            // 4. Evento para traer al frente al hacer clic
+            cargarCompra.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                @Override
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(cargarCompra);
+                }
+            });
+
+            cargarCompra.setVisible(true);
+            try {
+                cargarCompra.setSelected(true);
+            } catch (java.beans.PropertyVetoException e) {
+                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+            }
+            panelBase.repaint();
+        }
+    }//GEN-LAST:event_jMenuItem3_CargarCompraActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -975,6 +1030,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem1_VerProductos;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
+    private javax.swing.JMenuItem jMenuItem3_CargarCompra;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
     private javax.swing.JMenuItem jMenuItem3_NuevoProveedor;
     private javax.swing.JMenuItem jMenuItem4_GestionarProveedores;
