@@ -21,11 +21,9 @@ public class Conexion {
             System.out.println("Conexion exitosa a PostgreSQL");
 
         } catch (SQLException e) {
-
-            System.out.println("Error de conexion: " + e.getMessage());
-
+            e.printStackTrace();
+            javax.swing.JOptionPane.showMessageDialog(null, "Error de conexión: " + e.getMessage());
         }
-
         return conn;
     }
 
