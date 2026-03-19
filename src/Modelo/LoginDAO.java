@@ -18,7 +18,11 @@ public class LoginDAO {
         Login login = new Login();
         String sql = "SELECT * FROM usuarios WHERE usuario = ? AND password = ?";
         try {
-            conn = (Connection) cn.getConnection();
+            conn = cn.getConnection();
+            if (conn == null) {
+                javax.swing.JOptionPane.showMessageDialog(null, "No se pudo conectar a la base de datos.");
+                return login;
+            }
             ps = conn.prepareStatement(sql);
             ps.setString(1, usuario);
             ps.setString(2, password);
@@ -31,7 +35,8 @@ public class LoginDAO {
                 login.setPassword(rs.getString("password"));
             }
         } catch (SQLException e) {
-            System.out.println(e.toString());
+            e.printStackTrace();
+            javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
         }
         return login;
     }
@@ -57,7 +62,8 @@ public class LoginDAO {
             try {
                 conn.close(); // Siempre cerrar la conexión
             } catch (SQLException e) {
-                System.out.println(e.toString());
+                e.printStackTrace();
+                javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
             }
         }
     }
@@ -79,7 +85,8 @@ public class LoginDAO {
                 listarUsu.add(usu);
             }
         } catch (SQLException e) {
-            System.out.println(e.toString());
+            e.printStackTrace();
+            javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
         }
         return listarUsu;
     }
@@ -106,7 +113,8 @@ public class LoginDAO {
             try {
                 if (conn != null) conn.close();
             } catch (SQLException e) {
-                System.out.println(e.toString());
+                e.printStackTrace();
+                javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
             }
         }
     }
@@ -126,7 +134,8 @@ public class LoginDAO {
             try {
                 if (conn != null) conn.close();
             } catch (SQLException e) {
-                System.out.println(e.toString());
+                e.printStackTrace();
+                javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
             }
         }
     }
