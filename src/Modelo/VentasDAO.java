@@ -24,10 +24,11 @@ public class VentasDAO {
         public String estado;
         public String tipoPago;
         public double totalGs;
+        public String estadoDevolucion;
 
         public VentaRow(int idVenta, LocalDateTime fecha, String cliente,
                         String vendedor, String usuario, String estado,
-                        String tipoPago, double totalGs) {
+                        String tipoPago, double totalGs, String estadoDevolucion) {
             this.idVenta = idVenta;
             this.fecha = fecha;
             this.cliente = cliente;
@@ -36,6 +37,7 @@ public class VentasDAO {
             this.estado = estado;
             this.tipoPago = tipoPago;
             this.totalGs = totalGs;
+            this.estadoDevolucion = estadoDevolucion;
         }
     }
 
@@ -334,7 +336,8 @@ public class VentasDAO {
                    COALESCE(u.usuario, '-')        AS usuario,
                    COALESCE(v.estado, '-')         AS estado,
                    v.tipo_pago,
-                   v.total_gs
+                   v.total_gs,
+                   COALESCE(v.estado_devolucion, 'NINGUNA') AS estado_devolucion
               FROM ventas v
               LEFT JOIN clientes   c   ON c.id_cliente   = v.id_cliente
               LEFT JOIN vendedores ven ON ven.id_vendedor = v.id_vendedor
@@ -404,7 +407,8 @@ public class VentasDAO {
                         rs.getString("usuario"),
                         rs.getString("estado"),
                         rs.getString("tipo_pago"),
-                        rs.getDouble("total_gs")
+                        rs.getDouble("total_gs"),
+                        rs.getString("estado_devolucion")
                     ));
                 }
             }
@@ -457,6 +461,10 @@ public class VentasDAO {
             Timestamp fv = rs.getTimestamp("fecha_vencimiento");
             if (fv != null) venta.setFechaVencimiento(fv.toLocalDateTime());
             venta.setEstadoPago(rs.getString("estado_pago"));
+        } catch (SQLException ignored) {}
+        
+        try {
+            venta.setEstadoDevolucion(rs.getString("estado_devolucion"));
         } catch (SQLException ignored) {}
         
         return venta;
