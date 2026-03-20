@@ -3,6 +3,7 @@ package Vista;
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
 import Modelo.ComisionesDAO;
+import Modelo.DevolucionesDAO;
 import Modelo.Login;
 import Modelo.LoginDAO;
 import Modelo.Productos;
@@ -491,28 +492,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
         tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
         tablaProductos.getColumnModel().getColumn(8).setCellRenderer(renderer);
-        
-            tblVentas.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
-            @Override
-            public java.awt.Component getTableCellRendererComponent(
-                    javax.swing.JTable table, Object value, boolean isSelected,
-                    boolean hasFocus, int row, int column) {
-
-                // Formatear números con miles
-                if (value instanceof Double) {
-                    value = Util.GsFormatter.format(((Double) value).longValue());
-                }
-
-                // Formatear fechas
-                if (value instanceof java.time.LocalDateTime) {
-                    value = ((java.time.LocalDateTime) value)
-                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                }
-
-                super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-                return this;
-            }
-        });
     }
     
     private void ocultarColumna(int index) {
@@ -1047,7 +1026,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private void inicializarTablaVentas() {
         modelVentas = new javax.swing.table.DefaultTableModel(
             new Object[][]{},
-            new String[]{"NRO_VENTA","FECHA","CLIENTE","TIPO_PAGO","TOTAL_GS","VENDEDOR","USUARIO","ESTADO"}
+            new String[]{"NRO_VENTA","FECHA","CLIENTE","TIPO_PAGO","TOTAL_GS","VENDEDOR","USUARIO","ESTADO","DEVOLUCION"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -1068,39 +1047,170 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
             }
         });
+        
+        tblVentas.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public java.awt.Component getTableCellRendererComponent(
+                    JTable table, Object value, boolean isSelected,
+                    boolean hasFocus, int row, int col) {
+
+                // Formatear fecha
+                if (value instanceof java.time.LocalDateTime)
+                    value = ((java.time.LocalDateTime) value)
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+                // Formatear números
+                if (value instanceof Double)
+                    value = Util.GsFormatter.format(((Double) value).longValue());
+
+                super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+
+                // Color naranja si tiene devolución
+                try {
+                    int modelRow = table.convertRowIndexToModel(row);
+                    Object dev = table.getModel().getValueAt(modelRow, 8);
+                    String devStr = dev != null ? dev.toString().trim() : "";
+                    if (!devStr.isEmpty() && !devStr.equalsIgnoreCase("NINGUNA")) {
+                        setBackground(isSelected ? new Color(200, 120, 0) : new Color(255, 180, 50));
+                        setForeground(Color.BLACK);
+                    } else {
+                        setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
+                        setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
+                    }
+                } catch (Exception e) {
+                    setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
+                }
+                return this;
+            }
+        });
     }
     
     private void mostrarDetalleVenta(int fila) {
         int idVenta = (int) modelVentas.getValueAt(fila, 0);
+        String estadoDev = modelVentas.getValueAt(fila, 8) != null ? 
+                           modelVentas.getValueAt(fila, 8).toString() : "NINGUNA";
 
-        // antes de armar cabecera, obtener descuento de BD
         double descuentoTicket = 0;
-        try {
-            Ventas vt = ventasDAO.obtenerPorId(idVenta);
-            if (vt != null) descuentoTicket = vt.getDescuentoGs();
-        } catch (Exception ex) {}
+        Ventas vt = ventasDAO.obtenerPorId(idVenta);
+        if (vt != null) descuentoTicket = vt.getDescuentoGs();
 
         Object[] cabecera = new Object[]{
-            modelVentas.getValueAt(fila, 0),  // [0] id
-            modelVentas.getValueAt(fila, 1),  // [1] fecha
-            modelVentas.getValueAt(fila, 2),  // [2] cliente
-            modelVentas.getValueAt(fila, 3),  // [3] tipoPago
-            modelVentas.getValueAt(fila, 4),  // [4] totalGs
-            modelVentas.getValueAt(fila, 5),  // [5] vendedor
-            modelVentas.getValueAt(fila, 6),  // [6] usuario
-            modelVentas.getValueAt(fila, 7),  // [7] estado
-            descuentoTicket,                  // [8] descuento
-            cotizacionUsd,                    // [9] cotizacion USD
-            cotizacionRs                      // [10] cotizacion Real
+            modelVentas.getValueAt(fila, 0),
+            modelVentas.getValueAt(fila, 1),
+            modelVentas.getValueAt(fila, 2),
+            modelVentas.getValueAt(fila, 3),
+            modelVentas.getValueAt(fila, 4),
+            modelVentas.getValueAt(fila, 5),
+            modelVentas.getValueAt(fila, 6),
+            modelVentas.getValueAt(fila, 7),
+            descuentoTicket,
+            cotizacionUsd,
+            cotizacionRs
         };
 
+        List<VentasDAO.DetalleRow> detalleOriginal = ventasDAO.obtenerDetalle(idVenta);
+
+        // Si tiene devolución parcial, preguntar qué ticket ver
+        if ("PARCIAL".equals(estadoDev)) {
+            String[] opciones = {"Ticket Original", "Ticket Actualizado", "Ambos"};
+            int opcion = JOptionPane.showOptionDialog(this,
+                "Esta venta tiene una devolución PARCIAL.\n¿Qué desea ver?",
+                "Venta con Devolución",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, opciones, opciones[0]);
+
+            if (opcion == 0) {
+                // Ticket original
+                DialogTicket ticket = new DialogTicket(
+                    (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                    idVenta, cabecera, detalleOriginal);
+                ticket.setVisible(true);
+
+            } else if (opcion == 1) {
+                // Ticket actualizado: restar devueltos
+                mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
+
+            } else if (opcion == 2) {
+                // Ambos
+                DialogTicket ticketOrig = new DialogTicket(
+                    (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                    idVenta, cabecera, detalleOriginal);
+                ticketOrig.setVisible(true);
+                mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
+            }
+
+        } else {
+            DialogTicket ticket = new DialogTicket(
+                (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                idVenta, cabecera, detalleOriginal);
+            ticket.setVisible(true);
+        }
+        
         List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(idVenta);
 
-        DialogTicket ticket = new DialogTicket(
-            (Frame) SwingUtilities.getWindowAncestor(this),
-            idVenta, cabecera, detalle
-        );
-        ticket.setVisible(true);
+        // Si tiene devolución parcial, restar cantidades devueltas
+        Ventas ventaObj = ventasDAO.obtenerPorId(idVenta);
+        if (ventaObj != null && "PARCIAL".equals(ventaObj.getEstadoDevolucion())) {
+            DevolucionesDAO devDAO = new DevolucionesDAO();
+            // Obtener todas las devoluciones de esta venta
+            List<DevolucionesDAO.DetalleDevolucionRow> devueltos = devDAO.obtenerDetallesPorVenta(idVenta);
+
+            // Restar cantidades
+            for (VentasDAO.DetalleRow d : detalle) {
+                for (DevolucionesDAO.DetalleDevolucionRow dev : devueltos) {
+                    if (dev.idProducto == d.idProducto) {
+                        d.cantidad -= dev.cantidadDevuelta;
+                        d.subtotal = d.cantidad * d.precioUnitario;
+                    }
+                }
+            }
+            // Eliminar productos con cantidad 0
+            detalle.removeIf(d -> d.cantidad <= 0);
+            
+            double nuevoTotal = detalle.stream().mapToDouble(d -> d.subtotal).sum();
+            cabecera[4] = nuevoTotal;
+        }
+    }
+
+    private void mostrarTicketActualizado(int idVenta, Object[] cabeceraOriginal,
+            List<VentasDAO.DetalleRow> detalleOriginal) {
+
+        // Obtener todas las devoluciones de esta venta
+        Modelo.DevolucionesDAO devDAO = new Modelo.DevolucionesDAO();
+        List<Modelo.DevolucionesDAO.DevolucionRow> devoluciones = devDAO.obtenerHistorial()
+            .stream().filter(d -> d.idVenta == idVenta).toList();
+
+        // Sumar cantidades devueltas por producto
+        java.util.Map<Integer, Integer> devueltos = new java.util.HashMap<>();
+        for (Modelo.DevolucionesDAO.DevolucionRow dev : devoluciones) {
+            for (Modelo.DevolucionesDAO.DetalleDevolucionRow det : devDAO.obtenerDetalle(dev.idDevolucion)) {
+                devueltos.merge(det.idProducto, det.cantidadDevuelta, Integer::sum);
+            }
+        }
+
+        // Construir detalle actualizado
+        List<VentasDAO.DetalleRow> detalleActualizado = new java.util.ArrayList<>();
+        double nuevoTotal = 0;
+        for (VentasDAO.DetalleRow d : detalleOriginal) {
+            int cantDevuelta = devueltos.getOrDefault(d.idProducto, 0);
+            int cantRestante = d.cantidad - cantDevuelta;
+            if (cantRestante > 0) {
+                double nuevoSubtotal = cantRestante * d.precioUnitario;
+                nuevoTotal += nuevoSubtotal;
+                detalleActualizado.add(new VentasDAO.DetalleRow(
+                    d.producto, d.idProducto, cantRestante, d.precioUnitario, nuevoSubtotal));
+            }
+        }
+
+        // Cabecera actualizada con nuevo total
+        Object[] cabeceraActualizada = cabeceraOriginal.clone();
+        cabeceraActualizada[4] = nuevoTotal;
+
+        DialogTicket ticketActualizado = new DialogTicket(
+            (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+            idVenta, cabeceraActualizada, detalleActualizado);
+        ticketActualizado.setTitle("Ticket Actualizado - Venta #" + idVenta);
+        ticketActualizado.setVisible(true);
     }
     
     private LocalDate parseFecha(String texto) {
@@ -1285,7 +1395,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnExportarExcel = new javax.swing.JButton();
         btnHoy = new javax.swing.JButton();
         btnAyer = new javax.swing.JButton();
-        jPanel3 = new javax.swing.JPanel();
 
         setClosable(true);
         setMaximizable(true);
@@ -1683,17 +1792,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         tblVentas.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null}
+                {null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "NRO_VENTA", "FECHA", "CLIENTE", "TIPO_PAGO", "TOTAL_GS", "VENDEDOR", "USUARIO", "ESTADO"
+                "NRO_VENTA", "FECHA", "CLIENTE", "TIPO_PAGO", "TOTAL_GS", "VENDEDOR", "USUARIO", "ESTADO", "DEVOLUCION"
             }
         ) {
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false
             };
 
             public boolean isCellEditable(int rowIndex, int columnIndex) {
@@ -1745,246 +1854,36 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jTabbedPane.addTab("FILTRAR VENTA", jPanel2);
 
-        jPanel3.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-        jTabbedPane.addTab("DEVOLUCION", jPanel3);
-
         getContentPane().add(jTabbedPane, java.awt.BorderLayout.CENTER);
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void btnFacturarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFacturarVentaActionPerformed
-        // Validar que hay productos
-        if (modeloTabla.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this,
-                "No hay productos para facturar",
-                "Tabla vacía",
-                JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-       
-        int totalGs = Integer.parseInt(txtTotalGs.getText().replace(".", "").trim());
-
-        if (totalGs <= 0) {
-            JOptionPane.showMessageDialog(this,
-                "El total debe ser mayor a 0",
-                "Total inválido",
-                JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        
-        try {
-            // Crear venta
-            Ventas nuevaVenta = new Ventas();
-            nuevaVenta.setFecha(LocalDateTime.now());
-            
-            // Total con descuento aplicado
-            double totalConDescuento = Double.parseDouble(
-                txtTotalGs.getText().replace(".", "").trim()
-            );
-            nuevaVenta.setTotalGs(totalConDescuento);
-            
-            // ID Cliente
-            String clienteTexto = txtCliente.getText().trim();
-            if (idClienteSeleccionado > 0) {
-                nuevaVenta.setIdCliente(idClienteSeleccionado);
-            } else {
-                nuevaVenta.setIdCliente(null);
-            }
-            
-            // Total y tipo de pago
-            nuevaVenta.setTipoPago(cmbTipoPago.getSelectedItem().toString());
-            
-            // Usuario logueado
-            Login usuarioActual = SesionUsuario.getUsuarioActual();
-            if (usuarioActual != null) {
-                nuevaVenta.setIdUsuario(usuarioActual.getId_usuario());
-            }
-            
-            // Vendedor seleccionado
-            String nombreVendedor = cmbVendedor.getSelectedItem().toString();
-            if (!nombreVendedor.isBlank()) {
-                VendedoresDAO vendedoresDAO = new VendedoresDAO();
-                List<Vendedores> vendedores = vendedoresDAO.obtenerActivos();
-                for (Vendedores v : vendedores) {
-                    if (v.getNombreCompleto().equals(nombreVendedor)) {
-                        nuevaVenta.setIdVendedor(v.getIdVendedor());
-                        break;
-                    }
-                }
-            }
-            
-            // Descuento aplicado
-            double descuentoAplicado = 0;
-            String descTexto = txtDescuento.getText().replace(".", "").trim();
-            if (!descTexto.isEmpty() && !descTexto.equals("0")) {
-                descuentoAplicado = Double.parseDouble(descTexto);
-            }
-            nuevaVenta.setDescuentoGs(descuentoAplicado);
-            
-            int diasCredito = 0;
-
-            if (rbCredito.isSelected()) {
-                String[] opciones = {"7 días", "15 días", "30 días", "60 días", "90 días", "Personalizado"};
-                String seleccion = (String) JOptionPane.showInputDialog(this,
-                    "¿Cuántos días de plazo tiene el cliente para pagar?",
-                    "Plazo de Crédito",
-                    JOptionPane.QUESTION_MESSAGE,
-                    null, opciones, opciones[1]);
-
-                if (seleccion == null) return; // canceló
-
-                if (seleccion.equals("Personalizado")) {
-                    String input = JOptionPane.showInputDialog(this, "Ingrese los días:");
-                    if (input == null || input.trim().isEmpty()) return;
-                    diasCredito = Integer.parseInt(input.trim());
-                } else {
-                    diasCredito = Integer.parseInt(seleccion.replace(" días", ""));
-                }
-
-                nuevaVenta.setTipoPago("CREDITO");
-                nuevaVenta.setDiasCredito(diasCredito);
-                nuevaVenta.setFechaVencimiento(LocalDateTime.now().plusDays(diasCredito));
-            }
-            
-            // Estado de pago
-            if (rbCredito.isSelected()) {
-                nuevaVenta.setEstadoPago("PENDIENTE");
-            } else {
-                nuevaVenta.setEstadoPago("PAGADO");
-            }
-            
-            // Guardar venta
-            if (ventasDAO.insertar(nuevaVenta)) {
-    
-                // Guardar detalle de productos
-                for (int i = 0; i < getModelo().getRowCount(); i++) {
-                    int idProducto     = (int)    getModelo().getValueAt(i, 0);
-                    int cantidad       = (int)    getModelo().getValueAt(i, 6);
-                    double precio      = (double) ((int) getModelo().getValueAt(i, 5));
-                    double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
-                    ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
-                }
-
-                // Actualizar stock
-                actualizarStockProductos();
-
-                JOptionPane.showMessageDialog(this,
-                    "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
-                    "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
-                    "Total: Gs " + nuevaVenta.getTotalGs() + "\n" +
-                    "Tipo de Pago: " + nuevaVenta.getTipoPago(),
-                    "Venta Exitosa",
-                    JOptionPane.INFORMATION_MESSAGE);
-
-                limpiarFormulario();
-                actualizarNumeroVenta();
-            }
-            
-            // Registrar comisión si hay vendedor
-            if (nuevaVenta.getIdVendedor() != null) {
-                String pctTexto = txtComision.getText().trim();
-                double pct = pctTexto.isEmpty() ? 0 : Double.parseDouble(pctTexto);
-                if (pct > 0) {
-                    ComisionesDAO comisionesDAO = new ComisionesDAO();
-                    comisionesDAO.registrar(
-                        nuevaVenta.getIdVenta(),
-                        nuevaVenta.getIdVendedor(),
-                        pct,
-                        nuevaVenta.getTotalGs()
-                    );
-                }
-            }
-            
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this,
-                "Error: " + e.getMessage(),
-                "Error",
-                JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
-        }
-    }//GEN-LAST:event_btnFacturarVentaActionPerformed
-
-    private void btnCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarVentaActionPerformed
-        if (modeloTabla.getRowCount() > 0 || !txtCodigoBarra.getText().isEmpty()) {
-            int confirmacion = JOptionPane.showConfirmDialog(this,
-                "¿Está seguro de cancelar esta venta?",
-                "Confirmar cancelación",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
-            
-            if (confirmacion == JOptionPane.YES_OPTION) {
-                limpiarFormulario();
-                txtTotalGs.setText("0");
-                txtTotalUsd.setText("0,00");
-                txtTotalRs.setText("0,00");
-            }
-        } else {
-            limpiarFormulario();
-            txtTotalGs.setText("0");
-            txtTotalUsd.setText("0,00");
-            txtTotalRs.setText("0,00");
-        }
-    }//GEN-LAST:event_btnCancelarVentaActionPerformed
-
-    private void txtTotalGsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalGsActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtTotalGsActionPerformed
-
-    private void txtTotalGsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyReleased
-        txtTotalGs.setText(GsFormatter.formatTextoNumerico(txtTotalGs.getText()));
-    }//GEN-LAST:event_txtTotalGsKeyReleased
-
-    private void txtTotalGsKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtTotalGsKeyTyped
-
-    private void btnBorrarProductoCargadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBorrarProductoCargadoActionPerformed
-        eliminarProductoSeleccionado();
-    }//GEN-LAST:event_btnBorrarProductoCargadoActionPerformed
-
-    private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
-        if (evt.getClickCount() == 2) {
-            filaEditando = tablaProductos.getSelectedRow();
-            if (filaEditando == -1) return;
-
-            txtCodigoBarra.setText(getModelo().getValueAt(filaEditando, 1).toString());
-            txtNombreProducto.setText(getModelo().getValueAt(filaEditando, 2).toString());
-            txtCategoria.setText(getModelo().getValueAt(filaEditando, 3).toString());
-            txtMarca.setText(getModelo().getValueAt(filaEditando, 7).toString());
-
-            String precioStr   = getModelo().getValueAt(filaEditando, 5).toString();
-            String cantidadStr = getModelo().getValueAt(filaEditando, 6).toString();
-
-            txtPrecio.setText(precioStr);
-            txtCantidad.setText(cantidadStr);
-
-            try {
-                int precio   = Integer.parseInt(precioStr.replace(".", "").trim());
-                int cantidad = Integer.parseInt(cantidadStr.replace(".", "").trim());
-                txtTotal.setText(GsFormatter.format(precio * cantidad));
-            } catch (NumberFormatException ex) {
-                txtTotal.setText("");
-            }
-
-            txtCantidad.requestFocus();
-            txtCantidad.selectAll();
-        }
-    }//GEN-LAST:event_tablaProductosMouseClicked
-
-    private void btnLimpiarCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarCamposActionPerformed
-        dcDesde.setDate(new java.util.Date());
-        dcHasta.setDate(new java.util.Date());
-        txtFCliente.setText("TODOS");
-        txtNumeroVenta.setText("TODOS");
+    private void btnAyerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAyerActionPerformed
+        cmbEstado.setSelectedIndex(1);
         cmbFiltrarTipoPago.setSelectedIndex(0);
-        cmbEstado.setSelectedItem("FINALIZADA");
         cmbFVendedor.setSelectedIndex(0);
         cmbFUsuario.setSelectedIndex(0);
-        modelVentas.setRowCount(0);
-    }//GEN-LAST:event_btnLimpiarCamposActionPerformed
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.add(java.util.Calendar.DAY_OF_MONTH, -1);
+        dcDesde.setDate(cal.getTime());
+        dcHasta.setDate(cal.getTime());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnAyerActionPerformed
+
+    private void btnHoyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHoyActionPerformed
+        cmbEstado.setSelectedIndex(1);
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnHoyActionPerformed
 
     private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
         JFileChooser chooser = new JFileChooser();
@@ -2020,13 +1919,27 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btnExportarPdfActionPerformed
 
+    private void btnEstaSemanaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEstaSemanaActionPerformed
+        cmbEstado.setSelectedIndex(1);
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        java.util.Calendar inicio = java.util.Calendar.getInstance();
+        inicio.set(java.util.Calendar.DAY_OF_WEEK, inicio.getFirstDayOfWeek());
+        dcDesde.setDate(inicio.getTime());
+        dcHasta.setDate(new java.util.Date());
+        btnFiltrar.doClick();
+    }//GEN-LAST:event_btnEstaSemanaActionPerformed
+
     private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
-        LocalDate desde = dcDesde.getDate() != null 
-            ? dcDesde.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() 
-            : null;
-        LocalDate hasta = dcHasta.getDate() != null 
-            ? dcHasta.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() 
-            : null;
+        LocalDate desde = dcDesde.getDate() != null
+        ? dcDesde.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        : null;
+        LocalDate hasta = dcHasta.getDate() != null
+        ? dcHasta.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        : null;
 
         String tipoPago = cmbFiltrarTipoPago.getSelectedItem().toString(); // combo del panel FILTRAR
         String cliente = txtFCliente.getText().trim();
@@ -2035,18 +1948,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         String vendedor = cmbFVendedor.getSelectedItem().toString();// si vas a filtrar por vendedor
 
         Integer nroVenta = null;
-        if (!txtNumeroVenta.getText().isBlank() && 
+        if (!txtNumeroVenta.getText().isBlank() &&
             !txtNumeroVenta.getText().equalsIgnoreCase("TODOS")) {
             nroVenta = Integer.parseInt(txtNumeroVenta.getText());
         }
-        
+
         // Si busca por NRO VENTA específico, limpiar cliente para no conflicto
         if (nroVenta != null) {
             txtFCliente.setText("TODOS");
         }
 
         List<VentasDAO.VentaRow> filas =
-            ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
+        ventasDAO.filtrarVentas(desde, hasta, tipoPago, cliente, estado, usuario, vendedor, nroVenta);
 
         modelVentas.setRowCount(0);
 
@@ -2059,10 +1972,334 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 v.totalGs,
                 v.vendedor,
                 v.usuario,
-                v.estado
+                v.estado,
+                v.estadoDevolucion
             });
         }
     }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void btnLimpiarCamposActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarCamposActionPerformed
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        txtFCliente.setText("TODOS");
+        txtNumeroVenta.setText("TODOS");
+        cmbFiltrarTipoPago.setSelectedIndex(0);
+        cmbEstado.setSelectedItem("FINALIZADA");
+        cmbFVendedor.setSelectedIndex(0);
+        cmbFUsuario.setSelectedIndex(0);
+        modelVentas.setRowCount(0);
+    }//GEN-LAST:event_btnLimpiarCamposActionPerformed
+
+    private void cmbVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbVendedorActionPerformed
+        String nombreVendedor = cmbVendedor.getSelectedItem().toString();
+        if (!nombreVendedor.isBlank()) {
+            VendedoresDAO vendedoresDAO = new VendedoresDAO();
+            for (Vendedores v : vendedoresDAO.obtenerActivos()) {
+                if (v.getNombreCompleto().equals(nombreVendedor)) {
+                    txtComision.setText(String.valueOf(v.getComisionPct()));
+                    break;
+                }
+            }
+        } else {
+            txtComision.setText("");
+        }
+    }//GEN-LAST:event_cmbVendedorActionPerformed
+
+    private void btnBorrarProductoCargadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBorrarProductoCargadoActionPerformed
+        eliminarProductoSeleccionado();
+    }//GEN-LAST:event_btnBorrarProductoCargadoActionPerformed
+
+    private void txtDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtDescuentoKeyTyped
+
+    private void txtDescuentoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyReleased
+        txtDescuento.setText(GsFormatter.formatTextoNumerico(txtDescuento.getText()));
+    }//GEN-LAST:event_txtDescuentoKeyReleased
+
+    private void txtDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            txtPorcentajeDescuento.requestFocus();
+        }
+    }//GEN-LAST:event_txtDescuentoKeyPressed
+
+    private void txtDescuentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDescuentoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtDescuentoActionPerformed
+
+    private void txtTotalGsKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtTotalGsKeyTyped
+
+    private void txtTotalGsKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalGsKeyReleased
+        txtTotalGs.setText(GsFormatter.formatTextoNumerico(txtTotalGs.getText()));
+    }//GEN-LAST:event_txtTotalGsKeyReleased
+
+    private void txtTotalGsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtTotalGsActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtTotalGsActionPerformed
+
+    private void txtPorcentajeDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyTyped
+        char car = evt.getKeyChar();
+        if (!GsFormatter.esDigito(car)) evt.consume();
+    }//GEN-LAST:event_txtPorcentajeDescuentoKeyTyped
+
+    private void txtPorcentajeDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyPressed
+        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
+            btnFacturarVenta.requestFocus();
+        }
+    }//GEN-LAST:event_txtPorcentajeDescuentoKeyPressed
+
+    private void btnCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarVentaActionPerformed
+        if (modeloTabla.getRowCount() > 0 || !txtCodigoBarra.getText().isEmpty()) {
+            int confirmacion = JOptionPane.showConfirmDialog(this,
+                "¿Está seguro de cancelar esta venta?",
+                "Confirmar cancelación",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+
+            if (confirmacion == JOptionPane.YES_OPTION) {
+                limpiarFormulario();
+                txtTotalGs.setText("0");
+                txtTotalUsd.setText("0,00");
+                txtTotalRs.setText("0,00");
+            }
+        } else {
+            limpiarFormulario();
+            txtTotalGs.setText("0");
+            txtTotalUsd.setText("0,00");
+            txtTotalRs.setText("0,00");
+        }
+    }//GEN-LAST:event_btnCancelarVentaActionPerformed
+
+    private void btnFacturarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFacturarVentaActionPerformed
+        // Validar que hay productos
+        if (modeloTabla.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this,
+                "No hay productos para facturar",
+                "Tabla vacía",
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int totalGs = Integer.parseInt(txtTotalGs.getText().replace(".", "").trim());
+
+        if (totalGs <= 0) {
+            JOptionPane.showMessageDialog(this,
+                "El total debe ser mayor a 0",
+                "Total inválido",
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        try {
+            // Crear venta
+            Ventas nuevaVenta = new Ventas();
+            nuevaVenta.setFecha(LocalDateTime.now());
+
+            // Total con descuento aplicado
+            double totalConDescuento = Double.parseDouble(
+                txtTotalGs.getText().replace(".", "").trim()
+            );
+            nuevaVenta.setTotalGs(totalConDescuento);
+
+            // ID Cliente
+            String clienteTexto = txtCliente.getText().trim();
+            if (idClienteSeleccionado > 0) {
+                nuevaVenta.setIdCliente(idClienteSeleccionado);
+            } else {
+                nuevaVenta.setIdCliente(null);
+            }
+
+            // Total y tipo de pago
+            nuevaVenta.setTipoPago(cmbTipoPago.getSelectedItem().toString());
+
+            // Usuario logueado
+            Login usuarioActual = SesionUsuario.getUsuarioActual();
+            if (usuarioActual != null) {
+                nuevaVenta.setIdUsuario(usuarioActual.getId_usuario());
+            }
+
+            // Vendedor seleccionado
+            String nombreVendedor = cmbVendedor.getSelectedItem().toString();
+            if (!nombreVendedor.isBlank()) {
+                VendedoresDAO vendedoresDAO = new VendedoresDAO();
+                List<Vendedores> vendedores = vendedoresDAO.obtenerActivos();
+                for (Vendedores v : vendedores) {
+                    if (v.getNombreCompleto().equals(nombreVendedor)) {
+                        nuevaVenta.setIdVendedor(v.getIdVendedor());
+                        break;
+                    }
+                }
+            }
+
+            // Descuento aplicado
+            double descuentoAplicado = 0;
+            String descTexto = txtDescuento.getText().replace(".", "").trim();
+            if (!descTexto.isEmpty() && !descTexto.equals("0")) {
+                descuentoAplicado = Double.parseDouble(descTexto);
+            }
+            nuevaVenta.setDescuentoGs(descuentoAplicado);
+
+            int diasCredito = 0;
+
+            if (rbCredito.isSelected()) {
+                String[] opciones = {"7 días", "15 días", "30 días", "60 días", "90 días", "Personalizado"};
+                String seleccion = (String) JOptionPane.showInputDialog(this,
+                    "¿Cuántos días de plazo tiene el cliente para pagar?",
+                    "Plazo de Crédito",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null, opciones, opciones[1]);
+
+                if (seleccion == null) return; // canceló
+
+                if (seleccion.equals("Personalizado")) {
+                    String input = JOptionPane.showInputDialog(this, "Ingrese los días:");
+                    if (input == null || input.trim().isEmpty()) return;
+                    diasCredito = Integer.parseInt(input.trim());
+                } else {
+                    diasCredito = Integer.parseInt(seleccion.replace(" días", ""));
+                }
+
+                nuevaVenta.setTipoPago("CREDITO");
+                nuevaVenta.setDiasCredito(diasCredito);
+                nuevaVenta.setFechaVencimiento(LocalDateTime.now().plusDays(diasCredito));
+            }
+
+            // Estado de pago
+            if (rbCredito.isSelected()) {
+                nuevaVenta.setEstadoPago("PENDIENTE");
+            } else {
+                nuevaVenta.setEstadoPago("PAGADO");
+            }
+
+            // Guardar venta
+            if (ventasDAO.insertar(nuevaVenta)) {
+
+                // Guardar detalle de productos
+                for (int i = 0; i < getModelo().getRowCount(); i++) {
+                    int idProducto     = (int)    getModelo().getValueAt(i, 0);
+                    int cantidad       = (int)    getModelo().getValueAt(i, 6);
+                    double precio      = (double) ((int) getModelo().getValueAt(i, 5));
+                    double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
+                    ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
+                }
+
+                actualizarStockProductos();
+
+                JOptionPane.showMessageDialog(this,
+                    "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
+                    "ID Venta: " + nuevaVenta.getIdVenta() + "\n" +
+                    "Total: Gs " + GsFormatter.format((long) nuevaVenta.getTotalGs()) + "\n" +
+                    "Tipo de Pago: " + nuevaVenta.getTipoPago(),
+                    "Venta Exitosa",
+                    JOptionPane.INFORMATION_MESSAGE);
+
+                int verTicket = JOptionPane.showConfirmDialog(this,
+                    "¿Desea ver el ticket?",
+                    "Ticket",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+
+                if (verTicket == JOptionPane.YES_OPTION) {
+                    try {
+                        String nombreCliente = txtCliente.getText().trim().isEmpty() ? "OCASIONAL" : txtCliente.getText().trim();
+                        String vendedorTicket = cmbVendedor.getSelectedItem() != null ? cmbVendedor.getSelectedItem().toString() : "-";
+                        String nombreUsuario = Modelo.SesionUsuario.getUsuarioActual() != null ? Modelo.SesionUsuario.getUsuarioActual().getUsuario() : "-";
+
+                        double cotUsd = 0, cotRs = 0;
+                        try (java.sql.Connection con = Modelo.Conexion.getConnection();
+                            java.sql.PreparedStatement ps = con.prepareStatement("SELECT cotizacion FROM monedas WHERE nombre=?")) {
+                            ps.setString(1, "Dolar");
+                            java.sql.ResultSet rs = ps.executeQuery();
+                            if (rs.next()) cotUsd = rs.getDouble(1);
+                            ps.setString(1, "Real");
+                            rs = ps.executeQuery();
+                            if (rs.next()) cotRs = rs.getDouble(1);
+                        } catch (Exception ignored) {}
+
+                        Object[] cabecera = new Object[]{
+                            nuevaVenta.getIdVenta(),           // [0] id
+                            nuevaVenta.getFecha(),             // [1] fecha
+                            nombreCliente,                     // [2] cliente
+                            nuevaVenta.getTipoPago(),          // [3] tipoPago
+                            nuevaVenta.getTotalGs(),           // [4] totalGs
+                            nombreVendedor,                    // [5] vendedor
+                            nombreUsuario,                     // [6] usuario
+                            "FINALIZADA",                      // [7] estado
+                            nuevaVenta.getDescuentoGs(),       // [8] descuento
+                            cotUsd,                            // [9] cotizacion USD
+                            cotRs                              // [10] cotizacion Real
+                        };
+
+                        List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(nuevaVenta.getIdVenta());
+                        java.awt.Frame frame = (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this);
+                        DialogTicket ticket = new DialogTicket(frame, nuevaVenta.getIdVenta(), cabecera, detalle);
+                        ticket.setVisible(true);
+                    } catch (Exception ex) {
+                        JOptionPane.showMessageDialog(this, "Error al abrir ticket: " + ex.getMessage());
+                        ex.printStackTrace();
+                    }
+                }
+
+                limpiarFormulario();
+                actualizarNumeroVenta();
+            }
+
+            // Registrar comisión si hay vendedor
+            if (nuevaVenta.getIdVendedor() != null) {
+                String pctTexto = txtComision.getText().trim();
+                double pct = pctTexto.isEmpty() ? 0 : Double.parseDouble(pctTexto);
+                if (pct > 0) {
+                    ComisionesDAO comisionesDAO = new ComisionesDAO();
+                    comisionesDAO.registrar(
+                        nuevaVenta.getIdVenta(),
+                        nuevaVenta.getIdVendedor(),
+                        pct,
+                        nuevaVenta.getTotalGs()
+                    );
+                }
+            }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this,
+                "Error: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        }
+    }//GEN-LAST:event_btnFacturarVentaActionPerformed
+
+    private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
+        if (evt.getClickCount() == 2) {
+            filaEditando = tablaProductos.getSelectedRow();
+            if (filaEditando == -1) return;
+
+            txtCodigoBarra.setText(getModelo().getValueAt(filaEditando, 1).toString());
+            txtNombreProducto.setText(getModelo().getValueAt(filaEditando, 2).toString());
+            txtCategoria.setText(getModelo().getValueAt(filaEditando, 3).toString());
+            txtMarca.setText(getModelo().getValueAt(filaEditando, 7).toString());
+
+            String precioStr   = getModelo().getValueAt(filaEditando, 5).toString();
+            String cantidadStr = getModelo().getValueAt(filaEditando, 6).toString();
+
+            txtPrecio.setText(precioStr);
+            txtCantidad.setText(cantidadStr);
+
+            try {
+                int precio   = Integer.parseInt(precioStr.replace(".", "").trim());
+                int cantidad = Integer.parseInt(cantidadStr.replace(".", "").trim());
+                txtTotal.setText(GsFormatter.format(precio * cantidad));
+            } catch (NumberFormatException ex) {
+                txtTotal.setText("");
+            }
+
+            txtCantidad.requestFocus();
+            txtCantidad.selectAll();
+        }
+    }//GEN-LAST:event_tablaProductosMouseClicked
 
     private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
         txtCodigoBarra.setText("");
@@ -2099,6 +2336,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_txtCantidadKeyPressed
 
+    private void txtCantidadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtCantidadActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtCantidadActionPerformed
+
     private void txtTotalKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTotalKeyTyped
         char car = evt.getKeyChar();
         if (!GsFormatter.esDigito(car)) evt.consume();
@@ -2129,6 +2370,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             txtCantidad.requestFocus();
         }
     }//GEN-LAST:event_txtPrecioKeyPressed
+
+    private void txtPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtPrecioActionPerformed
 
     private void txtMarcaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyReleased
         txtMarca.setText(txtMarca.getText().toUpperCase());
@@ -2224,6 +2469,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_txtRUCKeyPressed
 
+    private void txtRUCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtRUCActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtRUCActionPerformed
+
     private void txtDireccionKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDireccionKeyReleased
         txtDireccion.setText(txtDireccion.getText().toUpperCase());
     }//GEN-LAST:event_txtDireccionKeyReleased
@@ -2233,103 +2482,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
         }
     }//GEN-LAST:event_txtDireccionKeyPressed
-
-    private void txtCantidadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtCantidadActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtCantidadActionPerformed
-
-    private void cmbVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbVendedorActionPerformed
-        String nombreVendedor = cmbVendedor.getSelectedItem().toString();
-        if (!nombreVendedor.isBlank()) {
-            VendedoresDAO vendedoresDAO = new VendedoresDAO();
-            for (Vendedores v : vendedoresDAO.obtenerActivos()) {
-                if (v.getNombreCompleto().equals(nombreVendedor)) {
-                    txtComision.setText(String.valueOf(v.getComisionPct()));
-                    break;
-                }
-            }
-        } else {
-            txtComision.setText("");
-        }
-    }//GEN-LAST:event_cmbVendedorActionPerformed
-
-    private void txtRUCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtRUCActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtRUCActionPerformed
-
-    private void txtDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtDescuentoKeyTyped
-
-    private void txtDescuentoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyReleased
-        txtDescuento.setText(GsFormatter.formatTextoNumerico(txtDescuento.getText()));
-    }//GEN-LAST:event_txtDescuentoKeyReleased
-
-    private void txtPorcentajeDescuentoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyTyped
-        char car = evt.getKeyChar();
-        if (!GsFormatter.esDigito(car)) evt.consume();
-    }//GEN-LAST:event_txtPorcentajeDescuentoKeyTyped
-
-    private void txtPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPrecioActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtPrecioActionPerformed
-
-    private void txtDescuentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDescuentoActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtDescuentoActionPerformed
-
-    private void txtDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtPorcentajeDescuento.requestFocus();
-        }
-    }//GEN-LAST:event_txtDescuentoKeyPressed
-
-    private void txtPorcentajeDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyPressed
-        if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            btnFacturarVenta.requestFocus();
-        }
-    }//GEN-LAST:event_txtPorcentajeDescuentoKeyPressed
-
-    private void btnHoyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHoyActionPerformed
-        cmbEstado.setSelectedIndex(1);
-        cmbFiltrarTipoPago.setSelectedIndex(0);
-        cmbFVendedor.setSelectedIndex(0);
-        cmbFUsuario.setSelectedIndex(0);
-        txtFCliente.setText("TODOS");
-        txtNumeroVenta.setText("TODOS");
-        dcDesde.setDate(new java.util.Date());
-        dcHasta.setDate(new java.util.Date());
-        btnFiltrar.doClick();
-    }//GEN-LAST:event_btnHoyActionPerformed
-
-    private void btnAyerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAyerActionPerformed
-        cmbEstado.setSelectedIndex(1);
-        cmbFiltrarTipoPago.setSelectedIndex(0);
-        cmbFVendedor.setSelectedIndex(0);
-        cmbFUsuario.setSelectedIndex(0);
-        txtFCliente.setText("TODOS");
-        txtNumeroVenta.setText("TODOS");
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.add(java.util.Calendar.DAY_OF_MONTH, -1);
-        dcDesde.setDate(cal.getTime());
-        dcHasta.setDate(cal.getTime());
-        btnFiltrar.doClick();
-    }//GEN-LAST:event_btnAyerActionPerformed
-
-    private void btnEstaSemanaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEstaSemanaActionPerformed
-        cmbEstado.setSelectedIndex(1);
-        cmbFiltrarTipoPago.setSelectedIndex(0);
-        cmbFVendedor.setSelectedIndex(0);
-        cmbFUsuario.setSelectedIndex(0);
-        txtFCliente.setText("TODOS");
-        txtNumeroVenta.setText("TODOS");
-        java.util.Calendar inicio = java.util.Calendar.getInstance();
-        inicio.set(java.util.Calendar.DAY_OF_WEEK, inicio.getFirstDayOfWeek());
-        dcDesde.setDate(inicio.getTime());
-        dcHasta.setDate(new java.util.Date());
-        btnFiltrar.doClick();
-    }//GEN-LAST:event_btnEstaSemanaActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
@@ -2368,7 +2520,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private javax.swing.JPanel jPanel10;
     private javax.swing.JPanel jPanel11;
     private javax.swing.JPanel jPanel2;
-    private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
     private javax.swing.JPanel jPanel5;
     private javax.swing.JPanel jPanel6;
