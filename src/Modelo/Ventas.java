@@ -6,31 +6,23 @@ public class Ventas {
 
     private Integer idVenta;
     private LocalDateTime fecha;
-
     private Integer idCliente;
-
-    // ✅ ahora double (como pediste)
     private double totalGs;
-
     private String tipoPago;
-
-    // ✅ nuevos campos para PostgreSQL
     private Integer idUsuario;
     private Integer idVendedor;
-    private String estado; // ej: "FINALIZADA", "ANULADA", "PENDIENTE"
-    
+    private String estado;
     private double descuentoGs;
-    
     private int diasCredito;
     private LocalDateTime fechaVencimiento;
     private String estadoPago;
-    // + getters y setters
+    private String estadoDevolucion;
 
     public Ventas() {}
 
     public Ventas(Integer idVenta, LocalDateTime fecha, Integer idCliente, double totalGs,
                   String tipoPago, Integer idUsuario, Integer idVendedor, String estado, 
-                  double descuentoGs, int diasCredito, LocalDateTime fechaVencimiento, String estadoPago) {
+                  double descuentoGs, int diasCredito, LocalDateTime fechaVencimiento, String estadoPago, String estadoDevolucion) {
         this.idVenta = idVenta;
         this.fecha = fecha;
         this.idCliente = idCliente;
@@ -43,6 +35,7 @@ public class Ventas {
         this.diasCredito = diasCredito;
         this.fechaVencimiento = fechaVencimiento;
         this.estadoPago = estadoPago;
+        this.estadoDevolucion = estadoDevolucion;
     }
 
     public Integer getIdVenta() { return idVenta; }
@@ -83,6 +76,10 @@ public class Ventas {
     public String getEstadoPago() { return estadoPago; }
 
     public void setEstadoPago(String estadoPago) { this.estadoPago = estadoPago; }
+
+    public String getEstadoDevolucion() { return estadoDevolucion; }
+
+    public void setEstadoDevolucion(String estadoDevolucion) { this.estadoDevolucion = estadoDevolucion; }
 
     @Override
     public String toString() {
