@@ -92,6 +92,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem1 = new javax.swing.JMenuItem();
         jMenuItem2 = new javax.swing.JMenuItem();
         miCreditos = new javax.swing.JMenuItem();
+        jMenuItem3 = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem4_NuevoProducto = new javax.swing.JMenuItem();
         jMenuItem5_GestionarProducto = new javax.swing.JMenuItem();
@@ -264,6 +265,10 @@ public class Sistema extends javax.swing.JFrame {
         miCreditos.setText("CREDITO");
         miCreditos.addActionListener(this::miCreditosActionPerformed);
         jMenu1.add(miCreditos);
+
+        jMenuItem3.setText("DEVOLUCION");
+        jMenuItem3.addActionListener(this::jMenuItem3ActionPerformed);
+        jMenu1.add(jMenuItem3);
 
         jMenuBar1.add(jMenu1);
 
@@ -867,7 +872,7 @@ public class Sistema extends javax.swing.JFrame {
     }//GEN-LAST:event_jMenuItem1ActionPerformed
 
     private void jMenuItemComisionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemComisionesActionPerformed
-         if (!Modelo.SesionUsuario.esAdministrador()) {
+        if (!Modelo.SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden ver las comisiones.",
                 "Permiso Denegado", JOptionPane.WARNING_MESSAGE);
@@ -980,6 +985,22 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItem3_CargarCompraActionPerformed
 
+    private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
+        FrmDevoluciones devoluciones = new FrmDevoluciones();
+        panelBase.add(devoluciones, javax.swing.JLayeredPane.PALETTE_LAYER);
+        int x = (panelBase.getWidth() - devoluciones.getWidth()) / 2;
+        int y = ((panelBase.getHeight() - devoluciones.getHeight()) / 2) + 60;
+        devoluciones.setLocation(x, y);
+        devoluciones.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+            @Override
+            public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                panelBase.moveToFront(devoluciones);
+            }
+        });
+        devoluciones.setVisible(true);
+        try { devoluciones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+    }//GEN-LAST:event_jMenuItem3ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -1030,6 +1051,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem1_VerProductos;
     private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
+    private javax.swing.JMenuItem jMenuItem3;
     private javax.swing.JMenuItem jMenuItem3_CargarCompra;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
     private javax.swing.JMenuItem jMenuItem3_NuevoProveedor;
