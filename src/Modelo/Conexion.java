@@ -11,20 +11,14 @@ public class Conexion {
     private static final String PASSWORD = "27312422";
 
     public static Connection getConnection() {
-
         Connection conn = null;
-
         try {
-
             conn = DriverManager.getConnection(URL, USER, PASSWORD);
-
-            System.out.println("Conexion exitosa a PostgreSQL");
-
+            System.out.println("Conexión exitosa a la base de datos");
         } catch (SQLException e) {
             e.printStackTrace();
             javax.swing.JOptionPane.showMessageDialog(null, "Error de conexión: " + e.getMessage());
         }
         return conn;
     }
-
 }
