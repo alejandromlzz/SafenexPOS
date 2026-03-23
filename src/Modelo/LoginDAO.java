@@ -1,6 +1,5 @@
 package Modelo;
 
-import java.beans.Statement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,21 +8,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class LoginDAO {
-    Connection conn;
+        
+    Connection connection;
     PreparedStatement ps;
     ResultSet rs;
-    Conexion cn = new Conexion();
     
     public Login log(String usuario, String password){
         Login login = new Login();
         String sql = "SELECT * FROM usuarios WHERE usuario = ? AND password = ?";
         try {
-            conn = cn.getConnection();
-            if (conn == null) {
+            connection = Conexion.getConnection();
+            if (connection == null) {
                 javax.swing.JOptionPane.showMessageDialog(null, "No se pudo conectar a la base de datos.");
                 return login;
             }
-            ps = conn.prepareStatement(sql);
+            ps = connection.prepareStatement(sql);
             ps.setString(1, usuario);
             ps.setString(2, password);
             rs = ps.executeQuery();
@@ -42,17 +41,14 @@ public class LoginDAO {
     }
     
     public boolean registrarUsuarios(Login usu) {
-        String sql = "INSERT INTO usuarios (id_usuario, nombre_completo, usuario, password, rol) VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO usuarios (nombre_completo, usuario, password, rol) VALUES (?,?,?,?)";
         try {
-            conn = cn.getConnection();
-            ps = conn.prepareStatement(sql);
-            
-            // Pasamos los datos del objeto Login al SQL
-            ps.setInt(1, usu.getId_usuario());
-            ps.setString(2, usu.getNombre_completo());
-            ps.setString(3, usu.getUsuario());
-            ps.setString(4, usu.getPassword());
-            ps.setString(5, usu.getRol());
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
+            ps.setString(1, usu.getNombre_completo());
+            ps.setString(2, usu.getUsuario());
+            ps.setString(3, usu.getPassword());
+            ps.setString(4, usu.getRol());
             ps.execute();
             return true;
         } catch (SQLException e) {
@@ -60,10 +56,9 @@ public class LoginDAO {
             return false;
         } finally {
             try {
-                conn.close(); // Siempre cerrar la conexión
+                connection.close();
             } catch (SQLException e) {
                 e.printStackTrace();
-                javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
             }
         }
     }
@@ -72,8 +67,8 @@ public class LoginDAO {
         List<Login> listarUsu = new ArrayList();
         String sql = "SELECT * FROM usuarios";
         try {
-            conn = cn.getConnection();
-            ps = conn.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 Login usu = new Login();
@@ -95,8 +90,8 @@ public class LoginDAO {
         // El SQL debe identificar al usuario por su ID
         String sql = "UPDATE usuarios SET nombre_completo=?, usuario=?, password=?, rol=? WHERE id_usuario=?";
         try {
-            conn = cn.getConnection();
-            ps = conn.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
 
             ps.setString(1, usu.getNombre_completo());
             ps.setString(2, usu.getUsuario());
@@ -111,7 +106,7 @@ public class LoginDAO {
             return false;
         } finally {
             try {
-                if (conn != null) conn.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 e.printStackTrace();
                 javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
@@ -122,8 +117,8 @@ public class LoginDAO {
     public boolean eliminarUsuario(int id) {
         String sql = "DELETE FROM usuarios WHERE id_usuario = ?";
         try {
-            conn = cn.getConnection();
-            ps = conn.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setInt(1, id);
             ps.execute();
             return true;
@@ -132,7 +127,7 @@ public class LoginDAO {
             return false;
         } finally {
             try {
-                if (conn != null) conn.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 e.printStackTrace();
                 javax.swing.JOptionPane.showMessageDialog(null, "Error SQL en login: " + e.getMessage());
@@ -145,14 +140,13 @@ public class LoginDAO {
         lista.add("TODOS");
         String sql = "SELECT usuario FROM usuarios ORDER BY usuario";
         try {
-            conn = cn.getConnection();
-            ps = conn.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) lista.add(rs.getString("usuario"));
         } catch (SQLException e) {
             System.err.println("Error al obtener usuarios: " + e.getMessage());
         }
         return lista;
-    }
-    
+    }   
 }
