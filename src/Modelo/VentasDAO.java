@@ -40,6 +40,105 @@ public class VentasDAO {
             this.estadoDevolucion = estadoDevolucion;
         }
     }
+    
+    //  === ROW PARA FILTRAR POR PRODUCTO ===
+    
+    public static class VentaProductoRow {
+        public int idVenta;
+        public java.time.LocalDateTime fecha;
+        public String cliente;
+        public String producto;
+        public int cantidad;
+        public double precioUnitario;
+        public double subtotal;
+        public String vendedor;
+        public String usuario;
+
+        public VentaProductoRow(int idVenta, java.time.LocalDateTime fecha, String cliente,
+                                 String producto, int cantidad, double precioUnitario,
+                                 double subtotal, String vendedor, String usuario) {
+            this.idVenta = idVenta;
+            this.fecha = fecha;
+            this.cliente = cliente;
+            this.producto = producto;
+            this.cantidad = cantidad;
+            this.precioUnitario = precioUnitario;
+            this.subtotal = subtotal;
+            this.vendedor = vendedor;
+            this.usuario = usuario;
+        }
+    }
+
+    public List<VentaProductoRow> filtrarPorProducto(
+                                                String busqueda, String cliente,
+                                                int idProducto, int idCliente,
+                                                LocalDate desde, LocalDate hasta) {
+        List<VentaProductoRow> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("""
+            SELECT v.id_venta, v.fecha,
+                   COALESCE(c.nombre, 'OCASIONAL') AS cliente,
+                   p.nombre AS producto,
+                   dv.cantidad, dv.precio_unitario, dv.subtotal,
+                   COALESCE(ven.nombre || ' ' || ven.apellido, '-') AS vendedor,
+                   COALESCE(u.usuario, '-') AS usuario
+              FROM detalle_ventas dv
+              JOIN ventas v    ON v.id_venta     = dv.id_venta
+              JOIN productos p ON p.id_producto  = dv.id_producto
+              LEFT JOIN clientes   c   ON c.id_cliente   = v.id_cliente
+              LEFT JOIN vendedores ven ON ven.id_vendedor = v.id_vendedor
+              LEFT JOIN usuarios   u   ON u.id_usuario   = v.id_usuario
+             WHERE v.estado != 'ANULADO'
+        """);
+
+        List<Object> params = new ArrayList<>();
+
+        if (idProducto > 0) {
+            sql.append(" AND p.id_producto = ? ");
+            params.add(idProducto);
+        } else if (busqueda != null && !busqueda.isBlank()) {
+            sql.append(" AND (p.nombre ILIKE ? OR p.codigo_barra = ?) ");
+            params.add("%" + busqueda.trim() + "%");
+            params.add(busqueda.trim());
+        }
+        if (idCliente > 0) {
+            sql.append(" AND c.id_cliente = ? ");
+            params.add(idCliente);
+        } else if (cliente != null && !cliente.isBlank() && !cliente.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND c.nombre ILIKE ? ");
+            params.add("%" + cliente.trim() + "%");
+        }
+        if (desde != null) {
+            sql.append(" AND v.fecha::date >= ? ");
+            params.add(java.sql.Date.valueOf(desde));
+        }
+        if (hasta != null) {
+            sql.append(" AND v.fecha::date <= ? ");
+            params.add(java.sql.Date.valueOf(hasta));
+        }
+        sql.append(" ORDER BY v.fecha DESC ");
+
+        try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new VentaProductoRow(
+                        rs.getInt("id_venta"),
+                        rs.getTimestamp("fecha").toLocalDateTime(),
+                        rs.getString("cliente"),
+                        rs.getString("producto"),
+                        rs.getInt("cantidad"),
+                        rs.getDouble("precio_unitario"),
+                        rs.getDouble("subtotal"),
+                        rs.getString("vendedor"),
+                        rs.getString("usuario")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error filtrar por producto: " + e.getMessage());
+        }
+        return lista;
+    }
 
     // =========================
     // CREATE - Insertar venta
