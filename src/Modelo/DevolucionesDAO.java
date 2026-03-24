@@ -96,7 +96,6 @@ public class DevolucionesDAO {
                 VALUES (?, ?, ?, ?, ?)
             """;
             String sqlStock = "UPDATE productos SET stock = stock + ? WHERE id_producto = ?";
-
             for (DetalleDevolucionRow d : detalles) {
                 try (PreparedStatement ps = connection.prepareStatement(sqlDetalle)) {
                     ps.setInt(1, idDevolucion);
@@ -113,7 +112,7 @@ public class DevolucionesDAO {
                 }
             }
 
-            // Actualizar estado de devolución en ventas
+            // 3. Actualizar estado de devolución en ventas
             String tipoDevStr = dev.getTipoDevolucion().equals("COMPLETA") ? "COMPLETA" : "PARCIAL";
             String sqlEstado = "UPDATE ventas SET estado_devolucion = ? WHERE id_venta = ?";
             try (PreparedStatement ps = connection.prepareStatement(sqlEstado)) {
@@ -121,7 +120,33 @@ public class DevolucionesDAO {
                 ps.setInt(2, dev.getIdVenta());
                 ps.executeUpdate();
             }
-            
+
+            // 4. Actualizar comisión según tipo de devolución
+            if ("COMPLETA".equals(dev.getTipoDevolucion())) {
+                String sqlComDev = """
+                    UPDATE comisiones SET estado = 'VENTA_DEVUELTA'
+                    WHERE id_venta = ? AND pagado = FALSE
+                """;
+                try (PreparedStatement ps = connection.prepareStatement(sqlComDev)) {
+                    ps.setInt(1, dev.getIdVenta());
+                    ps.executeUpdate();
+                }
+            } else {
+                double totalDevuelto = dev.getTotalDevuelto();
+                String sqlComParcial = """
+                    UPDATE comisiones 
+                    SET monto_venta = monto_venta - ?,
+                        comision_gs = (monto_venta - ?) * (porcentaje / 100.0)
+                    WHERE id_venta = ? AND pagado = FALSE
+                """;
+                try (PreparedStatement ps = connection.prepareStatement(sqlComParcial)) {
+                    ps.setDouble(1, totalDevuelto);
+                    ps.setDouble(2, totalDevuelto);
+                    ps.setInt(3, dev.getIdVenta());
+                    ps.executeUpdate();
+                }
+            }
+
             connection.commit();
         } catch (SQLException e) {
             connection.rollback();
