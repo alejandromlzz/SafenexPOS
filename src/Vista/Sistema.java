@@ -87,12 +87,13 @@ public class Sistema extends javax.swing.JFrame {
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
         jMenuBar1 = new javax.swing.JMenuBar();
-        jMenu1 = new javax.swing.JMenu();
+        jMenuVenta = new javax.swing.JMenu();
         jMenuItem1_CrearVenta = new javax.swing.JMenuItem();
         jMenuItem1 = new javax.swing.JMenuItem();
         jMenuItem2 = new javax.swing.JMenuItem();
         miCreditos = new javax.swing.JMenuItem();
         jMenuItem3 = new javax.swing.JMenuItem();
+        jMenuItemCancelarVenta = new javax.swing.JMenuItem();
         jMenu2 = new javax.swing.JMenu();
         jMenuItem4_NuevoProducto = new javax.swing.JMenuItem();
         jMenuItem5_GestionarProducto = new javax.swing.JMenuItem();
@@ -250,28 +251,32 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.setBackground(java.awt.SystemColor.controlHighlight);
 
-        jMenu1.setText("VENTA");
+        jMenuVenta.setText("VENTA");
 
         jMenuItem1_CrearVenta.setText("CREAR VENTA");
         jMenuItem1_CrearVenta.addActionListener(this::jMenuItem1_CrearVentaActionPerformed);
-        jMenu1.add(jMenuItem1_CrearVenta);
+        jMenuVenta.add(jMenuItem1_CrearVenta);
 
         jMenuItem1.setText("FILTRAR VENTA");
         jMenuItem1.addActionListener(this::jMenuItem1ActionPerformed);
-        jMenu1.add(jMenuItem1);
+        jMenuVenta.add(jMenuItem1);
 
         jMenuItem2.setText("FILTRAR VENTA POR PRODUCTO");
-        jMenu1.add(jMenuItem2);
+        jMenuVenta.add(jMenuItem2);
 
         miCreditos.setText("CREDITO");
         miCreditos.addActionListener(this::miCreditosActionPerformed);
-        jMenu1.add(miCreditos);
+        jMenuVenta.add(miCreditos);
 
         jMenuItem3.setText("DEVOLUCION");
         jMenuItem3.addActionListener(this::jMenuItem3ActionPerformed);
-        jMenu1.add(jMenuItem3);
+        jMenuVenta.add(jMenuItem3);
 
-        jMenuBar1.add(jMenu1);
+        jMenuItemCancelarVenta.setText("CANCELAR VENTA");
+        jMenuItemCancelarVenta.addActionListener(this::jMenuItemCancelarVentaActionPerformed);
+        jMenuVenta.add(jMenuItemCancelarVenta);
+
+        jMenuBar1.add(jMenuVenta);
 
         jMenu2.setText("PRODUCTO");
 
@@ -1028,6 +1033,21 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItem4ActionPerformed
 
+    private void jMenuItemCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCancelarVentaActionPerformed
+        FrmCancelarVenta frmCancelar = new FrmCancelarVenta();
+            panelBase.add(frmCancelar, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - frmCancelar.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - frmCancelar.getHeight()) / 2) + 60;
+            frmCancelar.setLocation(x, y);
+            frmCancelar.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(frmCancelar);
+                }
+            });
+            frmCancelar.setVisible(true);
+            try { frmCancelar.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+    }//GEN-LAST:event_jMenuItemCancelarVentaActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -1060,7 +1080,6 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnVenta;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
-    private javax.swing.JMenu jMenu1;
     private javax.swing.JMenu jMenu10;
     private javax.swing.JMenu jMenu11;
     private javax.swing.JMenu jMenu2;
@@ -1089,7 +1108,9 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem7_NuevoCliente;
     private javax.swing.JMenuItem jMenuItem8_GestionarClientes;
     private javax.swing.JMenuItem jMenuItem9_NuevoVendedor;
+    private javax.swing.JMenuItem jMenuItemCancelarVenta;
     private javax.swing.JMenuItem jMenuItemComisiones;
+    private javax.swing.JMenu jMenuVenta;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JMenu menuUsuario;
