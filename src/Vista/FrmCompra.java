@@ -34,6 +34,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         setSize(new Dimension(900, 608));
         inicializarTabla();
         cargarProveedores();
+        lblNumeroCompra.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         actualizarNumeroCompra();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
@@ -137,14 +138,9 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     }
  
     private void actualizarNumeroCompra() {
-        try (Connection con = Conexion.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(id_compra), 0) + 1 FROM compras")) {
-            if (rs.next()) numeroCompra = rs.getInt(1);
-        } catch (Exception e) {
-            numeroCompra = 1;
-        }
-        lblNumeroCompra.setText(String.format("%04d", numeroCompra));
+        lblNumeroCompra.setText(
+            String.format("%04d", productosDAO.obtenerSiguienteNumeroCompra())
+        );
     }
  
     private void buscarProducto() {
@@ -618,11 +614,11 @@ public class FrmCompra extends javax.swing.JInternalFrame {
                 {null, null, null, null}
             },
             new String [] {
-                "PRODUCTO", "PPRECIO_COMPRA", "CANTIDAD", "SUBTOTAL"
+                "PRODUCTO", "PRECIO_COMPRA", "CANTIDAD", "SUBTOTAL"
             }
         ) {
             boolean[] canEdit = new boolean [] {
-                false, false, true, false
+                false, false, false, false
             };
 
             public boolean isCellEditable(int rowIndex, int columnIndex) {
