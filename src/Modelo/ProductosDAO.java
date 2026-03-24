@@ -1,4 +1,5 @@
 package Modelo;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -7,15 +8,15 @@ import java.util.List;
 import java.sql.ResultSet;
 
 public class ProductosDAO {
-    Conexion cn = new Conexion();
-    Connection con;
+    
+    Connection connection;
     PreparedStatement ps;
 
     public boolean registrarProducto(Productos pro) {
         String sql = "INSERT INTO productos (nombre, precio_compra, precio_venta, stock, categoria, marca, codigo_barra) VALUES (?,?,?,?,?,?,?)";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
 
             ps.setString(1, pro.getNombre());
             ps.setInt(2, pro.getPrecio_compra());
@@ -31,7 +32,7 @@ public class ProductosDAO {
             return false;
         } finally {
             try {
-                con.close();
+                connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -42,8 +43,8 @@ public class ProductosDAO {
         List<Productos> listaPro = new ArrayList();
         String sql = "SELECT * FROM productos";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 Productos pro = new Productos();
@@ -66,8 +67,8 @@ public class ProductosDAO {
     public boolean modificarProducto(Productos pro) {
         String sql = "UPDATE productos SET codigo_barra=?, nombre=?, precio_compra=?, precio_venta=?, stock=?, categoria=?, marca=? WHERE id_producto=?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
 
             ps.setString(1, pro.getCodigo_barra());
             ps.setString(2, pro.getNombre());
@@ -85,7 +86,7 @@ public class ProductosDAO {
             return false;
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -95,8 +96,8 @@ public class ProductosDAO {
     public boolean eliminarProducto(int id) {
         String sql = "DELETE FROM productos WHERE id_producto = ?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setInt(1, id);
             ps.execute();
             return true;
@@ -105,7 +106,7 @@ public class ProductosDAO {
             return false;
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -123,8 +124,8 @@ public class ProductosDAO {
         Productos pro = null;
         String sql = "SELECT * FROM productos WHERE codigo_barra = ?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setString(1, codigoBarra);
             ResultSet rs = ps.executeQuery();
             
@@ -143,7 +144,7 @@ public class ProductosDAO {
             System.out.println("Error al buscar por código de barra: " + e.toString());
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -160,8 +161,8 @@ public class ProductosDAO {
         Productos pro = null;
         String sql = "SELECT * FROM productos WHERE id_producto = ?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setInt(1, id);
             ResultSet rs = ps.executeQuery();
             
@@ -180,7 +181,7 @@ public class ProductosDAO {
             System.out.println("Error al buscar por ID: " + e.toString());
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -221,8 +222,8 @@ public class ProductosDAO {
         Productos pro = null;
         String sql = "SELECT * FROM productos WHERE nombre LIKE ? LIMIT 1";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setString(1, "%" + nombre + "%");
             ResultSet rs = ps.executeQuery();
             
@@ -241,7 +242,7 @@ public class ProductosDAO {
             System.out.println("Error al buscar por nombre: " + e.toString());
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -258,8 +259,8 @@ public class ProductosDAO {
     public boolean actualizarStock(int idProducto, int cantidadVendida) {
         String sql = "UPDATE productos SET stock = stock - ? WHERE id_producto = ?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setInt(1, cantidadVendida);
             ps.setInt(2, idProducto);
             ps.execute();
@@ -269,7 +270,7 @@ public class ProductosDAO {
             return false;
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -285,8 +286,8 @@ public class ProductosDAO {
     public boolean verificarStock(int idProducto, int cantidad) {
         String sql = "SELECT stock FROM productos WHERE id_producto = ?";
         try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+            connection = Conexion.getConnection();
+            ps = connection.prepareStatement(sql);
             ps.setInt(1, idProducto);
             ResultSet rs = ps.executeQuery();
             
@@ -298,7 +299,7 @@ public class ProductosDAO {
             System.out.println("Error al verificar stock: " + e.toString());
         } finally {
             try {
-                if (con != null) con.close();
+                if (connection != null) connection.close();
             } catch (SQLException e) {
                 System.out.println(e.toString());
             }
@@ -315,8 +316,8 @@ public class ProductosDAO {
        List<Productos> listaProductos = new ArrayList<>();
        String sql = "SELECT * FROM productos WHERE nombre LIKE ?";
        try {
-           con = cn.getConnection();
-           ps = con.prepareStatement(sql);
+           connection = Conexion.getConnection();
+           ps = connection.prepareStatement(sql);
            ps.setString(1, "%" + nombre + "%");
            ResultSet rs = ps.executeQuery();
 
@@ -336,7 +337,7 @@ public class ProductosDAO {
            System.out.println("Error al buscar productos por nombre: " + e.toString());
        } finally {
            try {
-               if (con != null) con.close();
+               if (connection != null) connection.close();
            } catch (SQLException e) {
                System.out.println(e.toString());
            }
@@ -351,8 +352,8 @@ public class ProductosDAO {
        List<Productos> listaProductos = new ArrayList<>();
        String sql = "SELECT * FROM productos WHERE categoria LIKE ?";
        try {
-           con = cn.getConnection();
-           ps = con.prepareStatement(sql);
+           connection = Conexion.getConnection();
+           ps = connection.prepareStatement(sql);
            ps.setString(1, "%" + categoria + "%");
            ResultSet rs = ps.executeQuery();
 
@@ -372,7 +373,7 @@ public class ProductosDAO {
            System.out.println("Error al buscar por categoría: " + e.toString());
        } finally {
            try {
-               if (con != null) con.close();
+               if (connection != null) connection.close();
            } catch (SQLException e) {
                System.out.println(e.toString());
            }
@@ -387,8 +388,8 @@ public class ProductosDAO {
        List<Productos> listaProductos = new ArrayList<>();
        String sql = "SELECT * FROM productos WHERE marca LIKE ?";
        try {
-           con = cn.getConnection();
-           ps = con.prepareStatement(sql);
+           connection = Conexion.getConnection();
+           ps = connection.prepareStatement(sql);
            ps.setString(1, "%" + marca + "%");
            ResultSet rs = ps.executeQuery();
 
@@ -408,7 +409,7 @@ public class ProductosDAO {
            System.out.println("Error al buscar por marca: " + e.toString());
        } finally {
            try {
-               if (con != null) con.close();
+               if (connection != null) connection.close();
            } catch (SQLException e) {
                System.out.println(e.toString());
            }
@@ -496,5 +497,18 @@ public class ProductosDAO {
             System.out.println("Error obtenerMargenMinimo: " + e);
         }
         return 30.0; // fallback
+    }
+    
+    public int obtenerSiguienteNumeroCompra() {
+        int numero = 1;
+        String sql = "SELECT COALESCE(MAX(id_compra), 0) + 1 FROM compras";
+        try (Connection connection = Conexion.getConnection();
+             PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) numero = rs.getInt(1);
+        } catch (Exception e) {
+            System.out.println("Error obteniendo numero compra: " + e);
+        }
+        return numero;
     }
 }
