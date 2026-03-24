@@ -24,10 +24,11 @@ public class ComisionesDAO {
         public LocalDateTime fecha;
         public boolean pagado;
         public LocalDateTime fechaPago;
+        public String estado;
 
         public ComisionRow(int idComision, int idVenta, String vendedor,
                            double porcentaje, double montoVenta, double comisionGs,
-                           LocalDateTime fecha, boolean pagado, LocalDateTime fechaPago) {
+                           LocalDateTime fecha, boolean pagado, LocalDateTime fechaPago, String estado) {
             this.idComision = idComision;
             this.idVenta = idVenta;
             this.vendedor = vendedor;
@@ -37,6 +38,7 @@ public class ComisionesDAO {
             this.fecha = fecha;
             this.pagado = pagado;
             this.fechaPago = fechaPago;
+            this.estado = estado;
         }
     }
 
@@ -46,8 +48,8 @@ public class ComisionesDAO {
     public boolean registrar(int idVenta, int idVendedor, double porcentaje, double montoVenta) {
         double comisionGs = montoVenta * (porcentaje / 100.0);
         String sql = """
-            INSERT INTO comisiones (id_venta, id_vendedor, porcentaje, monto_venta, comision_gs)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO comisiones (id_venta, id_vendedor, porcentaje, monto_venta, comision_gs, estado)
+            VALUES (?, ?, ?, ?, ?, 'ACTIVA')
         """;
         try (PreparedStatement pst = connection.prepareStatement(sql)) {
             pst.setInt(1, idVenta);
@@ -85,7 +87,8 @@ public class ComisionesDAO {
             SELECT c.id_comision, c.id_venta,
                    v.nombre || ' ' || v.apellido AS vendedor,
                    c.porcentaje, c.monto_venta, c.comision_gs,
-                   c.fecha, c.pagado, c.fecha_pago
+                   c.fecha, c.pagado, c.fecha_pago,
+                   COALESCE(c.estado, 'ACTIVA') AS estado
               FROM comisiones c
               JOIN vendedores v ON v.id_vendedor = c.id_vendedor
              WHERE 1=1
@@ -116,7 +119,8 @@ public class ComisionesDAO {
                         rs.getDouble("comision_gs"),
                         rs.getTimestamp("fecha").toLocalDateTime(),
                         rs.getBoolean("pagado"),
-                        fechaPagoTs != null ? fechaPagoTs.toLocalDateTime() : null
+                        fechaPagoTs != null ? fechaPagoTs.toLocalDateTime() : null,
+                        rs.getString("estado")
                     ));
                 }
             }
