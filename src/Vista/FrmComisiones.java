@@ -4,6 +4,8 @@ import Modelo.ComisionesDAO;
 import Modelo.ComisionesDAO.ComisionRow;
 import Modelo.Vendedores;
 import Modelo.VendedoresDAO;
+import Util.ExportadorExcel;
+import Util.ExportadorPDF;
 import Util.GsFormatter;
 import Util.ResizeUtil;
 import java.awt.Color;
@@ -12,6 +14,7 @@ import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JFileChooser;
 import javax.swing.JLayeredPane;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
@@ -77,13 +80,17 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
  
                 super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
  
+                // Renderer
                 Object estado = table.getModel().getValueAt(row, 7);
                 if ("PAGADO".equals(estado)) {
-                    setBackground(new Color(200, 255, 200));
-                } else {
-                    setBackground(new Color(255, 255, 180));
+                    setBackground(new Color(200, 255, 200)); // verde
+                } else if ("VENTA_CANCELADA".equals(estado)) {
+                    setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180)); // rojo
+                } else if ("VENTA_DEVUELTA".equals(estado)) {
+                    setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180)); // rojo
+                }else {
+                    setBackground(new Color(255, 255, 180)); // amarillo pendiente
                 }
- 
                 if (isSelected) setBackground(table.getSelectionBackground());
                 return this;
             }
@@ -123,9 +130,20 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
             vendedor.equalsIgnoreCase("TODOS") ? null : vendedor,
             pagado
         );
- 
-        double totalPendiente = 0;
+        
+       double totalPendiente = 0;
         for (ComisionRow r : lista) {
+            String estadoMostrar;
+            if ("VENTA_CANCELADA".equals(r.estado)) {
+                estadoMostrar = "VENTA_CANCELADA";
+            } else if ("VENTA_DEVUELTA".equals(r.estado)) {
+                estadoMostrar = "VENTA_DEVUELTA";
+            } else if (r.pagado) {
+                estadoMostrar = "PAGADO";
+            } else {
+                estadoMostrar = "PENDIENTE";
+            }
+
             modeloComisiones.addRow(new Object[]{
                 r.idComision,
                 r.idVenta,
@@ -134,12 +152,12 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
                 r.montoVenta,
                 r.comisionGs,
                 r.fecha,
-                r.pagado ? "PAGADO" : "PENDIENTE",
+                estadoMostrar,
                 r.fechaPago
             });
-            if (!r.pagado) totalPendiente += r.comisionGs;
+            if (!r.pagado && !"VENTA_CANCELADA".equals(r.estado)) 
+                totalPendiente += r.comisionGs;
         }
- 
         lblTotalPendiente.setText("TOTAL PENDIENTE: " + GsFormatter.format((long) totalPendiente) + " Gs");
     }
  
@@ -150,6 +168,20 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         String estado = modeloComisiones.getValueAt(fila, 7).toString();
         if ("PAGADO".equals(estado)) {
             JOptionPane.showMessageDialog(this, "Esta comisión ya fue pagada.");
+            return;
+        }
+        
+        if ("VENTA_CANCELADA".equals(estado)) {
+            JOptionPane.showMessageDialog(this, 
+                "No se puede marcar como pagada.\nLa venta fue cancelada.", 
+                "No permitido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if ("VENTA_DEVUELTA".equals(estado)) {
+            JOptionPane.showMessageDialog(this,
+                "No se puede marcar como pagada.\nLa venta tuvo una devolución completa.",
+                "No permitido", JOptionPane.WARNING_MESSAGE);
             return;
         }
  
@@ -219,6 +251,8 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         cmbEstado = new javax.swing.JComboBox<>();
         btnFiltrar1 = new javax.swing.JButton();
         btnLimpiar = new javax.swing.JButton();
+        btnExportarExcel = new javax.swing.JButton();
+        btnExportarPdf = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
         lblTotalPendiente = new javax.swing.JLabel();
 
@@ -272,6 +306,14 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         btnLimpiar.setText("LIMPIAR");
         jPanel2.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 50, 120, 40));
 
+        btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
+        btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
+        jPanel2.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 50, 40, 40));
+
+        btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
+        btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
+        jPanel2.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 50, 40, 40));
+
         getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 530, 100));
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
@@ -286,8 +328,44 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File("Usuarios.xlsx"));
+
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            String ruta = chooser.getSelectedFile().getAbsolutePath();
+            if (!ruta.endsWith(".xlsx")) ruta += ".xlsx";
+
+            try {
+                ExportadorExcel.exportar(tablaComisiones, ruta);
+                JOptionPane.showMessageDialog(this, "Excel creado exitosamente");
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            }
+        }
+    }//GEN-LAST:event_btnExportarExcelActionPerformed
+
+    private void btnExportarPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarPdfActionPerformed
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File("Usuarios.pdf"));
+
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            String ruta = chooser.getSelectedFile().getAbsolutePath();
+            if (!ruta.endsWith(".pdf")) ruta += ".pdf";
+
+            try {
+                ExportadorPDF.exportar(tablaComisiones, ruta, "LISTA DE USUARIOS");
+                JOptionPane.showMessageDialog(this, "PDF creado exitosamente");
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            }
+        }
+    }//GEN-LAST:event_btnExportarPdfActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnExportarExcel;
+    private javax.swing.JButton btnExportarPdf;
     private javax.swing.JButton btnFiltrar1;
     private javax.swing.JButton btnLimpiar;
     private javax.swing.JComboBox<String> cmbEstado;
