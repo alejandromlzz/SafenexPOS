@@ -536,5 +536,70 @@ public class VentasDAO {
         }
     }
     
+    public String cancelarVenta(int idVenta) {
+        // 1. Verificar estado actual
+        Ventas venta = obtenerPorId(idVenta);
+        if (venta == null) return "ERROR: Venta no encontrada.";
+        if ("ANULADO".equals(venta.getEstado())) return "YA_CANCELADA";
+
+        // 2. Verificar devolución completa
+        if ("COMPLETA".equals(venta.getEstadoDevolucion()))
+            return "DEVOLUCION_COMPLETA";
+
+        // 3. Verificar pagos de crédito
+        String sqlPagos = "SELECT COUNT(*) FROM pagos_credito WHERE id_venta = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sqlPagos)) {
+            ps.setInt(1, idVenta);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0)
+                    return "TIENE_PAGOS";
+            }
+        } catch (SQLException e) {
+            return "ERROR: " + e.getMessage();
+        }
+
+        // 4. Obtener detalle para revertir stock
+        List<DetalleRow> detalle = obtenerDetalle(idVenta);
+
+        try {
+            connection.setAutoCommit(false);
+
+            // Cambiar estado venta a ANULADO
+            String sqlAnular = "UPDATE ventas SET estado = 'ANULADO' WHERE id_venta = ?";
+            try (PreparedStatement ps = connection.prepareStatement(sqlAnular)) {
+                ps.setInt(1, idVenta);
+                ps.executeUpdate();
+            }
+
+            // Revertir stock
+            String sqlStock = "UPDATE productos SET stock = stock + ? WHERE id_producto = ?";
+            for (DetalleRow d : detalle) {
+                try (PreparedStatement ps = connection.prepareStatement(sqlStock)) {
+                    ps.setInt(1, d.cantidad);
+                    ps.setInt(2, d.idProducto);
+                    ps.executeUpdate();
+                }
+            }
+
+            // Actualizar comisión a VENTA_CANCELADA
+            String sqlComision = """
+                UPDATE comisiones SET estado = 'VENTA_CANCELADA'
+                WHERE id_venta = ? AND (pagado = FALSE OR pagado IS NULL)
+            """;
+            try (PreparedStatement ps = connection.prepareStatement(sqlComision)) {
+                ps.setInt(1, idVenta);
+                ps.executeUpdate();
+            }
+
+            connection.commit();
+            return "OK";
+
+        } catch (SQLException e) {
+            try { connection.rollback(); } catch (SQLException ex) {}
+            return "ERROR: " + e.getMessage();
+        } finally {
+            try { connection.setAutoCommit(true); } catch (SQLException ex) {}
+        }
+    }
 }
 
