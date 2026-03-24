@@ -1,7 +1,7 @@
 package Vista;
 
 import Modelo.Productos;
-import Vista.login;
+import Vista.FrmLogin;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -113,6 +113,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem4_GestionarProveedores = new javax.swing.JMenuItem();
         jMenu10 = new javax.swing.JMenu();
         jMenuItem3_CargarCompra = new javax.swing.JMenuItem();
+        jMenuItem4 = new javax.swing.JMenuItem();
         jMenu11 = new javax.swing.JMenu();
         jMenuItem9_NuevoVendedor = new javax.swing.JMenuItem();
         jMenuItem10_GestionarVendedores = new javax.swing.JMenuItem();
@@ -347,6 +348,10 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItem3_CargarCompra.addActionListener(this::jMenuItem3_CargarCompraActionPerformed);
         jMenu10.add(jMenuItem3_CargarCompra);
 
+        jMenuItem4.setText("Historial de Compras");
+        jMenuItem4.addActionListener(this::jMenuItem4ActionPerformed);
+        jMenu10.add(jMenuItem4);
+
         jMenuBar1.add(jMenu10);
 
         jMenu11.setText("VENDEDOR");
@@ -552,7 +557,7 @@ public class Sistema extends javax.swing.JFrame {
 
         if (pregunta == 0) { // 0 significa que presionó "SÍ"
             // 2. Abrimos la ventana de Login de nuevo
-            login log = new login(); // Asegúrate de que se llame igual que tu clase de vista
+            FrmLogin log = new FrmLogin(); // Asegúrate de que se llame igual que tu clase de vista
             log.setVisible(true);
             // 3. Cerramos la ventana del Sistema
             this.dispose();
@@ -1001,6 +1006,28 @@ public class Sistema extends javax.swing.JFrame {
         try { devoluciones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
     }//GEN-LAST:event_jMenuItem3ActionPerformed
 
+    private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden ver el historial de compras.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        }else{
+            FrmFiltrarCompras frm = new FrmFiltrarCompras();
+            panelBase.add(frm, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - frm.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - frm.getHeight()) / 2) + 60;
+            frm.setLocation(x, y);
+            frm.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(frm);
+                }
+            });
+            frm.setVisible(true);
+            try { frm.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+        }
+    }//GEN-LAST:event_jMenuItem4ActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -1055,6 +1082,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItem3_CargarCompra;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
     private javax.swing.JMenuItem jMenuItem3_NuevoProveedor;
+    private javax.swing.JMenuItem jMenuItem4;
     private javax.swing.JMenuItem jMenuItem4_GestionarProveedores;
     private javax.swing.JMenuItem jMenuItem4_NuevoProducto;
     private javax.swing.JMenuItem jMenuItem5_GestionarProducto;
