@@ -88,37 +88,38 @@ public class Sistema extends javax.swing.JFrame {
         jLabel2 = new javax.swing.JLabel();
         jMenuBar1 = new javax.swing.JMenuBar();
         jMenuVenta = new javax.swing.JMenu();
-        jMenuItem1_CrearVenta = new javax.swing.JMenuItem();
-        jMenuItem1 = new javax.swing.JMenuItem();
-        jMenuItem2 = new javax.swing.JMenuItem();
-        miCreditos = new javax.swing.JMenuItem();
-        jMenuItem3 = new javax.swing.JMenuItem();
+        jMenuItemCrearVenta = new javax.swing.JMenuItem();
+        jMenuItemFiltrarVenta = new javax.swing.JMenuItem();
+        jMenuItemFiltrarVentaProducto = new javax.swing.JMenuItem();
+        jMenuItemDevolucion = new javax.swing.JMenuItem();
         jMenuItemCancelarVenta = new javax.swing.JMenuItem();
+        jMenuItemCredito = new javax.swing.JMenuItem();
+        jMenuItemHistorialPagos = new javax.swing.JMenuItem();
         jMenuProducto = new javax.swing.JMenu();
-        jMenuItem4_NuevoProducto = new javax.swing.JMenuItem();
-        jMenuItem5_GestionarProducto = new javax.swing.JMenuItem();
-        jMenuItem1_VerProductos = new javax.swing.JMenuItem();
-        jMenuItem1_ConfigurarPrecios = new javax.swing.JMenuItem();
+        jMenuItemNuevoProducto = new javax.swing.JMenuItem();
+        jMenuItemGestionarProductos = new javax.swing.JMenuItem();
+        jMenuItemVerProductos = new javax.swing.JMenuItem();
+        jMenuItemConfigurarPrecios = new javax.swing.JMenuItem();
         jMenuCliente = new javax.swing.JMenu();
-        jMenuItem7_NuevoCliente = new javax.swing.JMenuItem();
-        jMenuItem8_GestionarClientes = new javax.swing.JMenuItem();
+        jMenuItemNuevoCliente = new javax.swing.JMenuItem();
+        jMenuItemGestionarClientes = new javax.swing.JMenuItem();
         jMenuUsuario = new javax.swing.JMenu();
         jMenuItem2_NuevoUsuario = new javax.swing.JMenuItem();
         jMenuItem3_GestionarUsuarios = new javax.swing.JMenuItem();
-        jMenuConfiguracion = new javax.swing.JMenu();
         jMenuBanco = new javax.swing.JMenu();
         jMenuGasto = new javax.swing.JMenu();
         jMenuVale = new javax.swing.JMenu();
         jMenuProveedores = new javax.swing.JMenu();
-        jMenuItem3_NuevoProveedor = new javax.swing.JMenuItem();
-        jMenuItem4_GestionarProveedores = new javax.swing.JMenuItem();
+        jMenuItemNuevoProveedor = new javax.swing.JMenuItem();
+        jMenuItemGestionarProveedores = new javax.swing.JMenuItem();
         jMenuCompra = new javax.swing.JMenu();
-        jMenuItem3_CargarCompra = new javax.swing.JMenuItem();
-        jMenuItem4 = new javax.swing.JMenuItem();
+        jMenuItemCargarCompra = new javax.swing.JMenuItem();
+        jMenuItemHistorialCompras = new javax.swing.JMenuItem();
         jMenuVendedor = new javax.swing.JMenu();
-        jMenuItem9_NuevoVendedor = new javax.swing.JMenuItem();
-        jMenuItem10_GestionarVendedores = new javax.swing.JMenuItem();
+        jMenuItemNuevoVendedor = new javax.swing.JMenuItem();
+        jMenuItemGestionarVendedores = new javax.swing.JMenuItem();
         jMenuItemComisiones = new javax.swing.JMenuItem();
+        jMenuConfiguracion = new javax.swing.JMenu();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setBackground(java.awt.Color.lightGray);
@@ -253,61 +254,65 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuVenta.setText("VENTA");
 
-        jMenuItem1_CrearVenta.setText("CREAR VENTA");
-        jMenuItem1_CrearVenta.addActionListener(this::jMenuItem1_CrearVentaActionPerformed);
-        jMenuVenta.add(jMenuItem1_CrearVenta);
+        jMenuItemCrearVenta.setText("CREAR VENTA");
+        jMenuItemCrearVenta.addActionListener(this::jMenuItemCrearVentaActionPerformed);
+        jMenuVenta.add(jMenuItemCrearVenta);
 
-        jMenuItem1.setText("FILTRAR VENTA");
-        jMenuItem1.addActionListener(this::jMenuItem1ActionPerformed);
-        jMenuVenta.add(jMenuItem1);
+        jMenuItemFiltrarVenta.setText("FILTRAR VENTA");
+        jMenuItemFiltrarVenta.addActionListener(this::jMenuItemFiltrarVentaActionPerformed);
+        jMenuVenta.add(jMenuItemFiltrarVenta);
 
-        jMenuItem2.setText("FILTRAR VENTA POR PRODUCTO");
-        jMenuItem2.addActionListener(this::jMenuItem2ActionPerformed);
-        jMenuVenta.add(jMenuItem2);
+        jMenuItemFiltrarVentaProducto.setText("FILTRAR VENTA POR PRODUCTO");
+        jMenuItemFiltrarVentaProducto.addActionListener(this::jMenuItemFiltrarVentaProductoActionPerformed);
+        jMenuVenta.add(jMenuItemFiltrarVentaProducto);
 
-        miCreditos.setText("CREDITO");
-        miCreditos.addActionListener(this::miCreditosActionPerformed);
-        jMenuVenta.add(miCreditos);
-
-        jMenuItem3.setText("DEVOLUCION");
-        jMenuItem3.addActionListener(this::jMenuItem3ActionPerformed);
-        jMenuVenta.add(jMenuItem3);
+        jMenuItemDevolucion.setText("DEVOLUCION");
+        jMenuItemDevolucion.addActionListener(this::jMenuItemDevolucionActionPerformed);
+        jMenuVenta.add(jMenuItemDevolucion);
 
         jMenuItemCancelarVenta.setText("CANCELAR VENTA");
         jMenuItemCancelarVenta.addActionListener(this::jMenuItemCancelarVentaActionPerformed);
         jMenuVenta.add(jMenuItemCancelarVenta);
 
+        jMenuItemCredito.setText("CREDITO");
+        jMenuItemCredito.addActionListener(this::jMenuItemCreditoActionPerformed);
+        jMenuVenta.add(jMenuItemCredito);
+
+        jMenuItemHistorialPagos.setText("HISTORIAL DE PAGOS");
+        jMenuItemHistorialPagos.addActionListener(this::jMenuItemHistorialPagosActionPerformed);
+        jMenuVenta.add(jMenuItemHistorialPagos);
+
         jMenuBar1.add(jMenuVenta);
 
         jMenuProducto.setText("PRODUCTO");
 
-        jMenuItem4_NuevoProducto.setText("Nuevo Producto");
-        jMenuItem4_NuevoProducto.addActionListener(this::jMenuItem4_NuevoProductoActionPerformed);
-        jMenuProducto.add(jMenuItem4_NuevoProducto);
+        jMenuItemNuevoProducto.setText("Nuevo Producto");
+        jMenuItemNuevoProducto.addActionListener(this::jMenuItemNuevoProductoActionPerformed);
+        jMenuProducto.add(jMenuItemNuevoProducto);
 
-        jMenuItem5_GestionarProducto.setText("Gestionar Productos");
-        jMenuItem5_GestionarProducto.addActionListener(this::jMenuItem5_GestionarProductoActionPerformed);
-        jMenuProducto.add(jMenuItem5_GestionarProducto);
+        jMenuItemGestionarProductos.setText("Gestionar Productos");
+        jMenuItemGestionarProductos.addActionListener(this::jMenuItemGestionarProductosActionPerformed);
+        jMenuProducto.add(jMenuItemGestionarProductos);
 
-        jMenuItem1_VerProductos.setText("Ver Productos");
-        jMenuItem1_VerProductos.addActionListener(this::jMenuItem1_VerProductosActionPerformed);
-        jMenuProducto.add(jMenuItem1_VerProductos);
+        jMenuItemVerProductos.setText("Ver Productos");
+        jMenuItemVerProductos.addActionListener(this::jMenuItemVerProductosActionPerformed);
+        jMenuProducto.add(jMenuItemVerProductos);
 
-        jMenuItem1_ConfigurarPrecios.setText("ConfigurarPrecios");
-        jMenuItem1_ConfigurarPrecios.addActionListener(this::jMenuItem1_ConfigurarPreciosActionPerformed);
-        jMenuProducto.add(jMenuItem1_ConfigurarPrecios);
+        jMenuItemConfigurarPrecios.setText("Configurar Precios");
+        jMenuItemConfigurarPrecios.addActionListener(this::jMenuItemConfigurarPreciosActionPerformed);
+        jMenuProducto.add(jMenuItemConfigurarPrecios);
 
         jMenuBar1.add(jMenuProducto);
 
         jMenuCliente.setText("CLIENTE");
 
-        jMenuItem7_NuevoCliente.setText("Nuevo Cliente");
-        jMenuItem7_NuevoCliente.addActionListener(this::jMenuItem7_NuevoClienteActionPerformed);
-        jMenuCliente.add(jMenuItem7_NuevoCliente);
+        jMenuItemNuevoCliente.setText("Nuevo Cliente");
+        jMenuItemNuevoCliente.addActionListener(this::jMenuItemNuevoClienteActionPerformed);
+        jMenuCliente.add(jMenuItemNuevoCliente);
 
-        jMenuItem8_GestionarClientes.setText("Gestionar Clientes");
-        jMenuItem8_GestionarClientes.addActionListener(this::jMenuItem8_GestionarClientesActionPerformed);
-        jMenuCliente.add(jMenuItem8_GestionarClientes);
+        jMenuItemGestionarClientes.setText("Gestionar Clientes");
+        jMenuItemGestionarClientes.addActionListener(this::jMenuItemGestionarClientesActionPerformed);
+        jMenuCliente.add(jMenuItemGestionarClientes);
 
         jMenuBar1.add(jMenuCliente);
 
@@ -324,9 +329,6 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.add(jMenuUsuario);
 
-        jMenuConfiguracion.setText("CONFIGURACION");
-        jMenuBar1.add(jMenuConfiguracion);
-
         jMenuBanco.setText("BANCO");
         jMenuBar1.add(jMenuBanco);
 
@@ -338,43 +340,46 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuProveedores.setText("PROVEEDORES");
 
-        jMenuItem3_NuevoProveedor.setText("Nuevo Proveedor");
-        jMenuItem3_NuevoProveedor.addActionListener(this::jMenuItem3_NuevoProveedorActionPerformed);
-        jMenuProveedores.add(jMenuItem3_NuevoProveedor);
+        jMenuItemNuevoProveedor.setText("Nuevo Proveedor");
+        jMenuItemNuevoProveedor.addActionListener(this::jMenuItemNuevoProveedorActionPerformed);
+        jMenuProveedores.add(jMenuItemNuevoProveedor);
 
-        jMenuItem4_GestionarProveedores.setText("Gestionar Proveedores");
-        jMenuItem4_GestionarProveedores.addActionListener(this::jMenuItem4_GestionarProveedoresActionPerformed);
-        jMenuProveedores.add(jMenuItem4_GestionarProveedores);
+        jMenuItemGestionarProveedores.setText("Gestionar Proveedores");
+        jMenuItemGestionarProveedores.addActionListener(this::jMenuItemGestionarProveedoresActionPerformed);
+        jMenuProveedores.add(jMenuItemGestionarProveedores);
 
         jMenuBar1.add(jMenuProveedores);
 
         jMenuCompra.setText("COMPRA");
 
-        jMenuItem3_CargarCompra.setText("Cargar Compra");
-        jMenuItem3_CargarCompra.addActionListener(this::jMenuItem3_CargarCompraActionPerformed);
-        jMenuCompra.add(jMenuItem3_CargarCompra);
+        jMenuItemCargarCompra.setText("Cargar Compra");
+        jMenuItemCargarCompra.addActionListener(this::jMenuItemCargarCompraActionPerformed);
+        jMenuCompra.add(jMenuItemCargarCompra);
 
-        jMenuItem4.setText("Historial de Compras");
-        jMenuItem4.addActionListener(this::jMenuItem4ActionPerformed);
-        jMenuCompra.add(jMenuItem4);
+        jMenuItemHistorialCompras.setText("Historial de Compras");
+        jMenuItemHistorialCompras.addActionListener(this::jMenuItemHistorialComprasActionPerformed);
+        jMenuCompra.add(jMenuItemHistorialCompras);
 
         jMenuBar1.add(jMenuCompra);
 
         jMenuVendedor.setText("VENDEDOR");
 
-        jMenuItem9_NuevoVendedor.setText("Nuevo Vendedor");
-        jMenuItem9_NuevoVendedor.addActionListener(this::jMenuItem9_NuevoVendedorActionPerformed);
-        jMenuVendedor.add(jMenuItem9_NuevoVendedor);
+        jMenuItemNuevoVendedor.setText("Nuevo Vendedor");
+        jMenuItemNuevoVendedor.addActionListener(this::jMenuItemNuevoVendedorActionPerformed);
+        jMenuVendedor.add(jMenuItemNuevoVendedor);
 
-        jMenuItem10_GestionarVendedores.setText("Gestionar Vendedores");
-        jMenuItem10_GestionarVendedores.addActionListener(this::jMenuItem10_GestionarVendedoresActionPerformed);
-        jMenuVendedor.add(jMenuItem10_GestionarVendedores);
+        jMenuItemGestionarVendedores.setText("Gestionar Vendedores");
+        jMenuItemGestionarVendedores.addActionListener(this::jMenuItemGestionarVendedoresActionPerformed);
+        jMenuVendedor.add(jMenuItemGestionarVendedores);
 
         jMenuItemComisiones.setText("Comisiones");
         jMenuItemComisiones.addActionListener(this::jMenuItemComisionesActionPerformed);
         jMenuVendedor.add(jMenuItemComisiones);
 
         jMenuBar1.add(jMenuVendedor);
+
+        jMenuConfiguracion.setText("CONFIGURACION");
+        jMenuBar1.add(jMenuConfiguracion);
 
         setJMenuBar(jMenuBar1);
 
@@ -570,11 +575,11 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnCerrarSesionActionPerformed
 
-    private void jMenuItem1_CrearVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1_CrearVentaActionPerformed
+    private void jMenuItemCrearVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCrearVentaActionPerformed
         abrirFormularioVenta();
-    }//GEN-LAST:event_jMenuItem1_CrearVentaActionPerformed
+    }//GEN-LAST:event_jMenuItemCrearVentaActionPerformed
 
-    private void jMenuItem4_NuevoProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4_NuevoProductoActionPerformed
+    private void jMenuItemNuevoProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemNuevoProductoActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar productos.\n\n",
@@ -583,9 +588,9 @@ public class Sistema extends javax.swing.JFrame {
         }else{
             abrirFormularioProducto();
         }
-    }//GEN-LAST:event_jMenuItem4_NuevoProductoActionPerformed
+    }//GEN-LAST:event_jMenuItemNuevoProductoActionPerformed
 
-    private void jMenuItem5_GestionarProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem5_GestionarProductoActionPerformed
+    private void jMenuItemGestionarProductosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGestionarProductosActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar usuarios.\n\n",
@@ -614,7 +619,7 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem5_GestionarProductoActionPerformed
+    }//GEN-LAST:event_jMenuItemGestionarProductosActionPerformed
 
     private void btnProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProductoActionPerformed
         if (!SesionUsuario.esAdministrador()) {
@@ -631,11 +636,11 @@ public class Sistema extends javax.swing.JFrame {
         abrirFrmClientes();
     }//GEN-LAST:event_btnClienteActionPerformed
 
-    private void jMenuItem7_NuevoClienteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem7_NuevoClienteActionPerformed
+    private void jMenuItemNuevoClienteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemNuevoClienteActionPerformed
         abrirFrmClientes();
-    }//GEN-LAST:event_jMenuItem7_NuevoClienteActionPerformed
+    }//GEN-LAST:event_jMenuItemNuevoClienteActionPerformed
 
-    private void jMenuItem1_VerProductosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1_VerProductosActionPerformed
+    private void jMenuItemVerProductosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemVerProductosActionPerformed
         FrmVerProductos verProductos = new FrmVerProductos();
         panelBase.add(verProductos, javax.swing.JLayeredPane.PALETTE_LAYER);
         int x = (panelBase.getWidth() - verProductos.getWidth()) / 2;
@@ -657,9 +662,9 @@ public class Sistema extends javax.swing.JFrame {
             System.err.println("Error al seleccionar ventana: " + e.getMessage());
         }
         panelBase.repaint();
-    }//GEN-LAST:event_jMenuItem1_VerProductosActionPerformed
+    }//GEN-LAST:event_jMenuItemVerProductosActionPerformed
 
-    private void jMenuItem8_GestionarClientesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem8_GestionarClientesActionPerformed
+    private void jMenuItemGestionarClientesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGestionarClientesActionPerformed
         FrmGestionarClientes gestionarClientes = new FrmGestionarClientes();
         panelBase.add(gestionarClientes, javax.swing.JLayeredPane.PALETTE_LAYER);
         int x = (panelBase.getWidth() - gestionarClientes.getWidth()) / 2;
@@ -681,7 +686,7 @@ public class Sistema extends javax.swing.JFrame {
             System.err.println("Error al seleccionar ventana: " + e.getMessage());
         }
         panelBase.repaint();
-    }//GEN-LAST:event_jMenuItem8_GestionarClientesActionPerformed
+    }//GEN-LAST:event_jMenuItemGestionarClientesActionPerformed
 
     private void jMenuItem2_NuevoUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem2_NuevoUsuarioActionPerformed
         if (!SesionUsuario.esAdministrador()) {
@@ -761,7 +766,7 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnCajaAdminActionPerformed
 
-    private void jMenuItem1_ConfigurarPreciosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1_ConfigurarPreciosActionPerformed
+    private void jMenuItemConfigurarPreciosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemConfigurarPreciosActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar productos.\n\n",
@@ -790,9 +795,9 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem1_ConfigurarPreciosActionPerformed
+    }//GEN-LAST:event_jMenuItemConfigurarPreciosActionPerformed
 
-    private void jMenuItem9_NuevoVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem9_NuevoVendedorActionPerformed
+    private void jMenuItemNuevoVendedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemNuevoVendedorActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar vendedores.\n\n",
@@ -821,9 +826,9 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem9_NuevoVendedorActionPerformed
+    }//GEN-LAST:event_jMenuItemNuevoVendedorActionPerformed
 
-    private void jMenuItem10_GestionarVendedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem10_GestionarVendedoresActionPerformed
+    private void jMenuItemGestionarVendedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGestionarVendedoresActionPerformed
          if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar vendedores.\n\n",
@@ -852,35 +857,34 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem10_GestionarVendedoresActionPerformed
+    }//GEN-LAST:event_jMenuItemGestionarVendedoresActionPerformed
 
-    private void miCreditosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_miCreditosActionPerformed
+    private void jMenuItemCreditoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCreditoActionPerformed
         FrmCreditos creditos = new FrmCreditos();
-            panelBase.add(creditos, javax.swing.JLayeredPane.PALETTE_LAYER);
-            int x = (panelBase.getWidth() - creditos.getWidth()) / 2;
-            int y = ((panelBase.getHeight() - creditos.getHeight()) / 2) + 60;
-            creditos.setLocation(x, y);
-            // 4. Evento para traer al frente al hacer clic
-            creditos.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
-                @Override
-                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
-                    panelBase.moveToFront(creditos);
-                }
-            });
-
-            // 5. Mostrar y enfocar
-            creditos.setVisible(true);
-            try {
-                creditos.setSelected(true);
-            } catch (java.beans.PropertyVetoException e) {
-                System.err.println("Error al seleccionar ventana: " + e.getMessage());
+        panelBase.add(creditos, javax.swing.JLayeredPane.PALETTE_LAYER);
+        int x = (panelBase.getWidth() - creditos.getWidth()) / 2;
+        int y = ((panelBase.getHeight() - creditos.getHeight()) / 2) + 60;
+        creditos.setLocation(x, y);
+        // 4. Evento para traer al frente al hacer clic
+        creditos.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+            @Override
+            public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                panelBase.moveToFront(creditos);
             }
-            panelBase.repaint();
-    }//GEN-LAST:event_miCreditosActionPerformed
+        });
+         // 5. Mostrar y enfocar
+        creditos.setVisible(true);
+        try {
+            creditos.setSelected(true);
+        } catch (java.beans.PropertyVetoException e) {
+            System.err.println("Error al seleccionar ventana: " + e.getMessage());
+        }
+        panelBase.repaint();
+    }//GEN-LAST:event_jMenuItemCreditoActionPerformed
 
-    private void jMenuItem1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem1ActionPerformed
+    private void jMenuItemFiltrarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemFiltrarVentaActionPerformed
         // TODO add your handling code here:
-    }//GEN-LAST:event_jMenuItem1ActionPerformed
+    }//GEN-LAST:event_jMenuItemFiltrarVentaActionPerformed
 
     private void jMenuItemComisionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemComisionesActionPerformed
         if (!Modelo.SesionUsuario.esAdministrador()) {
@@ -904,7 +908,7 @@ public class Sistema extends javax.swing.JFrame {
         try { comisiones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
     }//GEN-LAST:event_jMenuItemComisionesActionPerformed
 
-    private void jMenuItem3_NuevoProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3_NuevoProveedorActionPerformed
+    private void jMenuItemNuevoProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemNuevoProveedorActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar usuarios.\n\n",
@@ -933,9 +937,9 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem3_NuevoProveedorActionPerformed
+    }//GEN-LAST:event_jMenuItemNuevoProveedorActionPerformed
 
-    private void jMenuItem4_GestionarProveedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4_GestionarProveedoresActionPerformed
+    private void jMenuItemGestionarProveedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGestionarProveedoresActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden gestionar usuarios.\n\n",
@@ -964,9 +968,9 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem4_GestionarProveedoresActionPerformed
+    }//GEN-LAST:event_jMenuItemGestionarProveedoresActionPerformed
 
-    private void jMenuItem3_CargarCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3_CargarCompraActionPerformed
+    private void jMenuItemCargarCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCargarCompraActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden cargar compras.\n\n",
@@ -994,9 +998,9 @@ public class Sistema extends javax.swing.JFrame {
             }
             panelBase.repaint();
         }
-    }//GEN-LAST:event_jMenuItem3_CargarCompraActionPerformed
+    }//GEN-LAST:event_jMenuItemCargarCompraActionPerformed
 
-    private void jMenuItem3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem3ActionPerformed
+    private void jMenuItemDevolucionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemDevolucionActionPerformed
         FrmDevoluciones devoluciones = new FrmDevoluciones();
         panelBase.add(devoluciones, javax.swing.JLayeredPane.PALETTE_LAYER);
         int x = (panelBase.getWidth() - devoluciones.getWidth()) / 2;
@@ -1010,9 +1014,9 @@ public class Sistema extends javax.swing.JFrame {
         });
         devoluciones.setVisible(true);
         try { devoluciones.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
-    }//GEN-LAST:event_jMenuItem3ActionPerformed
+    }//GEN-LAST:event_jMenuItemDevolucionActionPerformed
 
-    private void jMenuItem4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem4ActionPerformed
+    private void jMenuItemHistorialComprasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemHistorialComprasActionPerformed
         if (!SesionUsuario.esAdministrador()) {
             JOptionPane.showMessageDialog(this,
                 "Solo los administradores pueden ver el historial de compras.\n\n",
@@ -1032,7 +1036,7 @@ public class Sistema extends javax.swing.JFrame {
             frm.setVisible(true);
             try { frm.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
         }
-    }//GEN-LAST:event_jMenuItem4ActionPerformed
+    }//GEN-LAST:event_jMenuItemHistorialComprasActionPerformed
 
     private void jMenuItemCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCancelarVentaActionPerformed
         FrmCancelarVenta frmCancelar = new FrmCancelarVenta();
@@ -1049,8 +1053,8 @@ public class Sistema extends javax.swing.JFrame {
             try { frmCancelar.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
     }//GEN-LAST:event_jMenuItemCancelarVentaActionPerformed
 
-    private void jMenuItem2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItem2ActionPerformed
-         FrmFiltrarVentaProducto FVProducto = new FrmFiltrarVentaProducto();
+    private void jMenuItemFiltrarVentaProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemFiltrarVentaProductoActionPerformed
+        FrmFiltrarVentaProducto FVProducto = new FrmFiltrarVentaProducto();
             panelBase.add(FVProducto, javax.swing.JLayeredPane.PALETTE_LAYER);
             int x = (panelBase.getWidth() - FVProducto.getWidth()) / 2;
             int y = ((panelBase.getHeight() - FVProducto.getHeight()) / 2) + 60;
@@ -1062,7 +1066,22 @@ public class Sistema extends javax.swing.JFrame {
             });
             FVProducto.setVisible(true);
             try { FVProducto.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
-    }//GEN-LAST:event_jMenuItem2ActionPerformed
+    }//GEN-LAST:event_jMenuItemFiltrarVentaProductoActionPerformed
+
+    private void jMenuItemHistorialPagosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemHistorialPagosActionPerformed
+        FrmHistorialPagos historialPagos = new FrmHistorialPagos();
+            panelBase.add(historialPagos, javax.swing.JLayeredPane.PALETTE_LAYER);
+            int x = (panelBase.getWidth() - historialPagos.getWidth()) / 2;
+            int y = ((panelBase.getHeight() - historialPagos.getHeight()) / 2) + 60;
+            historialPagos.setLocation(x, y);
+            historialPagos.addInternalFrameListener(new javax.swing.event.InternalFrameAdapter() {
+                public void internalFrameActivated(javax.swing.event.InternalFrameEvent e) {
+                    panelBase.moveToFront(historialPagos);
+                }
+            });
+            historialPagos.setVisible(true);
+            try { historialPagos.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+    }//GEN-LAST:event_jMenuItemHistorialPagosActionPerformed
 
     /**
      * @param args the command line arguments
@@ -1102,26 +1121,28 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenuCompra;
     private javax.swing.JMenu jMenuConfiguracion;
     private javax.swing.JMenu jMenuGasto;
-    private javax.swing.JMenuItem jMenuItem1;
-    private javax.swing.JMenuItem jMenuItem10_GestionarVendedores;
-    private javax.swing.JMenuItem jMenuItem1_ConfigurarPrecios;
-    private javax.swing.JMenuItem jMenuItem1_CrearVenta;
-    private javax.swing.JMenuItem jMenuItem1_VerProductos;
-    private javax.swing.JMenuItem jMenuItem2;
     private javax.swing.JMenuItem jMenuItem2_NuevoUsuario;
-    private javax.swing.JMenuItem jMenuItem3;
-    private javax.swing.JMenuItem jMenuItem3_CargarCompra;
     private javax.swing.JMenuItem jMenuItem3_GestionarUsuarios;
-    private javax.swing.JMenuItem jMenuItem3_NuevoProveedor;
-    private javax.swing.JMenuItem jMenuItem4;
-    private javax.swing.JMenuItem jMenuItem4_GestionarProveedores;
-    private javax.swing.JMenuItem jMenuItem4_NuevoProducto;
-    private javax.swing.JMenuItem jMenuItem5_GestionarProducto;
-    private javax.swing.JMenuItem jMenuItem7_NuevoCliente;
-    private javax.swing.JMenuItem jMenuItem8_GestionarClientes;
-    private javax.swing.JMenuItem jMenuItem9_NuevoVendedor;
     private javax.swing.JMenuItem jMenuItemCancelarVenta;
+    private javax.swing.JMenuItem jMenuItemCargarCompra;
     private javax.swing.JMenuItem jMenuItemComisiones;
+    private javax.swing.JMenuItem jMenuItemConfigurarPrecios;
+    private javax.swing.JMenuItem jMenuItemCrearVenta;
+    private javax.swing.JMenuItem jMenuItemCredito;
+    private javax.swing.JMenuItem jMenuItemDevolucion;
+    private javax.swing.JMenuItem jMenuItemFiltrarVenta;
+    private javax.swing.JMenuItem jMenuItemFiltrarVentaProducto;
+    private javax.swing.JMenuItem jMenuItemGestionarClientes;
+    private javax.swing.JMenuItem jMenuItemGestionarProductos;
+    private javax.swing.JMenuItem jMenuItemGestionarProveedores;
+    private javax.swing.JMenuItem jMenuItemGestionarVendedores;
+    private javax.swing.JMenuItem jMenuItemHistorialCompras;
+    private javax.swing.JMenuItem jMenuItemHistorialPagos;
+    private javax.swing.JMenuItem jMenuItemNuevoCliente;
+    private javax.swing.JMenuItem jMenuItemNuevoProducto;
+    private javax.swing.JMenuItem jMenuItemNuevoProveedor;
+    private javax.swing.JMenuItem jMenuItemNuevoVendedor;
+    private javax.swing.JMenuItem jMenuItemVerProductos;
     private javax.swing.JMenu jMenuProducto;
     private javax.swing.JMenu jMenuProveedores;
     private javax.swing.JMenu jMenuUsuario;
@@ -1130,7 +1151,6 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenuVenta;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
-    private javax.swing.JMenuItem miCreditos;
     private javax.swing.JLayeredPane panelBase;
     // End of variables declaration//GEN-END:variables
 
