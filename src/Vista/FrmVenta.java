@@ -1,5 +1,6 @@
 package Vista;
 
+import Modelo.CajaDAO;
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
 import Modelo.ComisionesDAO;
@@ -2075,6 +2076,27 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnCancelarVentaActionPerformed
 
     private void btnFacturarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFacturarVentaActionPerformed
+        // Verificar caja abierta
+        CajaDAO cajaDAO = new CajaDAO();
+        if (!cajaDAO.hayCajaAbierta()) {
+            int resp = JOptionPane.showConfirmDialog(this,
+                "No hay una caja abierta.\n¿Desea abrir la caja ahora?",
+                "Caja no abierta", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (resp == JOptionPane.YES_OPTION) {
+                FrmAbrirCaja frm = new FrmAbrirCaja();
+                if (getParent() != null) {
+                    ((javax.swing.JLayeredPane) getParent()).add(frm, javax.swing.JLayeredPane.PALETTE_LAYER);
+                    frm.setLocation(
+                        (getParent().getWidth() - frm.getWidth()) / 2,
+                        (getParent().getHeight() - frm.getHeight()) / 2
+                    );
+                    frm.setVisible(true);
+                    try { frm.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
+                }
+            }
+            return;
+        }
+        
         // Validar que hay productos
         if (modeloTabla.getRowCount() == 0) {
             JOptionPane.showMessageDialog(this,
@@ -2188,6 +2210,41 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
 
                 actualizarStockProductos();
+                
+                // Registrar movimiento en caja o banco
+                String tipoPago = nuevaVenta.getTipoPago();
+                int idUsuario = SesionUsuario.getUsuarioActual() != null 
+                    ? SesionUsuario.getUsuarioActual().getId_usuario() : 0;
+
+                if ("EFECTIVO".equals(tipoPago)) {
+                    cajaDAO.registrarMovimiento("INGRESO", "VENTA",
+                        "Venta #" + nuevaVenta.getIdVenta(),
+                        nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
+
+                } else if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
+                    // Pedir cuenta bancaria
+                    List<CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
+                    if (cuentas.isEmpty()) {
+                        JOptionPane.showMessageDialog(this,
+                            "No hay cuentas bancarias registradas.\nRegistre una cuenta en el módulo BANCO.",
+                            "Sin cuentas", JOptionPane.WARNING_MESSAGE);
+                    } else {
+                        String[] opciones = cuentas.stream()
+                            .map(c -> c.banco + " - " + c.numeroCuenta)
+                            .toArray(String[]::new);
+                        int seleccion = JOptionPane.showOptionDialog(this,
+                            "¿A qué cuenta ingresa el pago?",
+                            "Seleccionar Cuenta Bancaria",
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                            null, opciones, opciones[0]);
+                        if (seleccion >= 0) {
+                            CajaDAO.CuentaBancoRow cuenta = cuentas.get(seleccion);
+                            cajaDAO.registrarMovimientoBanco(cuenta.idCuenta, "INGRESO", "VENTA",
+                                "Venta #" + nuevaVenta.getIdVenta(),
+                                nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
+                        }
+                    }
+                }
 
                 JOptionPane.showMessageDialog(this,
                     "¡VENTA REGISTRADA EXITOSAMENTE!\n\n" +
