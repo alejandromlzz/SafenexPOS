@@ -106,6 +106,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItemNuevoUsuario = new javax.swing.JMenuItem();
         jMenuItemGestionarUsuarios = new javax.swing.JMenuItem();
         jMenuBanco = new javax.swing.JMenu();
+        jMenuItemBanco = new javax.swing.JMenuItem();
         jMenuGasto = new javax.swing.JMenu();
         jMenuVale = new javax.swing.JMenu();
         jMenuProveedores = new javax.swing.JMenu();
@@ -253,41 +254,41 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuVenta.setText("VENTA");
 
-        jMenuItemCrearVenta.setText("CREAR VENTA");
+        jMenuItemCrearVenta.setText("Crear  Venta");
         jMenuItemCrearVenta.addActionListener(this::jMenuItemCrearVentaActionPerformed);
         jMenuVenta.add(jMenuItemCrearVenta);
 
-        jMenuItemFiltrarVenta.setText("FILTRAR VENTA");
+        jMenuItemFiltrarVenta.setText("Filtrar Venta");
         jMenuItemFiltrarVenta.addActionListener(this::jMenuItemFiltrarVentaActionPerformed);
         jMenuVenta.add(jMenuItemFiltrarVenta);
 
-        jMenuItemFiltrarVentaProducto.setText("FILTRAR VENTA POR PRODUCTO");
+        jMenuItemFiltrarVentaProducto.setText("Filtrar Venta Por Producto");
         jMenuItemFiltrarVentaProducto.addActionListener(this::jMenuItemFiltrarVentaProductoActionPerformed);
         jMenuVenta.add(jMenuItemFiltrarVentaProducto);
 
-        jMenuItemDevolucion.setText("DEVOLUCION");
+        jMenuItemDevolucion.setText("Devolucion");
         jMenuItemDevolucion.addActionListener(this::jMenuItemDevolucionActionPerformed);
         jMenuVenta.add(jMenuItemDevolucion);
 
-        jMenuItemCancelarVenta.setText("CANCELAR VENTA");
+        jMenuItemCancelarVenta.setText("Cancelar Venta");
         jMenuItemCancelarVenta.addActionListener(this::jMenuItemCancelarVentaActionPerformed);
         jMenuVenta.add(jMenuItemCancelarVenta);
 
-        jMenuItemCredito.setText("CREDITO");
+        jMenuItemCredito.setText("Credito");
         jMenuItemCredito.addActionListener(this::jMenuItemCreditoActionPerformed);
         jMenuVenta.add(jMenuItemCredito);
 
-        jMenuItemHistorialPagos.setText("HISTORIAL DE PAGOS");
+        jMenuItemHistorialPagos.setText("Historial de Pagos");
         jMenuItemHistorialPagos.addActionListener(this::jMenuItemHistorialPagosActionPerformed);
         jMenuVenta.add(jMenuItemHistorialPagos);
 
         jMenuCaja.setText("CAJA");
 
-        jMenuItemAbrirCaja.setText("ABRIR CAJA");
+        jMenuItemAbrirCaja.setText("Abrir  Caja");
         jMenuItemAbrirCaja.addActionListener(this::jMenuItemAbrirCajaActionPerformed);
         jMenuCaja.add(jMenuItemAbrirCaja);
 
-        jMenuItemCerrarCaja.setText("CERRAR CAJA");
+        jMenuItemCerrarCaja.setText("Cerrar Caja");
         jMenuCaja.add(jMenuItemCerrarCaja);
 
         jMenuVenta.add(jMenuCaja);
@@ -340,6 +341,11 @@ public class Sistema extends javax.swing.JFrame {
         jMenuBar1.add(jMenuUsuario);
 
         jMenuBanco.setText("BANCO");
+
+        jMenuItemBanco.setText("Ver Cuentas");
+        jMenuItemBanco.addActionListener(this::jMenuItemBancoActionPerformed);
+        jMenuBanco.add(jMenuItemBanco);
+
         jMenuBar1.add(jMenuBanco);
 
         jMenuGasto.setText("GASTO");
@@ -674,6 +680,17 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItemAbrirCajaActionPerformed
 
+    private void jMenuItemBancoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemBancoActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden ver las cuentas de bancos.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmBanco());
+        }
+    }//GEN-LAST:event_jMenuItemBancoActionPerformed
+
     public static void main(String args[]) {
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
@@ -711,6 +728,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenuConfiguracion;
     private javax.swing.JMenu jMenuGasto;
     private javax.swing.JMenuItem jMenuItemAbrirCaja;
+    private javax.swing.JMenuItem jMenuItemBanco;
     private javax.swing.JMenuItem jMenuItemCancelarVenta;
     private javax.swing.JMenuItem jMenuItemCargarCompra;
     private javax.swing.JMenuItem jMenuItemCerrarCaja;

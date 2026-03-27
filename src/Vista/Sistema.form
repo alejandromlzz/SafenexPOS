@@ -16,7 +16,7 @@
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemCrearVenta">
               <Properties>
-                <Property name="text" type="java.lang.String" value="CREAR VENTA"/>
+                <Property name="text" type="java.lang.String" value="Crear  Venta"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemCrearVentaActionPerformed"/>
@@ -24,7 +24,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemFiltrarVenta">
               <Properties>
-                <Property name="text" type="java.lang.String" value="FILTRAR VENTA"/>
+                <Property name="text" type="java.lang.String" value="Filtrar Venta"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemFiltrarVentaActionPerformed"/>
@@ -32,7 +32,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemFiltrarVentaProducto">
               <Properties>
-                <Property name="text" type="java.lang.String" value="FILTRAR VENTA POR PRODUCTO"/>
+                <Property name="text" type="java.lang.String" value="Filtrar Venta Por Producto"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemFiltrarVentaProductoActionPerformed"/>
@@ -40,7 +40,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemDevolucion">
               <Properties>
-                <Property name="text" type="java.lang.String" value="DEVOLUCION"/>
+                <Property name="text" type="java.lang.String" value="Devolucion"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemDevolucionActionPerformed"/>
@@ -48,7 +48,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemCancelarVenta">
               <Properties>
-                <Property name="text" type="java.lang.String" value="CANCELAR VENTA"/>
+                <Property name="text" type="java.lang.String" value="Cancelar Venta"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemCancelarVentaActionPerformed"/>
@@ -56,7 +56,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemCredito">
               <Properties>
-                <Property name="text" type="java.lang.String" value="CREDITO"/>
+                <Property name="text" type="java.lang.String" value="Credito"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemCreditoActionPerformed"/>
@@ -64,7 +64,7 @@
             </MenuItem>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemHistorialPagos">
               <Properties>
-                <Property name="text" type="java.lang.String" value="HISTORIAL DE PAGOS"/>
+                <Property name="text" type="java.lang.String" value="Historial de Pagos"/>
               </Properties>
               <Events>
                 <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemHistorialPagosActionPerformed"/>
@@ -77,7 +77,7 @@
               <SubComponents>
                 <MenuItem class="javax.swing.JMenuItem" name="jMenuItemAbrirCaja">
                   <Properties>
-                    <Property name="text" type="java.lang.String" value="ABRIR CAJA"/>
+                    <Property name="text" type="java.lang.String" value="Abrir  Caja"/>
                   </Properties>
                   <Events>
                     <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemAbrirCajaActionPerformed"/>
@@ -85,7 +85,7 @@
                 </MenuItem>
                 <MenuItem class="javax.swing.JMenuItem" name="jMenuItemCerrarCaja">
                   <Properties>
-                    <Property name="text" type="java.lang.String" value="CERRAR CAJA"/>
+                    <Property name="text" type="java.lang.String" value="Cerrar Caja"/>
                   </Properties>
                 </MenuItem>
               </SubComponents>
@@ -184,6 +184,16 @@
           <Properties>
             <Property name="text" type="java.lang.String" value="BANCO"/>
           </Properties>
+          <SubComponents>
+            <MenuItem class="javax.swing.JMenuItem" name="jMenuItemBanco">
+              <Properties>
+                <Property name="text" type="java.lang.String" value="Ver Cuentas"/>
+              </Properties>
+              <Events>
+                <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuItemBancoActionPerformed"/>
+              </Events>
+            </MenuItem>
+          </SubComponents>
         </Menu>
         <Menu class="javax.swing.JMenu" name="jMenuGasto">
           <Properties>
