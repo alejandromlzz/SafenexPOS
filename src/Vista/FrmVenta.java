@@ -2196,6 +2196,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             } else {
                 nuevaVenta.setEstadoPago("PAGADO");
             }
+            
+            // Antes de insertar — validar cuenta si es QR o transferencia
+            if ("TRANSFERENCIA".equals(nuevaVenta.getTipoPago()) || "QR".equals(nuevaVenta.getTipoPago())) {
+                List<CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
+                if (cuentas.isEmpty()) {
+                    JOptionPane.showMessageDialog(this,
+                        "No hay cuentas bancarias registradas.\nRegistre una en el módulo BANCO.",
+                        "Sin cuentas", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+            }
 
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
@@ -2222,28 +2233,28 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                         nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
 
                 } else if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
-                    // Pedir cuenta bancaria
                     List<CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
                     if (cuentas.isEmpty()) {
                         JOptionPane.showMessageDialog(this,
                             "No hay cuentas bancarias registradas.\nRegistre una cuenta en el módulo BANCO.",
                             "Sin cuentas", JOptionPane.WARNING_MESSAGE);
-                    } else {
-                        String[] opciones = cuentas.stream()
-                            .map(c -> c.banco + " - " + c.numeroCuenta)
-                            .toArray(String[]::new);
-                        int seleccion = JOptionPane.showOptionDialog(this,
-                            "¿A qué cuenta ingresa el pago?",
-                            "Seleccionar Cuenta Bancaria",
-                            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-                            null, opciones, opciones[0]);
-                        if (seleccion >= 0) {
-                            CajaDAO.CuentaBancoRow cuenta = cuentas.get(seleccion);
-                            cajaDAO.registrarMovimientoBanco(cuenta.idCuenta, "INGRESO", "VENTA",
-                                "Venta #" + nuevaVenta.getIdVenta(),
-                                nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
-                        }
+                        return; // ← bloquea la venta
                     }
+                    String[] opciones = cuentas.stream()
+                        .map(c -> c.banco + " - " + c.numeroCuenta)
+                        .toArray(String[]::new);
+                    int seleccion = JOptionPane.showOptionDialog(this,
+                        "¿A qué cuenta ingresa el pago?",
+                        "Seleccionar Cuenta Bancaria",
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                        null, opciones, opciones[0]);
+
+                    if (seleccion < 0) return; // ← canceló, bloquea la venta
+
+                    CajaDAO.CuentaBancoRow cuenta = cuentas.get(seleccion);
+                    cajaDAO.registrarMovimientoBanco(cuenta.idCuenta, "INGRESO", "VENTA",
+                        "Venta #" + nuevaVenta.getIdVenta(),
+                        nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
                 }
 
                 JOptionPane.showMessageDialog(this,
