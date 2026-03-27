@@ -305,8 +305,14 @@ public class CajaDAO {
     }
 
     public List<CuentaBancoRow> getCuentasBanco() {
+        return getCuentasBanco(true); // por defecto solo activas
+    }
+
+    public List<CuentaBancoRow> getCuentasBanco(boolean soloActivas) {
         List<CuentaBancoRow> lista = new ArrayList<>();
-        String sql = "SELECT * FROM cuentas_banco WHERE activo = TRUE ORDER BY banco";
+        String sql = soloActivas
+            ? "SELECT * FROM cuentas_banco WHERE activo = TRUE ORDER BY banco"
+            : "SELECT * FROM cuentas_banco ORDER BY banco";
         try (PreparedStatement ps = connection.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
