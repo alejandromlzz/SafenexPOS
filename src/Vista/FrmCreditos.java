@@ -216,8 +216,25 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
               LEFT JOIN pagos_credito p ON p.id_venta = v.id_venta
              WHERE v.tipo_pago = 'CREDITO'
         """);
-
+        
         java.util.List<Object> params = new java.util.ArrayList<>();
+
+        // Obtener fecha de apertura de la caja abierta
+        Modelo.CajaDAO cajaDAO = new Modelo.CajaDAO();
+        java.time.LocalDate fechaApertura = null;
+        if (cajaDAO.hayCajaAbierta()) {
+            String sqlFecha = "SELECT fecha_apertura::date FROM cajas WHERE estado = 'ABIERTA' LIMIT 1";
+            try (java.sql.Connection con = Modelo.Conexion.getConnection();
+                 java.sql.PreparedStatement ps = con.prepareStatement(sqlFecha);
+                 java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) fechaApertura = rs.getDate(1).toLocalDate();
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+        
+        if (fechaApertura != null) {
+            sql.append(" AND v.fecha::date = ? ");
+            params.add(java.sql.Date.valueOf(fechaApertura));
+        }
 
         // Filtro cliente
         String cliente = txtFiltroCliente.getText().trim();
@@ -292,9 +309,17 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
     }
 
     private void registrarPago() {
+        // Verificar caja abierta
+        Modelo.CajaDAO cajaDAO = new Modelo.CajaDAO();
+        if (!cajaDAO.hayCajaAbierta()) {
+            JOptionPane.showMessageDialog(this,
+                "No hay una caja abierta.\nDebe abrir la caja antes de registrar pagos.",
+                "Caja cerrada", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         int fila = tablaCreditos.getSelectedRow();
         if (fila == -1) return;
-
         int idVenta = (int) modeloCreditos.getValueAt(fila, 0);
         String cliente = modeloCreditos.getValueAt(fila, 2).toString();
         double saldo = (double) modeloCreditos.getValueAt(fila, 6);
@@ -304,6 +329,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             return;
         }
 
+        // Pedir monto
         javax.swing.JTextField txtMonto = new javax.swing.JTextField();
         txtMonto.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override
@@ -312,34 +338,32 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                 if (!texto.isEmpty()) {
                     try {
                         long valor = Long.parseLong(texto);
-                        int pos = txtMonto.getCaretPosition();
                         txtMonto.setText(Util.GsFormatter.format(valor));
-                        // mantener cursor al final
                         txtMonto.setCaretPosition(txtMonto.getText().length());
-                    } catch (NumberFormatException ex) {
-                        // ignorar
-                    }
+                    } catch (NumberFormatException ex) {}
                 }
             }
             @Override
             public void keyTyped(java.awt.event.KeyEvent e) {
                 char c = e.getKeyChar();
-                if (!Character.isDigit(c) && c != java.awt.event.KeyEvent.VK_BACK_SPACE) {
+                if (!Character.isDigit(c) && c != java.awt.event.KeyEvent.VK_BACK_SPACE)
                     e.consume();
-                }
             }
         });
+
+        // Pedir tipo de pago
+        javax.swing.JComboBox<String> cmbTipoPago = new javax.swing.JComboBox<>(
+            new String[]{"EFECTIVO", "TRANSFERENCIA", "QR"});
 
         Object[] message = {
             "Cliente: " + cliente,
             "Saldo pendiente: " + Util.GsFormatter.format((long) saldo) + " Gs",
-            "Monto a pagar:",
-            txtMonto
+            "Tipo de pago:", cmbTipoPago,
+            "Monto a pagar:", txtMonto
         };
 
-        int opcion = JOptionPane.showConfirmDialog(this, message, 
+        int opcion = JOptionPane.showConfirmDialog(this, message,
             "Registrar Pago", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-
         if (opcion != JOptionPane.OK_OPTION) return;
 
         String input = txtMonto.getText().replace(".", "").trim();
@@ -347,12 +371,16 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
 
         double monto;
         try {
-            monto = Double.parseDouble(input.replace(".", "").replace(",", ".").trim());
+            monto = Double.parseDouble(input);
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "Monto inválido.");
             return;
         }
 
+        if (monto <= 0) {
+            JOptionPane.showMessageDialog(this, "El monto debe ser mayor a 0.");
+            return;
+        }
         if (monto > saldo) {
             JOptionPane.showMessageDialog(this,
                 "El monto no puede superar el saldo de " +
@@ -360,24 +388,65 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             return;
         }
 
+        String tipoPago = cmbTipoPago.getSelectedItem().toString();
+
+        // Si es transferencia o QR, pedir cuenta bancaria
+        Modelo.CajaDAO.CuentaBancoRow cuentaSeleccionada = null;
+        if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
+            java.util.List<Modelo.CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
+            if (cuentas.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No hay cuentas bancarias registradas.\nRegistre una en el módulo BANCO.",
+                    "Sin cuentas", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String[] opciones = cuentas.stream()
+                .map(c -> c.banco + " - " + c.numeroCuenta)
+                .toArray(String[]::new);
+            int sel = JOptionPane.showOptionDialog(this,
+                "¿A qué cuenta ingresa el pago?",
+                "Seleccionar Cuenta",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, opciones, opciones[0]);
+            if (sel < 0) return;
+            cuentaSeleccionada = cuentas.get(sel);
+        }
+
+        int idUsuario = Modelo.SesionUsuario.getUsuarioActual() != null
+            ? Modelo.SesionUsuario.getUsuarioActual().getId_usuario() : 0;
+
+        // Registrar pago
         String sqlPago = """
             INSERT INTO pagos_credito (id_venta, monto_pagado, tipo_pago, registrado_por)
-            VALUES (?, ?, 'EFECTIVO', ?)
+            VALUES (?, ?, ?, ?)
         """;
-
         try (java.sql.Connection con = Modelo.Conexion.getConnection();
              java.sql.PreparedStatement ps = con.prepareStatement(sqlPago)) {
             ps.setInt(1, idVenta);
             ps.setDouble(2, monto);
-            ps.setString(3, Modelo.SesionUsuario.getNombreCompleto());
+            ps.setString(3, tipoPago);
+            ps.setString(4, Modelo.SesionUsuario.getNombreCompleto());
             ps.executeUpdate();
 
+            // Actualizar estado si quedó saldado
             if (monto >= saldo) {
                 String sqlUpdate = "UPDATE ventas SET estado_pago = 'PAGADO' WHERE id_venta = ?";
-                try (java.sql.PreparedStatement psUpdate = con.prepareStatement(sqlUpdate)) {
-                    psUpdate.setInt(1, idVenta);
-                    psUpdate.executeUpdate();
+                try (java.sql.PreparedStatement psU = con.prepareStatement(sqlUpdate)) {
+                    psU.setInt(1, idVenta);
+                    psU.executeUpdate();
                 }
+            }
+
+            // Registrar en caja o banco
+            if ("EFECTIVO".equals(tipoPago)) {
+                cajaDAO.registrarMovimiento("INGRESO", "COBRO_CREDITO",
+                    "Crédito venta #" + idVenta + " - " + cliente,
+                    monto, idVenta, idUsuario);
+            } else if (cuentaSeleccionada != null) {
+                cajaDAO.registrarMovimientoBanco(cuentaSeleccionada.idCuenta,
+                    "INGRESO", "COBRO_CREDITO",
+                    "Crédito venta #" + idVenta + " - " + cliente,
+                    monto, idVenta, idUsuario);
             }
 
             JOptionPane.showMessageDialog(this, "Pago registrado correctamente.");
