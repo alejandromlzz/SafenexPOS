@@ -440,6 +440,45 @@ public class CajaDAO {
             try { connection.setAutoCommit(true); } catch (SQLException ex) {}
         }
     }
+    
+    public boolean registrarGastoBanco(String categoria, String descripcion, double monto, int idUsuario, int idCuenta) {
+        int idCaja = getIdCajaAbierta();
+        if (idCaja == -1) return false;
+        try {
+            connection.setAutoCommit(false);
+
+            // Insertar gasto
+            String sqlGasto = """
+                INSERT INTO gastos (categoria, descripcion, monto, id_usuario, id_caja)
+                VALUES (?, ?, ?, ?, ?)
+            """;
+            int idGasto = 0;
+            try (PreparedStatement ps = connection.prepareStatement(sqlGasto, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, categoria);
+                ps.setString(2, descripcion);
+                ps.setDouble(3, monto);
+                ps.setInt(4, idUsuario);
+                ps.setInt(5, idCaja);
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) idGasto = rs.getInt(1);
+                }
+            }
+
+            // Registrar egreso en movimientos_banco
+            registrarMovimientoBanco(idCuenta, "EGRESO", "GASTO",
+                categoria + ": " + descripcion, monto, idGasto, idUsuario);
+
+            connection.commit();
+            return true;
+        } catch (SQLException e) {
+            try { connection.rollback(); } catch (SQLException ex) {}
+            System.err.println("Error registrando gasto banco: " + e.getMessage());
+            return false;
+        } finally {
+            try { connection.setAutoCommit(true); } catch (SQLException ex) {}
+        }
+    }
 
     public static class GastoRow {
         public int idGasto;
