@@ -14,6 +14,7 @@ import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLayeredPane;
 import javax.swing.JOptionPane;
@@ -164,42 +165,94 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
     private void marcarPagado() {
         int fila = tablaComisiones.getSelectedRow();
         if (fila == -1) return;
- 
+
         String estado = modeloComisiones.getValueAt(fila, 7).toString();
         if ("PAGADO".equals(estado)) {
             JOptionPane.showMessageDialog(this, "Esta comisión ya fue pagada.");
             return;
         }
-        
         if ("VENTA_CANCELADA".equals(estado)) {
-            JOptionPane.showMessageDialog(this, 
-                "No se puede marcar como pagada.\nLa venta fue cancelada.", 
+            JOptionPane.showMessageDialog(this,
+                "No se puede marcar como pagada.\nLa venta fue cancelada.",
                 "No permitido", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
         if ("VENTA_DEVUELTA".equals(estado)) {
             JOptionPane.showMessageDialog(this,
                 "No se puede marcar como pagada.\nLa venta tuvo una devolución completa.",
                 "No permitido", JOptionPane.WARNING_MESSAGE);
             return;
         }
- 
+
+        // Verificar caja abierta
+        Modelo.CajaDAO cajaDAO = new Modelo.CajaDAO();
+        if (!cajaDAO.hayCajaAbierta()) {
+            JOptionPane.showMessageDialog(this,
+                "No hay una caja abierta.\nDebe abrir la caja antes de pagar comisiones.",
+                "Caja cerrada", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         int idComision = (int) modeloComisiones.getValueAt(fila, 0);
+        int idVenta    = (int) modeloComisiones.getValueAt(fila, 1);
         String vendedor = modeloComisiones.getValueAt(fila, 2).toString();
         double comisionGs = (double) modeloComisiones.getValueAt(fila, 5);
- 
+
+        // Pedir tipo de pago
+        JComboBox<String> cmbTipo = new JComboBox<>(
+            new String[]{"EFECTIVO", "TRANSFERENCIA"});
+
         int confirm = JOptionPane.showConfirmDialog(this,
-            "¿Marcar como PAGADA la comisión de " + vendedor + "?\n" +
-            "Monto: " + GsFormatter.format((long) comisionGs) + " Gs",
-            "Confirmar Pago",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.QUESTION_MESSAGE);
- 
-        if (confirm != JOptionPane.YES_OPTION) return;
- 
+            new Object[]{
+                "Vendedor: " + vendedor,
+                "Monto: " + GsFormatter.format((long) comisionGs) + " Gs",
+                "Forma de pago:", cmbTipo
+            },
+            "Pagar Comisión", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+        if (confirm != JOptionPane.OK_OPTION) return;
+
+        String tipoPago = cmbTipo.getSelectedItem().toString();
+
+        // Si transferencia, pedir cuenta
+        Modelo.CajaDAO.CuentaBancoRow cuentaSeleccionada = null;
+        if ("TRANSFERENCIA".equals(tipoPago)) {
+            java.util.List<Modelo.CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
+            if (cuentas.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No hay cuentas bancarias registradas.",
+                    "Sin cuentas", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String[] opciones = cuentas.stream()
+                .map(c -> c.banco + " - " + c.numeroCuenta)
+                .toArray(String[]::new);
+            int sel = JOptionPane.showOptionDialog(this,
+                "¿De qué cuenta sale el pago?",
+                "Seleccionar Cuenta",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, opciones, opciones[0]);
+            if (sel < 0) return;
+            cuentaSeleccionada = cuentas.get(sel);
+        }
+
+        int idUsuario = Modelo.SesionUsuario.getUsuarioActual() != null
+            ? Modelo.SesionUsuario.getUsuarioActual().getId_usuario() : 0;
+
         if (comisionesDAO.marcarPagado(idComision)) {
-            JOptionPane.showMessageDialog(this, "Comisión marcada como pagada.");
+            // Registrar egreso en caja o banco
+            if ("EFECTIVO".equals(tipoPago)) {
+                cajaDAO.registrarMovimiento("EGRESO", "COMISION",
+                    "Comisión vendedor: " + vendedor + " - Venta #" + idVenta,
+                    comisionGs, idComision, idUsuario);
+            } else if (cuentaSeleccionada != null) {
+                cajaDAO.registrarMovimientoBanco(cuentaSeleccionada.idCuenta,
+                    "EGRESO", "COMISION",
+                    "Comisión vendedor: " + vendedor + " - Venta #" + idVenta,
+                    comisionGs, idComision, idUsuario);
+            }
+
+            JOptionPane.showMessageDialog(this, "Comisión pagada correctamente.");
             cargarComisiones();
         } else {
             JOptionPane.showMessageDialog(this, "Error al marcar como pagada.");
