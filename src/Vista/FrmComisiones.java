@@ -36,36 +36,29 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         cargarComisiones();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
-        
-        btnFiltrar1.addActionListener(e -> cargarComisiones());
-        btnLimpiar.addActionListener(e -> {
-            cmbVendedor.setSelectedIndex(0);
-            cmbEstado.setSelectedIndex(0);
-            cargarComisiones();
-        });
     }
  
     private void inicializarTabla() {
         modeloComisiones = new DefaultTableModel(
             new Object[][]{},
-            new String[]{"ID_COMISION", "ID_VENTA", "VENDEDOR", "% COMISION",
-                         "MONTO VENTA", "COMISION GS", "FECHA", "ESTADO", "FECHA PAGO"}
+            new String[]{"ID_COMISION", "ID_VENTA", "VENDEDOR", "%_COMISION",
+                         "MONTO_VENTA", "COMISION_GS", "FECHA", "ESTADO", "FECHA_PAGO"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
-        tablaComisiones.setModel(modeloComisiones);
+        tblComisiones.setModel(modeloComisiones);
  
        // Ocultar solo ID_COMISION
-        tablaComisiones.getColumnModel().getColumn(0).setMinWidth(0);
-        tablaComisiones.getColumnModel().getColumn(0).setMaxWidth(0);
+        tblComisiones.getColumnModel().getColumn(0).setMinWidth(0);
+        tblComisiones.getColumnModel().getColumn(0).setMaxWidth(0);
 
         // Ajustar ancho de ID_VENTA
-        tablaComisiones.getColumnModel().getColumn(1).setPreferredWidth(70);
-        tablaComisiones.getColumnModel().getColumn(1).setMinWidth(70);
-        tablaComisiones.getColumnModel().getColumn(1).setMaxWidth(70);
+        tblComisiones.getColumnModel().getColumn(1).setPreferredWidth(70);
+        tblComisiones.getColumnModel().getColumn(1).setMinWidth(70);
+        tblComisiones.getColumnModel().getColumn(1).setMaxWidth(70);
  
         // Renderer con colores y formato
-        tablaComisiones.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+        tblComisiones.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(
                     JTable table, Object value, boolean isSelected,
@@ -84,26 +77,16 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
                 // Renderer
                 Object estado = table.getModel().getValueAt(row, 7);
                 if ("PAGADO".equals(estado)) {
-                    setBackground(new Color(200, 255, 200)); // verde
-                } else if ("VENTA_CANCELADA".equals(estado)) {
-                    setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180)); // rojo
-                } else if ("VENTA_DEVUELTA".equals(estado)) {
-                    setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180)); // rojo
-                }else {
-                    setBackground(new Color(255, 255, 180)); // amarillo pendiente
+                  setBackground(new Color(200, 255, 200));
+                } else if ("VENTA_CANCELADA".equals(estado) || "VENTA_DEVUELTA".equals(estado)) {
+                    setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180));
+                } else {
+                    setBackground(new Color(255, 255, 180));
                 }
                 if (isSelected) setBackground(table.getSelectionBackground());
                 return this;
             }
-        });
- 
-        // Doble clic para marcar como pagado
-        tablaComisiones.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) marcarPagado();
-            }
-        });
+        }); 
     }
  
     private void cargarVendedores() {
@@ -156,14 +139,15 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
                 estadoMostrar,
                 r.fechaPago
             });
-            if (!r.pagado && !"VENTA_CANCELADA".equals(r.estado)) 
+            if (!r.pagado && "ACTIVA".equals(r.estado)){ 
                 totalPendiente += r.comisionGs;
+            }
         }
         lblTotalPendiente.setText("TOTAL PENDIENTE: " + GsFormatter.format((long) totalPendiente) + " Gs");
     }
  
     private void marcarPagado() {
-        int fila = tablaComisiones.getSelectedRow();
+        int fila = tblComisiones.getSelectedRow();
         if (fila == -1) return;
 
         String estado = modeloComisiones.getValueAt(fila, 7).toString();
@@ -281,7 +265,7 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
     public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
         super.setMaximum(maximum);
         javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel1, jScrollPane1, tablaComisiones);
+            Util.TableMaximizeUtil.ajustar(jPanel1, jScrollPane1, tblComisiones);
         });
     }
 
@@ -296,13 +280,13 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
 
         jPanel1 = new javax.swing.JPanel();
         jScrollPane1 = new javax.swing.JScrollPane();
-        tablaComisiones = new javax.swing.JTable();
+        tblComisiones = new javax.swing.JTable();
         jPanel2 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
         cmbVendedor = new javax.swing.JComboBox<>();
         cmbEstado = new javax.swing.JComboBox<>();
-        btnFiltrar1 = new javax.swing.JButton();
+        btnFiltrar = new javax.swing.JButton();
         btnLimpiar = new javax.swing.JButton();
         btnExportarExcel = new javax.swing.JButton();
         btnExportarPdf = new javax.swing.JButton();
@@ -318,18 +302,31 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        tablaComisiones.setModel(new javax.swing.table.DefaultTableModel(
+        tblComisiones.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "ID_VENTA", "VENDEDOR", "%_COMISION", "MONTO_VENTA", "COMISION_GS", "FECHA", "ESTADO", "FECHA_PAGO"
             }
-        ));
-        jScrollPane1.setViewportView(tablaComisiones);
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tblComisiones.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblComisionesMouseClicked(evt);
+            }
+        });
+        jScrollPane1.setViewportView(tblComisiones);
 
         jPanel1.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 390));
 
@@ -353,10 +350,12 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
         jPanel2.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 10, 150, 20));
 
-        btnFiltrar1.setText("FILTRAR");
-        jPanel2.add(btnFiltrar1, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 50, 130, 40));
+        btnFiltrar.setText("FILTRAR");
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
+        jPanel2.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 50, 130, 40));
 
         btnLimpiar.setText("LIMPIAR");
+        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
         jPanel2.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 50, 120, 40));
 
         btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
@@ -390,7 +389,7 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
             if (!ruta.endsWith(".xlsx")) ruta += ".xlsx";
 
             try {
-                ExportadorExcel.exportar(tablaComisiones, ruta);
+                ExportadorExcel.exportar(tblComisiones, ruta);
                 JOptionPane.showMessageDialog(this, "Excel creado exitosamente");
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
@@ -407,7 +406,7 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
             if (!ruta.endsWith(".pdf")) ruta += ".pdf";
 
             try {
-                ExportadorPDF.exportar(tablaComisiones, ruta, "LISTA DE USUARIOS");
+                ExportadorPDF.exportar(tblComisiones, ruta, "LISTA DE USUARIOS");
                 JOptionPane.showMessageDialog(this, "PDF creado exitosamente");
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
@@ -415,11 +414,24 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btnExportarPdfActionPerformed
 
+    private void tblComisionesMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblComisionesMouseClicked
+        if (evt.getClickCount() == 2) marcarPagado(); // Doble clic para marcar como pagado
+    }//GEN-LAST:event_tblComisionesMouseClicked
+
+    private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
+        cargarComisiones();
+    }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        cmbVendedor.setSelectedIndex(0);
+        cmbEstado.setSelectedIndex(0);
+        cargarComisiones();
+    }//GEN-LAST:event_btnLimpiarActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExportarExcel;
     private javax.swing.JButton btnExportarPdf;
-    private javax.swing.JButton btnFiltrar1;
+    private javax.swing.JButton btnFiltrar;
     private javax.swing.JButton btnLimpiar;
     private javax.swing.JComboBox<String> cmbEstado;
     private javax.swing.JComboBox<String> cmbVendedor;
@@ -430,6 +442,6 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
     private javax.swing.JPanel jPanel3;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JLabel lblTotalPendiente;
-    private javax.swing.JTable tablaComisiones;
+    private javax.swing.JTable tblComisiones;
     // End of variables declaration//GEN-END:variables
 }
