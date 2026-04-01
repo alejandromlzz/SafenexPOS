@@ -7,80 +7,51 @@ import java.util.List;
 
 public class ComisionesDAO {
 
-    private final Connection connection;
-
-    public ComisionesDAO() {
-        this.connection = Conexion.getConnection();
-    }
-
-    // ======== Row para tabla de comisiones ========
     public static class ComisionRow {
-        public int idComision;
-        public int idVenta;
-        public String vendedor;
-        public double porcentaje;
-        public double montoVenta;
-        public double comisionGs;
-        public LocalDateTime fecha;
+        public int idComision, idVenta;
+        public String vendedor, estado;
+        public double porcentaje, montoVenta, comisionGs;
+        public LocalDateTime fecha, fechaPago;
         public boolean pagado;
-        public LocalDateTime fechaPago;
-        public String estado;
 
         public ComisionRow(int idComision, int idVenta, String vendedor,
                            double porcentaje, double montoVenta, double comisionGs,
                            LocalDateTime fecha, boolean pagado, LocalDateTime fechaPago, String estado) {
-            this.idComision = idComision;
-            this.idVenta = idVenta;
-            this.vendedor = vendedor;
-            this.porcentaje = porcentaje;
-            this.montoVenta = montoVenta;
-            this.comisionGs = comisionGs;
-            this.fecha = fecha;
-            this.pagado = pagado;
-            this.fechaPago = fechaPago;
-            this.estado = estado;
+            this.idComision = idComision; this.idVenta = idVenta; this.vendedor = vendedor;
+            this.porcentaje = porcentaje; this.montoVenta = montoVenta; this.comisionGs = comisionGs;
+            this.fecha = fecha; this.pagado = pagado; this.fechaPago = fechaPago; this.estado = estado;
         }
     }
 
-    // =========================
-    // INSERT al confirmar venta
-    // =========================
     public boolean registrar(int idVenta, int idVendedor, double porcentaje, double montoVenta) {
         double comisionGs = montoVenta * (porcentaje / 100.0);
         String sql = """
             INSERT INTO comisiones (id_venta, id_vendedor, porcentaje, monto_venta, comision_gs, estado)
             VALUES (?, ?, ?, ?, ?, 'ACTIVA')
         """;
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setInt(1, idVenta);
-            pst.setInt(2, idVendedor);
-            pst.setDouble(3, porcentaje);
-            pst.setDouble(4, montoVenta);
-            pst.setDouble(5, comisionGs);
-            return pst.executeUpdate() > 0;
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idVenta); ps.setInt(2, idVendedor);
+            ps.setDouble(3, porcentaje); ps.setDouble(4, montoVenta); ps.setDouble(5, comisionGs);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Error al registrar comisión: " + e.getMessage());
         }
         return false;
     }
 
-    // =========================
-    // Marcar como pagado
-    // =========================
     public boolean marcarPagado(int idComision) {
-        String sql = "UPDATE comisiones SET pagado = TRUE, fecha_pago = NOW() WHERE id_comision = ?";
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setInt(1, idComision);
-            return pst.executeUpdate() > 0;
+        String sql = "UPDATE comisiones SET pagado = TRUE, fecha_pago = NOW(), estado = 'PAGADO' WHERE id_comision = ?";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idComision);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Error al marcar pagado: " + e.getMessage());
         }
         return false;
     }
 
-    // =========================
-    // Obtener todas (con filtros)
-    // =========================
     public List<ComisionRow> obtener(String vendedor, Boolean pagado) {
         List<ComisionRow> lista = new ArrayList<>();
         StringBuilder sql = new StringBuilder("""
@@ -105,22 +76,18 @@ public class ComisionesDAO {
         }
         sql.append(" ORDER BY c.fecha DESC");
 
-        try (PreparedStatement pst = connection.prepareStatement(sql.toString())) {
-            for (int i = 0; i < params.size(); i++) pst.setObject(i + 1, params.get(i));
-            try (ResultSet rs = pst.executeQuery()) {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    Timestamp fechaPagoTs = rs.getTimestamp("fecha_pago");
+                    Timestamp fp = rs.getTimestamp("fecha_pago");
                     lista.add(new ComisionRow(
-                        rs.getInt("id_comision"),
-                        rs.getInt("id_venta"),
-                        rs.getString("vendedor"),
-                        rs.getDouble("porcentaje"),
-                        rs.getDouble("monto_venta"),
-                        rs.getDouble("comision_gs"),
-                        rs.getTimestamp("fecha").toLocalDateTime(),
-                        rs.getBoolean("pagado"),
-                        fechaPagoTs != null ? fechaPagoTs.toLocalDateTime() : null,
-                        rs.getString("estado")
+                        rs.getInt("id_comision"), rs.getInt("id_venta"),
+                        rs.getString("vendedor"), rs.getDouble("porcentaje"),
+                        rs.getDouble("monto_venta"), rs.getDouble("comision_gs"),
+                        rs.getTimestamp("fecha").toLocalDateTime(), rs.getBoolean("pagado"),
+                        fp != null ? fp.toLocalDateTime() : null, rs.getString("estado")
                     ));
                 }
             }
@@ -130,14 +97,12 @@ public class ComisionesDAO {
         return lista;
     }
 
-    // =========================
-    // Total pendiente por vendedor
-    // =========================
     public double totalPendiente(int idVendedor) {
-        String sql = "SELECT COALESCE(SUM(comision_gs), 0) FROM comisiones WHERE id_vendedor = ? AND pagado = FALSE";
-        try (PreparedStatement pst = connection.prepareStatement(sql)) {
-            pst.setInt(1, idVendedor);
-            try (ResultSet rs = pst.executeQuery()) {
+        String sql = "SELECT COALESCE(SUM(comision_gs), 0) FROM comisiones WHERE id_vendedor = ? AND pagado = FALSE AND estado = 'ACTIVA'";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idVendedor);
+            try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return rs.getDouble(1);
             }
         } catch (SQLException e) {
