@@ -11,17 +11,11 @@ import javax.swing.table.DefaultTableModel;
 
 public class ClientesDAO {
 
-    Conexion cn = new Conexion();
-    Connection con;
-    PreparedStatement ps;
-
-    // ========== REGISTRAR CLIENTE ==========
+    /*===== REGISTRAR CLIENTE =====*/ 
     public boolean registrarCliente(Clientes c) {
-        String sql = "INSERT INTO clientes (ruc_cedula, nombre, apellido, telefono, direccion, id_rol) " +
-                     "VALUES (?, ?, ?, ?, ?, ?)";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        String sql = "INSERT INTO clientes (ruc_cedula, nombre, apellido, telefono, direccion, id_rol) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, c.getRuc_cedula());
             ps.setString(2, c.getNombre());
             ps.setString(3, c.getApellido());
@@ -31,44 +25,30 @@ public class ClientesDAO {
             ps.execute();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al registrar cliente: " + e.toString());
+            System.err.println("Error al registrar cliente: " + e.getMessage());
             return false;
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
         }
     }
-
-    // ========== LISTAR TODOS CON ROL ==========
+    
+    /*===== LISTAR TODOS CON ROL =====*/
     public List<Clientes> listarTodos() {
         List<Clientes> lista = new ArrayList<>();
-        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje " +
-                     "FROM clientes c " +
-                     "LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol " +
-                     "ORDER BY c.nombre";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                lista.add(extraerCliente(rs));
-            }
+        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje FROM clientes c LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol ORDER BY c.nombre";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) lista.add(extraerCliente(rs));
         } catch (SQLException e) {
-            System.out.println("Error listarTodos: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
+            System.err.println("Error listarTodos: " + e.getMessage());
         }
         return lista;
     }
-
-    // ========== MODIFICAR CLIENTE ==========
-    public boolean modificarCliente(Clientes c) {
-        String sql = "UPDATE clientes SET ruc_cedula=?, nombre=?, apellido=?, " +
-                     "telefono=?, direccion=?, id_rol=? WHERE id_cliente=?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+    
+    /*===== MODIFICAR CLIENTE =====*/
+     public boolean modificarCliente(Clientes c) {
+        String sql = "UPDATE clientes SET ruc_cedula=?, nombre=?, apellido=?, telefono=?, direccion=?, id_rol=? WHERE id_cliente=?";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, c.getRuc_cedula());
             ps.setString(2, c.getNombre());
             ps.setString(3, c.getApellido());
@@ -79,331 +59,147 @@ public class ClientesDAO {
             ps.execute();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al modificar: " + e.toString());
+            System.err.println("Error al modificar cliente: " + e.getMessage());
             return false;
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
         }
     }
-
-    // ========== ELIMINAR CLIENTE ==========
+     
+     /*===== ELIMINAR CLIENTE =====*/
     public boolean eliminarCliente(int id) {
         String sql = "DELETE FROM clientes WHERE id_cliente = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.execute();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al eliminar: " + e.toString());
+            System.err.println("Error al eliminar cliente: " + e.getMessage());
             return false;
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
         }
     }
-
-    // ========== BUSCAR POR ID ==========
+    
+    /*===== BUSCAR POR ID =====*/
     public Clientes buscarPorId(int id) {
-        Clientes cliente = null;
-        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje " +
-                     "FROM clientes c " +
-                     "LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol " +
-                     "WHERE c.id_cliente = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje FROM clientes c LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol WHERE c.id_cliente = ?";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                cliente = extraerCliente(rs);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return extraerCliente(rs);
             }
         } catch (SQLException e) {
-            System.out.println("Error buscarPorId: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
+            System.err.println("Error buscarPorId: " + e.getMessage());
         }
-        return cliente;
+        return null;
     }
-
-    // ========== BUSCAR POR RUC/CEDULA EXACTO ==========
+    
+    /*===== BUSCAR POR RUC/CEDULA EXACTO =====*/
     public Clientes buscarPorRucCedula(String rucCedula) {
-        Clientes cliente = null;
-        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje " +
-                     "FROM clientes c " +
-                     "LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol " +
-                     "WHERE c.ruc_cedula = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje FROM clientes c LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol WHERE c.ruc_cedula = ?";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, rucCedula);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                cliente = extraerCliente(rs);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return extraerCliente(rs);
             }
         } catch (SQLException e) {
-            System.out.println("Error buscarPorRucCedula: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
+            System.err.println("Error buscarPorRucCedula: " + e.getMessage());
         }
-        return cliente;
+        return null;
     }
 
-    // ========== BUSCAR POR NOMBRE (puede retornar varios) ==========
-    public List<Clientes> buscarPorNombre(String nombre) {
-        List<Clientes> lista = new ArrayList<>();
-        String sql = "SELECT c.*, r.nombre_rol, r.descuento_porcentaje " +
-                     "FROM clientes c " +
-                     "LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol " +
-                     "WHERE CONCAT(c.nombre, ' ', c.apellido) LIKE ? " +
-                     "ORDER BY c.nombre, c.apellido " +
-                     "LIMIT 50";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
-            ps.setString(1, "%" + nombre + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                lista.add(extraerCliente(rs));
-            }
-        } catch (SQLException e) {
-            System.out.println("Error buscarPorNombre: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
-        }
-        return lista;
-    }
-
-    // ========== BUSCAR CLIENTE (por ID, RUC o nombre exacto/like) ==========
-    public Clientes buscarCliente(String busqueda) {
-        Clientes cliente = null;
-
-        // Intentar por ID primero
-        try {
-            int id = Integer.parseInt(busqueda);
-            cliente = buscarPorId(id);
-        } catch (NumberFormatException e) {
-            // No es número, buscar por RUC/Cédula exacto
-            cliente = buscarPorRucCedula(busqueda);
-        }
-
-        return cliente;
-    }
-
-    // ============================================================
-    // ✅ MÉTODOS NUEVOS PARA FrmVenta (lo que vos pediste)
-    // ============================================================
-
-    // TXT CLIENTE: buscar por ID o por nombre/apellido (LIKE)
+    /*===== BUSCAR POR NOMBRE O ID =====*/
     public List<Clientes> buscarPorNombreOId(String texto) {
         List<Clientes> lista = new ArrayList<>();
-
         boolean esNumero = texto != null && texto.trim().matches("\\d+");
         String t = "%" + texto.trim() + "%";
 
         String sql = esNumero
             ? """
                 SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-                FROM clientes
-                WHERE id_cliente = ? OR nombre LIKE ? OR apellido LIKE ? OR CONCAT(nombre,' ',apellido) LIKE ?
-                ORDER BY nombre, apellido
-                LIMIT 50
+                  FROM clientes
+                 WHERE id_cliente = ?
+                 ORDER BY nombre LIMIT 50
               """
             : """
                 SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-                FROM clientes
-                WHERE nombre LIKE ? OR apellido LIKE ? OR CONCAT(nombre,' ',apellido) LIKE ?
-                ORDER BY nombre, apellido
-                LIMIT 50
+                  FROM clientes
+                 WHERE nombre ILIKE ? OR apellido ILIKE ?
+                    OR CONCAT(nombre,' ',apellido) ILIKE ?
+                 ORDER BY nombre LIMIT 50
               """;
 
-        try (Connection con = new Conexion().getConnection();
+        try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-
-            int idx = 1;
-
             if (esNumero) {
-                ps.setInt(idx++, Integer.parseInt(texto.trim()));
+                ps.setInt(1, Integer.parseInt(texto.trim()));
+            } else {
+                ps.setString(1, t);
+                ps.setString(2, t);
+                ps.setString(3, t);
             }
-
-            ps.setString(idx++, t);
-            ps.setString(idx++, t);
-            ps.setString(idx++, t);
-
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    c.setId_rol(rs.getInt("id_rol"));
-                    lista.add(c);
-                }
+                while (rs.next()) lista.add(extraerClienteSimple(rs));
             }
-
         } catch (Exception e) {
-            System.out.println("Error buscarPorNombreOId: " + e);
+            System.err.println("Error buscarPorNombreOId: " + e.getMessage());
         }
-
         return lista;
     }
-
-    // TXT TELEFONO: buscar por teléfono (LIKE)
+    
+    /*===== BUSCAR POR TELÉFONO =====*/
     public List<Clientes> buscarPorTelefonoLike(String telefono) {
-        List<Clientes> lista = new ArrayList<>();
-
-        String sql = """
-            SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-            FROM clientes
-            WHERE telefono LIKE ?
-            ORDER BY nombre, apellido
-            LIMIT 50
-        """;
-
-        try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, "%" + telefono.trim() + "%");
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    c.setId_rol(rs.getInt("id_rol"));
-                    lista.add(c);
-                }
-            }
-
-        } catch (Exception e) {
-            System.out.println("Error buscarPorTelefonoLike: " + e);
-        }
-
-        return lista;
+        return buscarPorCampo("telefono", telefono);
     }
-
-    // TXT DIRECCION: buscar por dirección (LIKE)
+ 
+    /*===== BUSCAR POR DIRECCIÓN =====*/
     public List<Clientes> buscarPorDireccionLike(String direccion) {
-        List<Clientes> lista = new ArrayList<>();
-
-        String sql = """
-            SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-            FROM clientes
-            WHERE direccion LIKE ?
-            ORDER BY nombre, apellido
-            LIMIT 50
-        """;
-
-        try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, "%" + direccion.trim() + "%");
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    c.setId_rol(rs.getInt("id_rol"));
-                    lista.add(c);
-                }
-            }
-
-        } catch (Exception e) {
-            System.out.println("Error buscarPorDireccionLike: " + e);
-        }
-
-        return lista;
+        return buscarPorCampo("direccion", direccion);
     }
-
-    // TXT RUC/CI: buscar por ruc/ci (LIKE)
+ 
+    /*===== BUSCAR POR RUC LIKE =====*/
     public List<Clientes> buscarPorRucLike(String ruc) {
+        return buscarPorCampo("ruc_cedula", ruc);
+    }
+    
+    private List<Clientes> buscarPorCampo(String campo, String valor) {
         List<Clientes> lista = new ArrayList<>();
-
-        String sql = """
-            SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-            FROM clientes
-            WHERE ruc_cedula LIKE ?
-            ORDER BY nombre, apellido
-            LIMIT 50
-        """;
-
-        try (Connection con = new Conexion().getConnection();
+        String sql = "SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol FROM clientes WHERE " + campo + " ILIKE ? ORDER BY nombre LIMIT 50";
+        try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, "%" + ruc.trim() + "%");
-
+            ps.setString(1, "%" + valor.trim() + "%");
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    c.setId_rol(rs.getInt("id_rol"));
-                    lista.add(c);
-                }
+                while (rs.next()) lista.add(extraerClienteSimple(rs));
             }
-
         } catch (Exception e) {
-            System.out.println("Error buscarPorRucLike: " + e);
+            System.err.println("Error buscarPorCampo " + campo + ": " + e.getMessage());
         }
-
         return lista;
     }
 
-    // ============================================================
-    // FIN MÉTODOS NUEVOS
-    // ============================================================
-
-    // ========== OBTENER PRECIO SEGÚN ROL ==========
+    /*===== OBTENER PRECIO SEGÚN ROL =====*/
     public int obtenerPrecioSegunRol(int idProducto, int idRol) {
-        String sql = "SELECT precio_especial FROM precio_por_rol " +
-                     "WHERE id_producto = ? AND id_rol = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        String sql = "SELECT precio_especial FROM precio_por_rol WHERE id_producto = ? AND id_rol = ?";
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idProducto);
             ps.setInt(2, idRol);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                return rs.getInt("precio_especial");
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt("precio_especial");
             }
         } catch (SQLException e) {
-            System.out.println("Error obtenerPrecioSegunRol: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
+            System.err.println("Error obtenerPrecioSegunRol: " + e.getMessage());
         }
         return -1;
     }
 
-    // ========== LISTAR ROLES (para el JComboBox) ==========
+    /*===== LISTAR ROLES =====*/
     public List<RolCliente> listarRoles() {
         List<RolCliente> lista = new ArrayList<>();
         String sql = "SELECT * FROM rol_cliente";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 RolCliente rol = new RolCliente();
                 rol.setId_rol(rs.getInt("id_rol"));
@@ -412,54 +208,23 @@ public class ClientesDAO {
                 lista.add(rol);
             }
         } catch (SQLException e) {
-            System.out.println("Error listarRoles: " + e.toString());
-        } finally {
-            try { if (con != null) con.close(); }
-            catch (SQLException e) { System.out.println(e.toString()); }
+            System.err.println("Error listarRoles: " + e.getMessage());
         }
         return lista;
     }
 
-    // ========== MÉTODO AUXILIAR: EXTRAER CLIENTE DEL RESULTSET ==========
-    private Clientes extraerCliente(ResultSet rs) throws SQLException {
-        Clientes c = new Clientes();
-        c.setId_cliente(rs.getInt("id_cliente"));
-        c.setRuc_cedula(rs.getString("ruc_cedula"));
-        c.setNombre(rs.getString("nombre"));
-        c.setApellido(rs.getString("apellido"));
-        c.setTelefono(rs.getString("telefono"));
-        c.setDireccion(rs.getString("direccion"));
-        c.setId_rol(rs.getInt("id_rol"));
-
-        try {
-            c.setNombreRol(rs.getString("nombre_rol"));
-            c.setDescuentoPorcentaje(rs.getDouble("descuento_porcentaje"));
-        } catch (SQLException e) {
-            c.setNombreRol("OCASIONAL");
-            c.setDescuentoPorcentaje(0.0);
-        }
-
-        return c;
-    }
-
-    // ==================== TU LISTADO CON ROL (tal cual) ====================
+    /*===== LISTAR CON ROL EN TABLA =====*/
     public DefaultTableModel listarConRol(DefaultTableModel modelo) {
-
         modelo.setRowCount(0);
-
         String sql = """
-        SELECT c.id_cliente, c.ruc_cedula, c.nombre, c.apellido,
-               c.telefono, c.direccion,
-               r.nombre_rol AS rol
-        FROM clientes c
-        LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol
-        ORDER BY c.id_cliente DESC
+            SELECT c.id_cliente, c.ruc_cedula, c.nombre, c.apellido, c.telefono, c.direccion, r.nombre_rol AS rol
+            FROM clientes c
+            LEFT JOIN rol_cliente r ON c.id_rol = r.id_rol
+            ORDER BY c.id_cliente DESC
         """;
-
-        try (Connection con = new Conexion().getConnection();
+        try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-
             while (rs.next()) {
                 modelo.addRow(new Object[]{
                     rs.getInt("id_cliente"),
@@ -471,83 +236,49 @@ public class ClientesDAO {
                     rs.getString("rol")
                 });
             }
-
         } catch (Exception e) {
             JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
         }
-
         return modelo;
     }
 
-    // ==================== TU MÉTODO EXACTO (lo dejo por si ya lo usás) ====================
+    /*===== BUSCAR POR RUC EXACTO =====*/
     public Clientes buscarPorRucCiExacto(String doc) {
-        String sql = """
-            SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol
-            FROM clientes
-            WHERE ruc_cedula = ?
-            LIMIT 1
-        """;
-
-        try (Connection con = new Conexion().getConnection();
+        String sql = " SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion, id_rol FROM clientes WHERE ruc_cedula = ? LIMIT 1";
+        try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-
             ps.setString(1, doc);
-
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    c.setId_rol(rs.getInt("id_rol"));
-                    return c;
-                }
+                if (rs.next()) return extraerClienteSimple(rs);
             }
         } catch (Exception e) {
-            System.out.println("Error buscarPorRucCiExacto: " + e);
+            System.err.println("Error buscarPorRucCiExacto: " + e.getMessage());
         }
         return null;
     }
 
-    // ==================== TU MÉTODO LIKE GENERAL (lo dejo también) ====================
-    public List<Clientes> buscarClientesLike(String texto) {
-        List<Clientes> lista = new ArrayList<>();
-
-        String sql = """
-            SELECT id_cliente, ruc_cedula, nombre, apellido, telefono, direccion
-            FROM clientes
-            WHERE nombre LIKE ? OR apellido LIKE ? OR ruc_cedula LIKE ?
-            ORDER BY nombre, apellido
-            LIMIT 50
-        """;
-
-        try (Connection con = new Conexion().getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            String t = "%" + texto + "%";
-            ps.setString(1, t);
-            ps.setString(2, t);
-            ps.setString(3, t);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Clientes c = new Clientes();
-                    c.setId_cliente(rs.getInt("id_cliente"));
-                    c.setRuc_cedula(rs.getString("ruc_cedula"));
-                    c.setNombre(rs.getString("nombre"));
-                    c.setApellido(rs.getString("apellido"));
-                    c.setTelefono(rs.getString("telefono"));
-                    c.setDireccion(rs.getString("direccion"));
-                    lista.add(c);
-                }
-            }
-        } catch (Exception e) {
-            System.out.println("Error buscarClientesLike: " + e);
+    /*===== AUXILIARES =====*/
+    private Clientes extraerCliente(ResultSet rs) throws SQLException {
+        Clientes c = extraerClienteSimple(rs);
+        try {
+            c.setNombreRol(rs.getString("nombre_rol"));
+            c.setDescuentoPorcentaje(rs.getDouble("descuento_porcentaje"));
+        } catch (SQLException e) {
+            c.setNombreRol("OCASIONAL");
+            c.setDescuentoPorcentaje(0.0);
         }
-
-        return lista;
+        return c;
+    }
+ 
+    private Clientes extraerClienteSimple(ResultSet rs) throws SQLException {
+        Clientes c = new Clientes();
+        c.setId_cliente(rs.getInt("id_cliente"));
+        c.setRuc_cedula(rs.getString("ruc_cedula"));
+        c.setNombre(rs.getString("nombre"));
+        c.setApellido(rs.getString("apellido"));
+        c.setTelefono(rs.getString("telefono"));
+        c.setDireccion(rs.getString("direccion"));
+        c.setId_rol(rs.getInt("id_rol"));
+        return c;
     }
 }
