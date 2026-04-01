@@ -38,48 +38,109 @@ public class Ventas {
         this.estadoDevolucion = estadoDevolucion;
     }
 
-    public Integer getIdVenta() { return idVenta; }
-    public void setIdVenta(Integer idVenta) { this.idVenta = idVenta; }
+    public Integer getIdVenta() { 
+        return idVenta; 
+    }
+    
+    public void setIdVenta(Integer idVenta) { 
+        this.idVenta = idVenta; 
+    }
 
-    public LocalDateTime getFecha() { return fecha; }
-    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+    public LocalDateTime getFecha() { 
+        return fecha; 
+    }
+    
+    public void setFecha(LocalDateTime fecha) { 
+        this.fecha = fecha; 
+    }
 
-    public Integer getIdCliente() { return idCliente; }
-    public void setIdCliente(Integer idCliente) { this.idCliente = idCliente; }
+    public Integer getIdCliente() { 
+        return idCliente; 
+    }
+    
+    public void setIdCliente(Integer idCliente) { 
+        this.idCliente = idCliente; 
+    }
 
-    public double getTotalGs() { return totalGs; }
-    public void setTotalGs(double totalGs) { this.totalGs = totalGs; }
+    public double getTotalGs() { 
+        return totalGs; 
+    }
+    
+    public void setTotalGs(double totalGs) {
+        this.totalGs = totalGs; 
+    }
 
-    public String getTipoPago() { return tipoPago; }
-    public void setTipoPago(String tipoPago) { this.tipoPago = tipoPago; }
+    public String getTipoPago() { 
+        return tipoPago; 
+    }
+    
+    public void setTipoPago(String tipoPago) { 
+        this.tipoPago = tipoPago; 
+    }
 
-    public Integer getIdUsuario() { return idUsuario; }
-    public void setIdUsuario(Integer idUsuario) { this.idUsuario = idUsuario; }
+    public Integer getIdUsuario() { 
+        return idUsuario; 
+    }
+    
+    public void setIdUsuario(Integer idUsuario) { 
+        this.idUsuario = idUsuario;
+    }
 
-    public Integer getIdVendedor() { return idVendedor; }
-    public void setIdVendedor(Integer idVendedor) { this.idVendedor = idVendedor; }
+    public Integer getIdVendedor() {
+        return idVendedor;
+    }
+    
+    public void setIdVendedor(Integer idVendedor) { 
+        this.idVendedor = idVendedor; 
+    }
 
-    public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
+    public String getEstado() {
+        return estado;
+    }
+    
+    public void setEstado(String estado) { 
+        this.estado = estado; 
+    }
 
-    public double getDescuentoGs() { return descuentoGs; }
-    public void setDescuentoGs(double descuentoGs) { this.descuentoGs = descuentoGs; }
+    public double getDescuentoGs() {
+        return descuentoGs; 
+    }
+    
+    public void setDescuentoGs(double descuentoGs) { 
+        this.descuentoGs = descuentoGs; 
+    }
 
-    public int getDiasCredito() { return diasCredito; }
+    public int getDiasCredito() { 
+        return diasCredito; 
+    }
 
-    public void setDiasCredito(int diasCredito) { this.diasCredito = diasCredito; }
+    public void setDiasCredito(int diasCredito) { 
+        this.diasCredito = diasCredito; 
+    }
 
-    public LocalDateTime getFechaVencimiento() { return fechaVencimiento; }
+    public LocalDateTime getFechaVencimiento() { 
+        return fechaVencimiento; 
+    }
 
-    public void setFechaVencimiento(LocalDateTime fechaVencimiento) { this.fechaVencimiento = fechaVencimiento; }
+    public void setFechaVencimiento(LocalDateTime fechaVencimiento) { 
+        this.fechaVencimiento = fechaVencimiento; 
+    }
 
-    public String getEstadoPago() { return estadoPago; }
+    public String getEstadoPago() { 
+        return estadoPago; 
+    }
 
-    public void setEstadoPago(String estadoPago) { this.estadoPago = estadoPago; }
+    public void setEstadoPago(String estadoPago) { 
+        this.estadoPago = estadoPago; 
+    }
 
-    public String getEstadoDevolucion() { return estadoDevolucion; }
+    public String getEstadoDevolucion() { 
+        return estadoDevolucion; 
+    }
 
-    public void setEstadoDevolucion(String estadoDevolucion) { this.estadoDevolucion = estadoDevolucion; }
+    public void setEstadoDevolucion(String estadoDevolucion) { 
+        this.estadoDevolucion = estadoDevolucion; 
+    }
 
     @Override
     public String toString() {
