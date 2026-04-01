@@ -1,24 +1,41 @@
 package Modelo;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class Conexion {
 
-    private static final String URL = "jdbc:postgresql://localhost:5432/sistema_ventas";
-    private static final String USER = "ramonapp";
-    private static final String PASSWORD = "27312422";
+    private static HikariDataSource pool;
+
+    static {
+        try {
+            HikariConfig config = new HikariConfig();
+            config.setJdbcUrl("jdbc:postgresql://localhost:5432/sistema_ventas");
+            config.setUsername("ramonapp");
+            config.setPassword("27312422");
+            config.setMaximumPoolSize(10);
+            config.setMinimumIdle(2);
+            config.setConnectionTimeout(30000);
+            config.setIdleTimeout(600000);
+            config.setMaxLifetime(1800000);
+            config.setPoolName("SistemaVentasPool");
+            pool = new HikariDataSource(config);
+        } catch (Exception e) {
+            System.err.println("Error iniciando pool: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 
     public static Connection getConnection() {
-        Connection conn = null;
         try {
-            conn = DriverManager.getConnection(URL, USER, PASSWORD);
-            System.out.println("Conexión exitosa a la base de datos");
+            return pool.getConnection();
         } catch (SQLException e) {
-            e.printStackTrace();
-            javax.swing.JOptionPane.showMessageDialog(null, "Error de conexión: " + e.getMessage());
+            System.err.println("Error obteniendo conexión: " + e.getMessage());
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "Error de conexión: " + e.getMessage());
+            return null;
         }
-        return conn;
     }
 }
