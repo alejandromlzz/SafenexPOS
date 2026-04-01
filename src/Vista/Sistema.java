@@ -79,9 +79,10 @@ public class Sistema extends javax.swing.JFrame {
         btnCliente = new javax.swing.JButton();
         jPanel2 = new javax.swing.JPanel();
         btnCerrarSesion = new javax.swing.JButton();
-        btnCotizacion = new javax.swing.JButton();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
+        btnCerrarCaja = new javax.swing.JButton();
+        btnCotizacion = new javax.swing.JButton();
         jMenuBar1 = new javax.swing.JMenuBar();
         jMenuVenta = new javax.swing.JMenu();
         jMenuItemCrearVenta = new javax.swing.JMenuItem();
@@ -94,6 +95,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuCaja = new javax.swing.JMenu();
         jMenuItemAbrirCaja = new javax.swing.JMenuItem();
         jMenuItemCerrarCaja = new javax.swing.JMenuItem();
+        jMenuItemCajaAdmin = new javax.swing.JMenuItem();
         jMenuProducto = new javax.swing.JMenu();
         jMenuItemNuevoProducto = new javax.swing.JMenuItem();
         jMenuItemGestionarProductos = new javax.swing.JMenuItem();
@@ -108,7 +110,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuBanco = new javax.swing.JMenu();
         jMenuItemBanco = new javax.swing.JMenuItem();
         jMenuGasto = new javax.swing.JMenu();
-        jMenuVale = new javax.swing.JMenu();
+        jMenuItemGasto = new javax.swing.JMenuItem();
         jMenuProveedores = new javax.swing.JMenu();
         jMenuItemNuevoProveedor = new javax.swing.JMenuItem();
         jMenuItemGestionarProveedores = new javax.swing.JMenuItem();
@@ -175,6 +177,7 @@ public class Sistema extends javax.swing.JFrame {
         btnGasto.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
         btnGasto.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnGasto.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnGasto.addActionListener(this::btnGastoActionPerformed);
 
         btnCliente.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnCliente.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/perfil64px.png"))); // NOI18N
@@ -231,22 +234,29 @@ public class Sistema extends javax.swing.JFrame {
         btnCerrarSesion.addActionListener(this::btnCerrarSesionActionPerformed);
         jPanel2.add(btnCerrarSesion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 210, 30));
 
+        jLabel1.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
+        jLabel1.setText("Dolar:");
+        jPanel2.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, -1, -1));
+
+        jLabel2.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
+        jLabel2.setText("Real:");
+        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 170, -1, -1));
+
+        btnCerrarCaja.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        btnCerrarCaja.setText("CERRAR CAJA LOCAL");
+        btnCerrarCaja.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
+        btnCerrarCaja.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnCerrarCaja.addActionListener(this::btnCerrarCajaActionPerformed);
+        jPanel2.add(btnCerrarCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 210, 30));
+
         btnCotizacion.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnCotizacion.setText("COTIZACION");
         btnCotizacion.setBorder(new javax.swing.border.LineBorder(new java.awt.Color(0, 0, 0), 1, true));
         btnCotizacion.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCotizacion.addActionListener(this::btnCotizacionActionPerformed);
-        jPanel2.add(btnCotizacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 210, 30));
+        jPanel2.add(btnCotizacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 210, 30));
 
-        jLabel1.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
-        jLabel1.setText("Dolar:");
-        jPanel2.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, -1, -1));
-
-        jLabel2.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
-        jLabel2.setText("Real:");
-        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, -1, -1));
-
-        panelBase.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 145, 234, -1));
+        panelBase.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 150, 234, 210));
 
         getContentPane().add(panelBase, java.awt.BorderLayout.CENTER);
 
@@ -289,7 +299,12 @@ public class Sistema extends javax.swing.JFrame {
         jMenuCaja.add(jMenuItemAbrirCaja);
 
         jMenuItemCerrarCaja.setText("Cerrar Caja");
+        jMenuItemCerrarCaja.addActionListener(this::jMenuItemCerrarCajaActionPerformed);
         jMenuCaja.add(jMenuItemCerrarCaja);
+
+        jMenuItemCajaAdmin.setText("Caja Admin");
+        jMenuItemCajaAdmin.addActionListener(this::jMenuItemCajaAdminActionPerformed);
+        jMenuCaja.add(jMenuItemCajaAdmin);
 
         jMenuVenta.add(jMenuCaja);
 
@@ -349,10 +364,12 @@ public class Sistema extends javax.swing.JFrame {
         jMenuBar1.add(jMenuBanco);
 
         jMenuGasto.setText("GASTO");
-        jMenuBar1.add(jMenuGasto);
 
-        jMenuVale.setText("VALE");
-        jMenuBar1.add(jMenuVale);
+        jMenuItemGasto.setText("Registrar Gasto");
+        jMenuItemGasto.addActionListener(this::jMenuItemGastoActionPerformed);
+        jMenuGasto.add(jMenuItemGasto);
+
+        jMenuBar1.add(jMenuGasto);
 
         jMenuProveedores.setText("PROVEEDORES");
 
@@ -554,7 +571,7 @@ public class Sistema extends javax.swing.JFrame {
                 "Permiso Denegado",
                 JOptionPane.WARNING_MESSAGE);
         } else {
-            
+            abrirFormulario(new FrmCajaAdmin());
         }
     }//GEN-LAST:event_btnCajaAdminActionPerformed
 
@@ -691,6 +708,61 @@ public class Sistema extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_jMenuItemBancoActionPerformed
 
+    private void jMenuItemCerrarCajaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCerrarCajaActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden cerrar la caja.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmCerrarCaja());
+        }
+    }//GEN-LAST:event_jMenuItemCerrarCajaActionPerformed
+
+    private void btnCerrarCajaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarCajaActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden cerrar la caja.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmCerrarCaja());
+        }
+    }//GEN-LAST:event_btnCerrarCajaActionPerformed
+
+    private void jMenuItemGastoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGastoActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden registrar gastos.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmGasto());
+        }
+    }//GEN-LAST:event_jMenuItemGastoActionPerformed
+
+    private void btnGastoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGastoActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden registrar gastos.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmGasto());
+        }
+    }//GEN-LAST:event_btnGastoActionPerformed
+
+    private void jMenuItemCajaAdminActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemCajaAdminActionPerformed
+        if (!SesionUsuario.esAdministrador()) {
+            JOptionPane.showMessageDialog(this,
+                "Solo los administradores pueden gestionar la caja.\n\n",
+                "Permiso Denegado",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            abrirFormulario(new FrmCajaAdmin());
+        }
+    }//GEN-LAST:event_jMenuItemCajaAdminActionPerformed
+
     public static void main(String args[]) {
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
@@ -711,6 +783,7 @@ public class Sistema extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCajaAdmin;
     private javax.swing.JButton btnCajaLocal;
+    private javax.swing.JButton btnCerrarCaja;
     private javax.swing.JButton btnCerrarSesion;
     private javax.swing.JButton btnCliente;
     private javax.swing.JButton btnCompra;
@@ -729,6 +802,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenuGasto;
     private javax.swing.JMenuItem jMenuItemAbrirCaja;
     private javax.swing.JMenuItem jMenuItemBanco;
+    private javax.swing.JMenuItem jMenuItemCajaAdmin;
     private javax.swing.JMenuItem jMenuItemCancelarVenta;
     private javax.swing.JMenuItem jMenuItemCargarCompra;
     private javax.swing.JMenuItem jMenuItemCerrarCaja;
@@ -739,6 +813,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenuItem jMenuItemDevolucion;
     private javax.swing.JMenuItem jMenuItemFiltrarVenta;
     private javax.swing.JMenuItem jMenuItemFiltrarVentaProducto;
+    private javax.swing.JMenuItem jMenuItemGasto;
     private javax.swing.JMenuItem jMenuItemGestionarClientes;
     private javax.swing.JMenuItem jMenuItemGestionarProductos;
     private javax.swing.JMenuItem jMenuItemGestionarProveedores;
@@ -755,7 +830,6 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JMenu jMenuProducto;
     private javax.swing.JMenu jMenuProveedores;
     private javax.swing.JMenu jMenuUsuario;
-    private javax.swing.JMenu jMenuVale;
     private javax.swing.JMenu jMenuVendedor;
     private javax.swing.JMenu jMenuVenta;
     private javax.swing.JPanel jPanel1;
