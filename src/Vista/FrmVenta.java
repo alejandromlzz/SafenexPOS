@@ -60,6 +60,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private double cotizacionUsd = 0; // default fallback
     private double cotizacionRs  = 0; // default fallback
     private boolean actualizandoDescuento = false;
+    private int idPresupuestoActual = 0;
+    private final Modelo.PresupuestosDAO presupuestosDAO = new Modelo.PresupuestosDAO();
 
     public FrmVenta() {
         initComponents();
@@ -187,6 +189,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         configurarAtajos();
         ResizeUtil.hacerResponsive(this);
         cargarCotizaciones();
+        
+        chkPresupuesto.addActionListener(e -> {
+            boolean esPresupuesto = chkPresupuesto.isSelected();
+            Color fondo = esPresupuesto ? new Color(51, 153, 255) : new Color(204, 255, 255);
+            jPanel1.setBackground(fondo);
+            jPanel6.setBackground(fondo);
+            btnFacturarVenta.setText(esPresupuesto ? "GUARDAR PRESUPUESTO" : "FACTURAR");
+            actualizarNumeroVenta();
+        });
         
         javax.swing.SwingUtilities.invokeLater(() -> {
             txtCliente.requestFocusInWindow();
@@ -460,9 +471,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }
     
     private void actualizarNumeroVenta() {
-        lblNumeroVenta.setText(
-            String.format("%04d", ventasDAO.obtenerSiguienteNumeroVenta())
-        );
+        if (chkPresupuesto.isSelected()) {
+            lblNumeroVenta.setText(
+                String.format("P-%04d", presupuestosDAO.siguienteNumero())
+            );
+        } else {
+            lblNumeroVenta.setText(
+                String.format("%04d", ventasDAO.obtenerSiguienteNumeroVenta())
+            );
+        }
     }
     
     private void inicializarTabla() {
@@ -1317,6 +1334,127 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }
     
+    private void guardarPresupuesto() {
+        if (modeloTabla.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "No hay productos para guardar.");
+            return;
+        }
+
+        Login usuarioActual = SesionUsuario.getUsuarioActual();
+        int idUsuario = usuarioActual != null ? usuarioActual.getId_usuario() : 0;
+
+        Integer idVendedor = null;
+        String nombreVendedor = cmbVendedor.getSelectedItem().toString();
+        if (!nombreVendedor.isBlank()) {
+            VendedoresDAO vendedoresDAO = new VendedoresDAO();
+            for (Vendedores v : vendedoresDAO.obtenerActivos()) {
+                if (v.getNombreCompleto().equals(nombreVendedor)) {
+                    idVendedor = v.getIdVendedor();
+                    break;
+                }
+            }
+        }
+
+        double descuento = 0;
+        String descTexto = txtDescuento.getText().replace(".", "").trim();
+        if (!descTexto.isEmpty() && !descTexto.equals("0"))
+            descuento = Double.parseDouble(descTexto);
+
+        double total = Double.parseDouble(txtTotalGs.getText().replace(".", "").trim());
+
+        // Armar detalle
+        List<Modelo.PresupuestosDAO.DetallePresupuestoRow> detalle = new java.util.ArrayList<>();
+        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+            int idProd   = (int) modeloTabla.getValueAt(i, 0);
+            int cantidad = (int) modeloTabla.getValueAt(i, 6);
+            double precio   = (double) ((int) modeloTabla.getValueAt(i, 5));
+            double subtotal = (double) ((int) modeloTabla.getValueAt(i, 8));
+            detalle.add(new Modelo.PresupuestosDAO.DetallePresupuestoRow(
+                0, idProd, "", "", cantidad, precio, subtotal));
+        }
+
+        int id = presupuestosDAO.guardar(
+            idClienteSeleccionado > 0 ? idClienteSeleccionado : null,
+            total, descuento,
+            cmbTipoPago.getSelectedItem().toString(),
+            idUsuario, idVendedor, null, detalle
+        );
+
+        if (id > 0) {
+            JOptionPane.showMessageDialog(this,
+                "Presupuesto #" + String.format("%04d", id) + " guardado correctamente.",
+                "Presupuesto Guardado", JOptionPane.INFORMATION_MESSAGE);
+            limpiarFormulario();
+            actualizarNumeroVenta();
+        } else {
+            JOptionPane.showMessageDialog(this, "Error al guardar el presupuesto.", "Error",
+                JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    public void cargarPresupuesto(int idPresupuesto) {
+        Modelo.PresupuestosDAO.PresupuestoCompleto p = presupuestosDAO.obtenerPorId(idPresupuesto);
+        if (p == null) {
+            JOptionPane.showMessageDialog(this, "No se encontró el presupuesto.");
+            return;
+        }
+
+        // Limpiar formulario primero
+        limpiarFormulario();
+        idPresupuestoActual = idPresupuesto;
+
+        // Marcar como presupuesto
+        chkPresupuesto.setSelected(true);
+        jPanel1.setBackground(new Color(51, 153, 255));
+        jPanel6.setBackground(new Color(51, 153, 255));
+        btnFacturarVenta.setText("GUARDAR PRESUPUESTO");
+
+        // Cargar cliente
+        if (p.idCliente != null) {
+            Clientes c = cliDAO.buscarPorId(p.idCliente);
+            if (c != null) cargarClienteEnFormulario(c);
+        }
+
+        // Cargar vendedor
+        if (p.idVendedor != null) {
+            VendedoresDAO vDAO = new VendedoresDAO();
+            for (Vendedores v : vDAO.obtenerActivos()) {
+                if (v.getIdVendedor() == p.idVendedor) {
+                    cmbVendedor.setSelectedItem(v.getNombreCompleto());
+                    break;
+                }
+            }
+        }
+
+        // Cargar tipo de pago
+        cmbTipoPago.setSelectedItem(p.tipoPago);
+
+        // Cargar descuento
+        txtDescuento.setText(GsFormatter.format((long) p.descuentoGs));
+
+        // Cargar productos
+        for (Modelo.PresupuestosDAO.DetallePresupuestoRow d : presupuestosDAO.obtenerDetalle(idPresupuesto)) {
+            Productos prod = productoDAO.buscarPorId(d.idProducto);
+            if (prod == null) continue;
+            double margen = obtenerMargenMinimo();
+            int precioMin = (int) Math.round(prod.getPrecio_compra() * (1.0 + margen / 100.0));
+            modeloTabla.addRow(new Object[]{
+                d.idProducto, prod.getCodigo_barra(), prod.getNombre(),
+                prod.getCategoria(), precioMin,
+                (int) d.precioUnitario, d.cantidad,
+                prod.getMarca(), (int) d.subtotal,
+                prod.getPrecio_compra(), prod.getStock()
+            });
+        }
+
+        recalcularTotalesDesdeTabla();
+        aplicarDescuento();
+        lblNumeroVenta.setText("P-" + String.format("%04d", idPresupuesto));
+
+        // Activar el tab CREAR VENTA
+        jTabbedPane.setSelectedIndex(0);
+    }
+    
      /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor. */
@@ -2094,6 +2232,12 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     try { frm.setSelected(true); } catch (java.beans.PropertyVetoException ex) {}
                 }
             }
+            return;
+        }
+        
+        // Si está en modo presupuesto, guardar como presupuesto
+        if (chkPresupuesto.isSelected()) {
+            guardarPresupuesto();
             return;
         }
         
