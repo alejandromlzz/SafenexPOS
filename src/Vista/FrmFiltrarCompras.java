@@ -53,12 +53,6 @@ public class FrmFiltrarCompras extends javax.swing.JInternalFrame {
         btnLimpiar.addActionListener(e -> limpiar());
         btnCancelarCompra.addActionListener(e -> cancelarCompra());
  
-        tblCompras.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) verDetalleCompra();
-            }
-        });
- 
         // Fecha de hoy por defecto
         dcDesde.setDate(new java.util.Date());
         dcHasta.setDate(new java.util.Date());
@@ -128,24 +122,19 @@ public class FrmFiltrarCompras extends javax.swing.JInternalFrame {
         }
     }
  
-    private void verDetalleCompra() {
-        int fila = tblCompras.getSelectedRow();
-        if (fila < 0) return;
-        int modelRow = tblCompras.convertRowIndexToModel(fila);
-        int idCompra = (int) modelo.getValueAt(modelRow, 0);
- 
+    private void mostrarPdf(int idCompra) {
         CompraRow compra = dao.obtenerPorId(idCompra);
         List<DetalleCompraRow> detalle = dao.obtenerDetalle(idCompra);
- 
+
         if (detalle.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Esta compra no tiene detalle registrado.");
             return;
         }
- 
+
         try {
             String ruta = System.getProperty("java.io.tmpdir") + File.separator +
                           "Compra_" + idCompra + ".pdf";
- 
+
             java.util.List<String[]> productos = new java.util.ArrayList<>();
             for (DetalleCompraRow d : detalle) {
                 productos.add(new String[]{
@@ -159,26 +148,17 @@ public class FrmFiltrarCompras extends javax.swing.JInternalFrame {
             Util.ExportadorPDF.exportarDetalleCompra(
                 idCompra,
                 compra.fecha != null ? compra.fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "-",
-                compra.proveedor,
-                compra.tipoPago,
-                compra.usuario,
-                compra.estado,
+                compra.proveedor, compra.tipoPago, compra.usuario, compra.estado,
                 GsFormatter.format((long) compra.totalGs),
-                productos,
-                ruta
+                productos, ruta
             );
-            
-            // Abrir con visor del SO
+
             File pdfFile = new File(ruta);
-            if (Desktop.isDesktopSupported()) {
-                Desktop.getDesktop().open(pdfFile);
-            } else {
-                JOptionPane.showMessageDialog(this, "PDF generado en: " + ruta);
-            }
- 
+            if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(pdfFile);
+            else JOptionPane.showMessageDialog(this, "PDF generado en: " + ruta);
+
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error al generar PDF: " + e.getMessage());
-            e.printStackTrace();
         }
     }
  
@@ -427,6 +407,11 @@ public class FrmFiltrarCompras extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
+        tblCompras.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblComprasMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(tblCompras);
 
         pnlTabla.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 970, 420));
@@ -466,6 +451,35 @@ public class FrmFiltrarCompras extends javax.swing.JInternalFrame {
         exportarExcel();
     }//GEN-LAST:event_btnExportarExcelActionPerformed
 
+    private void tblComprasMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblComprasMouseClicked
+        if (evt.getClickCount() == 2) {
+            int fila = tblCompras.getSelectedRow();
+            if (fila < 0) return;
+            int modelRow = tblCompras.convertRowIndexToModel(fila);
+            int idCompra = (int) modelo.getValueAt(modelRow, 0);
+            String tipoPago = modelo.getValueAt(modelRow, 4).toString();
+            double total = (double) modelo.getValueAt(modelRow, 3);
+
+            if ("CREDITO".equals(tipoPago)) {
+                // Preguntar qué quiere ver
+                String[] opciones = {"Ver PDF", "Ver Pagos"};
+                int op = JOptionPane.showOptionDialog(null,
+                    "¿Qué desea hacer?", "Compra #" + idCompra,
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                    null, opciones, opciones[0]);
+                if (op == 0) mostrarPdf(idCompra);
+                else if (op == 1) {
+                    DialogPagosCompra dlg = new DialogPagosCompra(
+                        (java.awt.Frame) SwingUtilities.getWindowAncestor(
+                            FrmFiltrarCompras.this), idCompra, total);
+                    dlg.setVisible(true);
+                    filtrar(); // refrescar tabla después de pagar
+                }
+            } else {
+                mostrarPdf(idCompra);
+            }
+        }
+    }//GEN-LAST:event_tblComprasMouseClicked
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
