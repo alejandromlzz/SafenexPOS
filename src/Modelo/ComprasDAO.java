@@ -8,64 +8,37 @@ import java.util.List;
 
 public class ComprasDAO {
 
-    private final Connection connection;
-
-    public ComprasDAO() {
-        this.connection = Conexion.getConnection();
-    }
-
-    // ======== Row para tabla historial ========
     public static class CompraRow {
         public int idCompra;
         public LocalDateTime fecha;
-        public String proveedor;
+        public String proveedor, tipoPago, usuario, estado;
         public double totalGs;
-        public String tipoPago;
-        public String usuario;
-        public String estado;
 
         public CompraRow(int idCompra, LocalDateTime fecha, String proveedor,
                          double totalGs, String tipoPago, String usuario, String estado) {
-            this.idCompra  = idCompra;
-            this.fecha     = fecha;
-            this.proveedor = proveedor;
-            this.totalGs   = totalGs;
-            this.tipoPago  = tipoPago;
-            this.usuario   = usuario;
-            this.estado    = estado;
+            this.idCompra = idCompra; this.fecha = fecha; this.proveedor = proveedor;
+            this.totalGs = totalGs; this.tipoPago = tipoPago;
+            this.usuario = usuario; this.estado = estado;
         }
     }
 
-    // ======== Row para detalle ========
     public static class DetalleCompraRow {
-        public int idDetalle;
-        public int idProducto;
+        public int idDetalle, idProducto, cantidad;
         public String producto;
-        public int cantidad;
-        public double precioUnitario;
-        public double subtotal;
+        public double precioUnitario, subtotal;
 
         public DetalleCompraRow(int idDetalle, int idProducto, String producto,
                                 int cantidad, double precioUnitario, double subtotal) {
-            this.idDetalle      = idDetalle;
-            this.idProducto     = idProducto;
-            this.producto       = producto;
-            this.cantidad       = cantidad;
-            this.precioUnitario = precioUnitario;
-            this.subtotal       = subtotal;
+            this.idDetalle = idDetalle; this.idProducto = idProducto;
+            this.producto = producto; this.cantidad = cantidad;
+            this.precioUnitario = precioUnitario; this.subtotal = subtotal;
         }
     }
 
-    // =========================
-    // FILTRAR COMPRAS
-    // =========================
-    public List<CompraRow> filtrarCompras(
-            LocalDate desde, LocalDate hasta,
-            String proveedor, String tipoPago,
-            Integer nroCompra, String estado) {
+    public List<CompraRow> filtrarCompras(LocalDate desde, LocalDate hasta,
+            String proveedor, String tipoPago, Integer nroCompra, String estado) {
 
         List<CompraRow> lista = new ArrayList<>();
-
         StringBuilder sql = new StringBuilder("""
             SELECT c.id_compra, c.fecha,
                    COALESCE(p.nombre, '-') AS proveedor,
@@ -79,35 +52,19 @@ public class ComprasDAO {
         """);
 
         List<Object> params = new ArrayList<>();
-
-        if (desde != null) {
-            sql.append(" AND c.fecha::date >= ? ");
-            params.add(Date.valueOf(desde));
-        }
-        if (hasta != null) {
-            sql.append(" AND c.fecha::date <= ? ");
-            params.add(Date.valueOf(hasta));
-        }
-        if (proveedor != null && !proveedor.isBlank() && !proveedor.equalsIgnoreCase("TODOS")) {
-            sql.append(" AND p.nombre ILIKE ? ");
-            params.add("%" + proveedor.trim() + "%");
-        }
-        if (tipoPago != null && !tipoPago.isBlank() && !tipoPago.equalsIgnoreCase("TODOS")) {
-            sql.append(" AND c.tipo_pago = ? ");
-            params.add(tipoPago);
-        }
-        if (nroCompra != null) {
-            sql.append(" AND c.id_compra = ? ");
-            params.add(nroCompra);
-        }
-        if (estado != null && !estado.isBlank() && !estado.equalsIgnoreCase("TODOS")) {
-            sql.append(" AND c.estado = ? ");
-            params.add(estado);
-        }
-
+        if (desde != null)    { sql.append(" AND c.fecha::date >= ? "); params.add(Date.valueOf(desde)); }
+        if (hasta != null)    { sql.append(" AND c.fecha::date <= ? "); params.add(Date.valueOf(hasta)); }
+        if (proveedor != null && !proveedor.isBlank() && !proveedor.equalsIgnoreCase("TODOS"))
+                              { sql.append(" AND p.nombre ILIKE ? ");   params.add("%" + proveedor.trim() + "%"); }
+        if (tipoPago != null && !tipoPago.isBlank() && !tipoPago.equalsIgnoreCase("TODOS"))
+                              { sql.append(" AND c.tipo_pago = ? ");    params.add(tipoPago); }
+        if (nroCompra != null){ sql.append(" AND c.id_compra = ? ");    params.add(nroCompra); }
+        if (estado != null && !estado.isBlank() && !estado.equalsIgnoreCase("TODOS"))
+                              { sql.append(" AND c.estado = ? ");       params.add(estado); }
         sql.append(" ORDER BY c.fecha DESC ");
 
-        try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
             for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -115,10 +72,8 @@ public class ComprasDAO {
                     lista.add(new CompraRow(
                         rs.getInt("id_compra"),
                         ts != null ? ts.toLocalDateTime() : null,
-                        rs.getString("proveedor"),
-                        rs.getDouble("total_gs"),
-                        rs.getString("tipo_pago"),
-                        rs.getString("usuario"),
+                        rs.getString("proveedor"), rs.getDouble("total_gs"),
+                        rs.getString("tipo_pago"), rs.getString("usuario"),
                         rs.getString("estado")
                     ));
                 }
@@ -129,9 +84,6 @@ public class ComprasDAO {
         return lista;
     }
 
-    // =========================
-    // OBTENER DETALLE
-    // =========================
     public List<DetalleCompraRow> obtenerDetalle(int idCompra) {
         List<DetalleCompraRow> lista = new ArrayList<>();
         String sql = """
@@ -141,17 +93,15 @@ public class ComprasDAO {
               JOIN productos p ON p.id_producto = dc.id_producto
              WHERE dc.id_compra = ?
         """;
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idCompra);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(new DetalleCompraRow(
-                        rs.getInt("id_detalle"),
-                        rs.getInt("id_producto"),
-                        rs.getString("nombre"),
-                        rs.getInt("cantidad"),
-                        rs.getDouble("precio_unitario"),
-                        rs.getDouble("subtotal")
+                        rs.getInt("id_detalle"), rs.getInt("id_producto"),
+                        rs.getString("nombre"), rs.getInt("cantidad"),
+                        rs.getDouble("precio_unitario"), rs.getDouble("subtotal")
                     ));
                 }
             }
@@ -161,9 +111,6 @@ public class ComprasDAO {
         return lista;
     }
 
-    // =========================
-    // OBTENER COMPRA POR ID
-    // =========================
     public CompraRow obtenerPorId(int idCompra) {
         String sql = """
             SELECT c.id_compra, c.fecha,
@@ -176,7 +123,8 @@ public class ComprasDAO {
               LEFT JOIN usuarios    u ON u.id_usuario   = c.id_usuario
              WHERE c.id_compra = ?
         """;
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idCompra);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -184,10 +132,8 @@ public class ComprasDAO {
                     return new CompraRow(
                         rs.getInt("id_compra"),
                         ts != null ? ts.toLocalDateTime() : null,
-                        rs.getString("proveedor"),
-                        rs.getDouble("total_gs"),
-                        rs.getString("tipo_pago"),
-                        rs.getString("usuario"),
+                        rs.getString("proveedor"), rs.getDouble("total_gs"),
+                        rs.getString("tipo_pago"), rs.getString("usuario"),
                         rs.getString("estado")
                     );
                 }
@@ -198,18 +144,14 @@ public class ComprasDAO {
         return null;
     }
 
-    // =========================
-    // CANCELAR COMPRA
-    // =========================
     public String cancelarCompra(int idCompra) {
-        // 1. Obtener detalle y fecha de la compra
         List<DetalleCompraRow> detalle = obtenerDetalle(idCompra);
         if (detalle.isEmpty()) return "ERROR: La compra no tiene detalle registrado.";
 
-        // Obtener fecha de la compra
         LocalDateTime fechaCompra = null;
-        String sqlFecha = "SELECT fecha FROM compras WHERE id_compra = ?";
-        try (PreparedStatement ps = connection.prepareStatement(sqlFecha)) {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT fecha FROM compras WHERE id_compra = ?")) {
             ps.setInt(1, idCompra);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -223,58 +165,47 @@ public class ComprasDAO {
 
         if (fechaCompra == null) return "ERROR: No se pudo obtener la fecha de la compra.";
 
-        // 2. Verificar si algún producto fue vendido después de la compra
         String sqlVenta = """
             SELECT COUNT(*) FROM detalle_ventas dv
               JOIN ventas v ON v.id_venta = dv.id_venta
-             WHERE dv.id_producto = ?
-               AND v.fecha > ?
-               AND v.estado != 'ANULADO'
+             WHERE dv.id_producto = ? AND v.fecha > ? AND v.estado != 'ANULADO'
         """;
-
-        try {
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sqlVenta)) {
             for (DetalleCompraRow d : detalle) {
-                try (PreparedStatement ps = connection.prepareStatement(sqlVenta)) {
-                    ps.setInt(1, d.idProducto);
-                    ps.setTimestamp(2, Timestamp.valueOf(fechaCompra));
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next() && rs.getInt(1) > 0) {
-                            return "NO_CANCELABLE:" + d.producto;
-                        }
-                    }
+                ps.setInt(1, d.idProducto);
+                ps.setTimestamp(2, Timestamp.valueOf(fechaCompra));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0)
+                        return "NO_CANCELABLE:" + d.producto;
                 }
             }
         } catch (SQLException e) {
             return "ERROR: " + e.getMessage();
         }
 
-        // 3. Cancelar — revertir stock y cambiar estado
-        try {
-            connection.setAutoCommit(false);
-
-            String sqlEstado = "UPDATE compras SET estado = 'CANCELADA' WHERE id_compra = ?";
-            try (PreparedStatement ps = connection.prepareStatement(sqlEstado)) {
-                ps.setInt(1, idCompra);
-                ps.executeUpdate();
-            }
-
-            String sqlStock = "UPDATE productos SET stock = stock - ? WHERE id_producto = ?";
-            for (DetalleCompraRow d : detalle) {
-                try (PreparedStatement ps = connection.prepareStatement(sqlStock)) {
-                    ps.setInt(1, d.cantidad);
-                    ps.setInt(2, d.idProducto);
-                    ps.executeUpdate();
+        try (Connection con = Conexion.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE compras SET estado = 'CANCELADA' WHERE id_compra = ?")) {
+                    ps.setInt(1, idCompra); ps.executeUpdate();
                 }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE productos SET stock = stock - ? WHERE id_producto = ?")) {
+                    for (DetalleCompraRow d : detalle) {
+                        ps.setInt(1, d.cantidad); ps.setInt(2, d.idProducto);
+                        ps.executeUpdate();
+                    }
+                }
+                con.commit();
+                return "OK";
+            } catch (SQLException e) {
+                con.rollback();
+                return "ERROR: " + e.getMessage();
             }
-
-            connection.commit();
-            return "OK";
-
         } catch (SQLException e) {
-            try { connection.rollback(); } catch (SQLException ex) {}
             return "ERROR: " + e.getMessage();
-        } finally {
-            try { connection.setAutoCommit(true); } catch (SQLException ex) {}
         }
     }
 }
