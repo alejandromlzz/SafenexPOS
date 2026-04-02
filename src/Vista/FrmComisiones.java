@@ -372,7 +372,7 @@ public class FrmComisiones extends javax.swing.JInternalFrame {
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel3.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblTotalPendiente.setText("jLabel3");
+        lblTotalPendiente.setText("Total Pendiente: 0Gs");
         jPanel3.add(lblTotalPendiente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, -1));
 
         getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 10, 330, 100));
