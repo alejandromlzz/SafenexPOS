@@ -27,24 +27,76 @@ public class Compras {
         this.observacion = observacion;
         this.creadoEn = creadoEn;
     }
-    
-    public int getIdCompra() { return idCompra; }
-    public LocalDateTime getFecha() { return fecha; }
-    public int getIdProveedor() { return idProveedor; }
-    public double getTotalGs() { return totalGs; }
-    public String getTipoPago() { return tipoPago; }
-    public String getEstado() { return estado; }
-    public Integer getIdUsuario() { return idUsuario; }
-    public String getObservacion() { return observacion; }
-    public LocalDateTime getCreadoEn() { return creadoEn; }
 
-    public void setIdCompra(int idCompra) { this.idCompra = idCompra; }
-    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
-    public void setIdProveedor(int idProveedor) { this.idProveedor = idProveedor; }
-    public void setTotalGs(double totalGs) { this.totalGs = totalGs; }
-    public void setTipoPago(String tipoPago) { this.tipoPago = tipoPago; }
-    public void setEstado(String estado) { this.estado = estado; }
-    public void setIdUsuario(Integer idUsuario) { this.idUsuario = idUsuario; }
-    public void setObservacion(String observacion) { this.observacion = observacion; }
-    public void setCreadoEn(LocalDateTime creadoEn) { this.creadoEn = creadoEn; }
+    public int getIdCompra() {
+        return idCompra;
+    }
+
+    public void setIdCompra(int idCompra) {
+        this.idCompra = idCompra;
+    }
+
+    public LocalDateTime getFecha() {
+        return fecha;
+    }
+
+    public void setFecha(LocalDateTime fecha) {
+        this.fecha = fecha;
+    }
+
+    public int getIdProveedor() {
+        return idProveedor;
+    }
+
+    public void setIdProveedor(int idProveedor) {
+        this.idProveedor = idProveedor;
+    }
+
+    public double getTotalGs() {
+        return totalGs;
+    }
+
+    public void setTotalGs(double totalGs) {
+        this.totalGs = totalGs;
+    }
+
+    public String getTipoPago() {
+        return tipoPago;
+    }
+
+    public void setTipoPago(String tipoPago) {
+        this.tipoPago = tipoPago;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
+    public Integer getIdUsuario() {
+        return idUsuario;
+    }
+
+    public void setIdUsuario(Integer idUsuario) {
+        this.idUsuario = idUsuario;
+    }
+
+    public String getObservacion() {
+        return observacion;
+    }
+
+    public void setObservacion(String observacion) {
+        this.observacion = observacion;
+    }
+
+    public LocalDateTime getCreadoEn() {
+        return creadoEn;
+    }
+
+    public void setCreadoEn(LocalDateTime creadoEn) {
+        this.creadoEn = creadoEn;
+    }
 }
