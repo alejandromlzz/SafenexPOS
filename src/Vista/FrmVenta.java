@@ -14,35 +14,23 @@ import Modelo.Vendedores;
 import Modelo.VendedoresDAO;
 import Modelo.Ventas;
 import Modelo.VentasDAO;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
-import java.awt.Component;
 import java.awt.event.KeyEvent;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDateTime;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import Util.GsFormatter;
 import Util.MilesRenderer;
 import Util.ResizeUtil;
 import Util.TableMaximizeUtil;
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.event.KeyAdapter;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import javax.swing.BorderFactory;
 import javax.swing.JFileChooser;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.border.CompoundBorder;
-import javax.swing.border.EmptyBorder;
-import com.toedter.calendar.JDateChooser;
-import java.awt.Frame;
 
 public class FrmVenta extends javax.swing.JInternalFrame {
     
@@ -50,10 +38,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private ProductosDAO productoDAO;
     private ClientesDAO cliDAO;
     private DefaultTableModel modeloTabla;
-    private int totalVenta = 0;
     private Productos productoActual;
     private int idClienteSeleccionado = 0;
-    private int idRolCliente = 0;              // 0 = sin cliente / ocasional por defecto
+    private int idRolCliente = 0; // 0 = sin cliente / ocasional por defecto
     private String nombreRolCliente = "OCASIONAL";
     private double totalVentaGs = 0;
     private int filaEditando = -1;
@@ -68,6 +55,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         inicializarTabla();
         inicializarTablaVentas();
         configurarBordesFoco();
+        AtajosUtil.registrarEsc(this);
+        
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            txtCliente.requestFocusInWindow();
+        });
         
         VendedoresDAO vendedoresDAO = new VendedoresDAO();
         // Sin TODOS - para crear venta
@@ -99,6 +91,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         // Fecha de hoy por defecto en los calendarios
         dcDesde.setDate(new java.util.Date());
         dcHasta.setDate(new java.util.Date());
+        
         // Solo editar desde el calendario, no escribiendo
         ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
         ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
@@ -106,50 +99,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtNumeroVenta.setPreferredSize(new java.awt.Dimension(80, 20));
         txtNumeroVenta.setMinimumSize(new java.awt.Dimension(80, 20));
         
-        txtNumeroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-                    btnFiltrar.doClick();
-                }
-            }
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                // Solo permitir números o "TODOS"
-                String texto = txtNumeroVenta.getText();
-                if (!texto.equalsIgnoreCase("TODOS")) {
-                    txtNumeroVenta.setText(texto.replaceAll("[^0-9]", ""));
-                }
-            }
-        });
-        
-        txtFCliente.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-                    buscarClienteParaFiltro();
-                }
-            }
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                txtFCliente.setText(txtFCliente.getText().toUpperCase());
-            }
-        });
-        
-        tablaProductos.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                tablaProductosMouseClicked(evt);
-            }
-        });
-        
-        tablaProductos.addKeyListener(new KeyAdapter() {
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_DELETE) {
-                    eliminarProductoSeleccionado();
-                }
-            }
-        });
-
         btnBorrarProductoCargado.setEnabled(false);
         txtDescuento.setEnabled(false);
         txtPorcentajeDescuento.setEnabled(false);
@@ -163,8 +112,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         cmbEstado.setSelectedIndex(1); // arranca en FINALIZADA
         
         estiloTotal(txtTotalGs,  20, java.awt.Color.RED, java.awt.Color.WHITE);
-        estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK,            new java.awt.Color(230, 255, 230)); // verde suave
-        estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK,            new java.awt.Color(230, 230, 255)); // azul suave
+        estiloTotal(txtTotalUsd, 14, java.awt.Color.BLACK, new java.awt.Color(230, 255, 230)); // verde suave
+        estiloTotal(txtTotalRs,  14, java.awt.Color.BLACK, new java.awt.Color(230, 230, 255)); // azul suave
         estiloTotal(txtTotal, 14, java.awt.Color.BLACK, java.awt.Color.LIGHT_GRAY);
         txtTotalGs.setText("0"); txtTotalUsd.setText("0,00"); txtTotalRs.setText("0,00");
         
@@ -180,57 +129,16 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ventasDAO = new VentasDAO();
         productoDAO = new ProductosDAO();
         cliDAO = new ClientesDAO();
-        setTitle("VENTA");
         setSize(980, 702);
         aplicarListenerRecursivo(this);
-        configurarComponentes();
         lblNumeroVenta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         actualizarNumeroVenta();
         configurarAtajos();
         ResizeUtil.hacerResponsive(this);
         cargarCotizaciones();
-        
-        chkPresupuesto.addActionListener(e -> {
-            boolean esPresupuesto = chkPresupuesto.isSelected();
-            Color fondo = esPresupuesto ? new Color(51, 153, 255) : new Color(204, 255, 255);
-            jPanel1.setBackground(fondo);
-            jPanel6.setBackground(fondo);
-            btnFacturarVenta.setText(esPresupuesto ? "GUARDAR PRESUPUESTO" : "FACTURAR");
-            actualizarNumeroVenta();
-        });
-        
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            txtCliente.requestFocusInWindow();
-        });
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
-        
-        txtDescuento.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                txtPorcentajeDescuento.setText("0");
-                aplicarDescuento();
-            }
-        });
-
-        txtPorcentajeDescuento.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyReleased(KeyEvent e) {
-                txtDescuento.setText("0");
-                aplicarDescuento();
-            }
-        });
-        
         buttonGroup1.add(rbContado);
         buttonGroup1.add(rbCredito);
-
-        rbContado.addActionListener(e -> {
-            cmbTipoPago.setEnabled(true);
-        });
-
-        rbCredito.addActionListener(e -> {
-            cmbTipoPago.setEnabled(false);
-            cmbTipoPago.setSelectedItem("CREDITO");
-        });
     }
     
     private void buscarClienteParaFiltro() {
@@ -265,29 +173,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }
     
-    private void configurarBordesFoco() {
-        javax.swing.JTextField[] campos = {
-            txtCliente, txtRUC, txtDireccion, txtTelefono, txtNombreProducto, txtCategoria, txtMarca, txtPrecio, txtCantidad, txtDescuento, txtPorcentajeDescuento
-        };
-        Color celeste = new Color(0, 191, 255);
-        for (javax.swing.JTextField campo : campos) {
-            String titulo = "";
-            if (campo.getBorder() instanceof javax.swing.border.TitledBorder) {
-                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
-            }
-            final String t = titulo;
-            campo.addFocusListener(new java.awt.event.FocusAdapter() {
-                @Override public void focusGained(java.awt.event.FocusEvent e) {
-                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(
-                        javax.swing.BorderFactory.createLineBorder(celeste, 1), t));
-                }
-                @Override public void focusLost(java.awt.event.FocusEvent e) {
-                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(t));
-                }
-            });
-        }
-    }
-    
     private void cargarCotizaciones() {
         String sql = "SELECT nombre, cotizacion FROM monedas";
         try (java.sql.Connection con = Modelo.Conexion.getConnection();
@@ -303,79 +188,17 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             System.err.println("Error cargando cotizaciones: " + e.getMessage());
         }
     }
-    
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        int filas = getModelo().getRowCount();
-        Object[][] datos = new Object[filas][11];
-        for (int i = 0; i < filas; i++) {
-            for (int j = 0; j < 11; j++) {
-                datos[i][j] = getModelo().getValueAt(i, j);
-            }
-        }
-
-        super.setMaximum(maximum);
-
-        SwingUtilities.invokeLater(() -> {
-            getModelo().setRowCount(0);
-            for (Object[] fila : datos) {
-                getModelo().addRow(fila);
-            }
-           // tablaProductos
-            TableMaximizeUtil.ajustar(jPanel7, jScrollPane1, tablaProductos);
-
-            // tblVentas
-            TableMaximizeUtil.ajustar(jPanel11, jScrollPane2, tblVentas);
-        });
-    }
  
     private DefaultTableModel getModelo() {
         return (DefaultTableModel) tablaProductos.getModel();
     }
     
     private void configurarAtajos() {
-
-        javax.swing.InputMap im = getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
-        javax.swing.ActionMap am = getRootPane().getActionMap();
-
-        // F3 = Facturar
-        im.put(javax.swing.KeyStroke.getKeyStroke("F9"), "facturar");
-        am.put("facturar", new javax.swing.AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                btnFacturarVenta.doClick();
-            }
-        });
-
-        // ESC = Cancelar venta
-        im.put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "cancelar");
-        am.put("cancelar", new javax.swing.AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                btnCancelarVenta.doClick();
-            }
-        });
-
-        // F1 = Buscar cliente
-        im.put(javax.swing.KeyStroke.getKeyStroke("F1"), "cliente");
-        am.put("cliente", new javax.swing.AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                txtCliente.requestFocus();
-            }
-        });
-
-        // F2 = Código barra
-        im.put(javax.swing.KeyStroke.getKeyStroke("F2"), "producto");
-        am.put("producto", new javax.swing.AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                txtCodigoBarra.requestFocus();
-            }
-        });
-       
+        AtajosUtil.registrar(this, "F9",     "facturar", () -> btnFacturarVenta.doClick());
+        AtajosUtil.registrar(this, "F1",     "cliente",  () -> txtCliente.requestFocus());
+        AtajosUtil.registrar(this, "F2",     "producto", () -> txtNombreProducto.requestFocus());
+        AtajosUtil.registrar(this, "F3",     "codigo",   () -> txtCodigoBarra.requestFocus());
         txtCodigoBarra.requestFocus();
-        
     }
 
     private enum TipoBusquedaCliente { NOMBRE_O_ID, TELEFONO, DIRECCION, RUC }
@@ -518,12 +341,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         col.setMaxWidth(0);
         col.setPreferredWidth(0);
     }
-    
-    private void configurarComponentes() {
-        // Enfocar el campo de código de barra al iniciar
-        txtCodigoBarra.requestFocus();
-    }
-    
+   
     // Método para cargar los datos del producto en los campos
     private void cargarDatosProducto(Productos producto) {
         productoActual = producto;
@@ -551,33 +369,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtCantidad.requestFocus();
         txtCantidad.selectAll();
-    }
-
-    // Método para mostrar el diálogo de selección
-    private void mostrarDialogoSeleccion(List<Productos> productos) {
-        DialogSeleccionarProducto dialogo = new DialogSeleccionarProducto(
-            (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this), 
-            true
-        );
-
-        dialogo.cargarProductos(productos);
-        dialogo.setVisible(true);
-
-        // Verificar si se seleccionó un producto
-        if (dialogo.isSeleccionRealizada()) {
-            Productos productoSeleccionado = dialogo.getProductoSeleccionado();
-
-            // Buscar el producto completo por ID para tener todos los datos
-            Productos productoCompleto = productoDAO.buscarPorId(productoSeleccionado.getId_producto());
-
-            if (productoCompleto != null) {
-                cargarDatosProducto(productoCompleto);
-            }
-        } else {
-            // Se canceló la selección
-            limpiarCamposProducto();
-            txtCodigoBarra.requestFocus();
-        }
     }
     
     /* ========== AGREGAR PRODUCTO A LA TABLA ========== */
@@ -607,7 +398,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
                 // Validar margen mínimo en edición también
                 int costFila = (int) getModelo().getValueAt(filaEditando, 9); // columna COSTO
-                double margenMinimo = obtenerMargenMinimo();
+                double margenMinimo = productoDAO.obtenerMargenMinimo();
                 int precioMinimo = (int) Math.round(costFila * (1.0 + margenMinimo / 100.0));
 
                 if (precio < precioMinimo) {
@@ -646,7 +437,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
 
             // Obtener margen mínimo de BD
-            double margenMinimo = obtenerMargenMinimo();
+            double margenMinimo = productoDAO.obtenerMargenMinimo();
             int precioMinimo = (int) Math.round(productoActual.getPrecio_compra() * (1.0 + margenMinimo / 100.0));
 
             if (precio < precioMinimo) {
@@ -674,10 +465,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
             getModelo().addRow(fila);
 
-            // Verificación debug (podés eliminar después de confirmar que funciona)
-            System.out.println("¿Mismo modelo? " + (getModelo() == tablaProductos.getModel()));
-            System.out.println("Filas tras addRow: " + getModelo().getRowCount());
-
             tablaProductos.revalidate();
             tablaProductos.repaint();
 
@@ -689,23 +476,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             limpiarCamposProducto();
             productoActual = null;
             txtCodigoBarra.requestFocus();
-
         } catch (NumberFormatException e) {
             JOptionPane.showMessageDialog(this, "La cantidad y el precio deben ser números válidos", "Error", JOptionPane.ERROR_MESSAGE);
             txtCantidad.requestFocus();
         }
-    }
-    
-    private double obtenerMargenMinimo() {
-        try {
-            String sql = "SELECT margen_minimo FROM config_precios WHERE id_config=1";
-            try (java.sql.Connection con = Modelo.Conexion.getConnection();
-                 java.sql.PreparedStatement ps = con.prepareStatement(sql);
-                 java.sql.ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getDouble(1);
-            }
-        } catch (Exception e) { e.printStackTrace(); }
-        return 20.0; // fallback
     }
 
     // ========== ACTUALIZAR STOCK ==========
@@ -899,6 +673,54 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
     }
     
+    private void configurarBordesFoco() {
+        javax.swing.JTextField[] campos = {
+            txtCliente, txtRUC, txtDireccion, txtTelefono, txtNombreProducto, txtCategoria, txtMarca, txtPrecio, txtCantidad, txtDescuento, txtPorcentajeDescuento
+        };
+        Color celeste = new Color(0, 191, 255);
+        for (javax.swing.JTextField campo : campos) {
+            String titulo = "";
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder) {
+                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            }
+            final String t = titulo;
+            campo.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override public void focusGained(java.awt.event.FocusEvent e) {
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(
+                        javax.swing.BorderFactory.createLineBorder(celeste, 1), t));
+                }
+                @Override public void focusLost(java.awt.event.FocusEvent e) {
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(t));
+                }
+            });
+        }
+    }
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        int filas = getModelo().getRowCount();
+        Object[][] datos = new Object[filas][11];
+        for (int i = 0; i < filas; i++) {
+            for (int j = 0; j < 11; j++) {
+                datos[i][j] = getModelo().getValueAt(i, j);
+            }
+        }
+
+        super.setMaximum(maximum);
+
+        SwingUtilities.invokeLater(() -> {
+            getModelo().setRowCount(0);
+            for (Object[] fila : datos) {
+                getModelo().addRow(fila);
+            }
+           // tablaProductos
+            TableMaximizeUtil.ajustar(jPanel7, jScrollPane1, tablaProductos);
+
+            // tblVentas
+            TableMaximizeUtil.ajustar(jPanel11, jScrollPane2, tblVentas);
+        });
+    }
+    
     private void limpiarFormulario() {
         txtCliente.setText("");
         txtDireccion.setText("");
@@ -906,7 +728,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTelefono.setText("");
         limpiarCamposProducto();
         getModelo().setRowCount(0);
-        totalVenta = 0;
         txtTotal.setText("");
         productoActual = null;
         cmbTipoPago.setSelectedIndex(0);
@@ -918,6 +739,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTotalGs.setText("0");
         txtTotalUsd.setText("0,00");
         txtTotalRs.setText("0,00");
+        idPresupuestoActual = 0;
+        chkPresupuesto.setSelected(false);
+        jPanel1.setBackground(new Color(204, 255, 255));
+        jPanel6.setBackground(new Color(204, 255, 255));
     }
 
     // ========== LIMPIAR CAMPOS PRODUCTO ==========
@@ -956,17 +781,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             txtTotal.setText("");
         }
     }
-
-    public void aplicarFormatoPrecios() {
-        MilesRenderer renderer = new MilesRenderer();
-
-        // PRECIO
-        tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
-        // CANTIDAD
-        tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
-        // TOTAL
-        tablaProductos.getColumnModel().getColumn(8).setCellRenderer(renderer);
-    }
  
     private void recalcularTotalesDesdeTabla() {
         long total = 0;
@@ -998,7 +812,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         campo.setFocusable(false);
         campo.setRequestFocusEnabled(false);
         // tamaño más grande
-        campo.setFont(new java.awt.Font("Consolas", java.awt.Font.BOLD, size));
+        campo.setFont(new java.awt.Font("Courier New", java.awt.Font.BOLD, size));
         // alineación derecha
         campo.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
         campo.setForeground(colorTexto);
@@ -1137,24 +951,26 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
                 null, opciones, opciones[0]);
 
-            if (opcion == 0) {
-                // Ticket original
-                DialogTicket ticket = new DialogTicket(
-                    (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
-                    idVenta, cabecera, detalleOriginal);
-                ticket.setVisible(true);
-
-            } else if (opcion == 1) {
-                // Ticket actualizado: restar devueltos
-                mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
-
-            } else if (opcion == 2) {
-                // Ambos
-                DialogTicket ticketOrig = new DialogTicket(
-                    (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
-                    idVenta, cabecera, detalleOriginal);
-                ticketOrig.setVisible(true);
-                mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
+            switch (opcion) {
+                case 0 -> {
+                    // Ticket original
+                    DialogTicket ticket = new DialogTicket(
+                            (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                            idVenta, cabecera, detalleOriginal);
+                    ticket.setVisible(true);
+                }
+                case 1 -> // Ticket actualizado: restar devueltos
+                    mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
+                case 2 -> {
+                    // Ambos
+                    DialogTicket ticketOrig = new DialogTicket(
+                            (java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                            idVenta, cabecera, detalleOriginal);
+                    ticketOrig.setVisible(true);
+                    mostrarTicketActualizado(idVenta, cabecera, detalleOriginal);
+                }
+                default -> {
+                }
             }
 
         } else {
@@ -1230,40 +1046,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ticketActualizado.setTitle("Ticket Actualizado - Venta #" + idVenta);
         ticketActualizado.setVisible(true);
     }
-    
-    private LocalDate parseFecha(String texto) {
-
-        if (texto == null) return null;
-
-        texto = texto.trim();
-
-        if (texto.equals("00/00/0000") || texto.equals("//")) return null;
-
-        try {
-            DateTimeFormatter f = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            return LocalDate.parse(texto, f);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-    
-    private void configurarFechaMask(javax.swing.JFormattedTextField ff) {
-        try {
-            javax.swing.text.MaskFormatter mf = new javax.swing.text.MaskFormatter("##/##/####");
-            mf.setPlaceholderCharacter('0');
-            mf.setValueContainsLiteralCharacters(true);
-            ff.setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(mf));
-
-            // ← fecha de hoy por defecto
-            String hoy = java.time.LocalDate.now()
-                    .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            ff.setText(hoy);
-
-        } catch (java.text.ParseException e) {
-            e.printStackTrace();
-        }
-    }
-    
+        
     private void aplicarDescuento() {
         if (totalVentaGs <= 0) return;
 
@@ -1339,10 +1122,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             JOptionPane.showMessageDialog(this, "No hay productos para guardar.");
             return;
         }
-
         Login usuarioActual = SesionUsuario.getUsuarioActual();
         int idUsuario = usuarioActual != null ? usuarioActual.getId_usuario() : 0;
-
         Integer idVendedor = null;
         String nombreVendedor = cmbVendedor.getSelectedItem().toString();
         if (!nombreVendedor.isBlank()) {
@@ -1354,12 +1135,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 }
             }
         }
-
         double descuento = 0;
         String descTexto = txtDescuento.getText().replace(".", "").trim();
         if (!descTexto.isEmpty() && !descTexto.equals("0"))
             descuento = Double.parseDouble(descTexto);
-
         double total = Double.parseDouble(txtTotalGs.getText().replace(".", "").trim());
 
         // Armar detalle
@@ -1373,22 +1152,37 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 0, idProd, "", "", cantidad, precio, subtotal));
         }
 
-        int id = presupuestosDAO.guardar(
-            idClienteSeleccionado > 0 ? idClienteSeleccionado : null,
-            total, descuento,
-            cmbTipoPago.getSelectedItem().toString(),
-            idUsuario, idVendedor, null, detalle
-        );
-
-        if (id > 0) {
-            JOptionPane.showMessageDialog(this,
-                "Presupuesto #" + String.format("%04d", id) + " guardado correctamente.",
-                "Presupuesto Guardado", JOptionPane.INFORMATION_MESSAGE);
-            limpiarFormulario();
-            actualizarNumeroVenta();
+        // ← eliminaste el guardar() duplicado, ahora sí el if
+        if (idPresupuestoActual > 0) {
+            boolean exito = presupuestosDAO.actualizar(
+                idPresupuestoActual,
+                idClienteSeleccionado > 0 ? idClienteSeleccionado : null,
+                total, descuento,
+                cmbTipoPago.getSelectedItem().toString(),
+                idVendedor, detalle
+            );
+            if (exito) {
+                JOptionPane.showMessageDialog(this,
+                    "Presupuesto #" + String.format("%04d", idPresupuestoActual) + " actualizado correctamente.",
+                    "Presupuesto Actualizado", JOptionPane.INFORMATION_MESSAGE);
+                limpiarFormulario();
+                idPresupuestoActual = 0;
+                actualizarNumeroVenta();
+            }
         } else {
-            JOptionPane.showMessageDialog(this, "Error al guardar el presupuesto.", "Error",
-                JOptionPane.ERROR_MESSAGE);
+            int id = presupuestosDAO.guardar(
+                idClienteSeleccionado > 0 ? idClienteSeleccionado : null,
+                total, descuento,
+                cmbTipoPago.getSelectedItem().toString(),
+                idUsuario, idVendedor, null, detalle
+            );
+            if (id > 0) {
+                JOptionPane.showMessageDialog(this,
+                    "Presupuesto #" + String.format("%04d", id) + " guardado correctamente.",
+                    "Presupuesto Guardado", JOptionPane.INFORMATION_MESSAGE);
+                limpiarFormulario();
+                actualizarNumeroVenta();
+            }
         }
     }
     
@@ -1436,7 +1230,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         for (Modelo.PresupuestosDAO.DetallePresupuestoRow d : presupuestosDAO.obtenerDetalle(idPresupuesto)) {
             Productos prod = productoDAO.buscarPorId(d.idProducto);
             if (prod == null) continue;
-            double margen = obtenerMargenMinimo();
+            double margen = productoDAO.obtenerMargenMinimo();
             int precioMin = (int) Math.round(prod.getPrecio_compra() * (1.0 + margen / 100.0));
             modeloTabla.addRow(new Object[]{
                 d.idProducto, prod.getCodigo_barra(), prod.getNombre(),
@@ -1453,6 +1247,37 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         // Activar el tab CREAR VENTA
         jTabbedPane.setSelectedIndex(0);
+    }
+    
+    private void mostrarTicket(Ventas venta, String nombreCliente, String nombreVendedor, String nombreUsuario) {
+        try {
+            double cotUsd = 0, cotRs = 0;
+            try (java.sql.Connection con = Modelo.Conexion.getConnection();
+                 java.sql.PreparedStatement ps = con.prepareStatement(
+                     "SELECT nombre, cotizacion FROM monedas")) {
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if ("Dolar".equalsIgnoreCase(rs.getString(1))) cotUsd = rs.getDouble(2);
+                        else if ("Real".equalsIgnoreCase(rs.getString(1)))  cotRs = rs.getDouble(2);
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            Object[] cabecera = {
+                venta.getIdVenta(), venta.getFecha(), nombreCliente,
+                venta.getTipoPago(), venta.getTotalGs(), nombreVendedor,
+                nombreUsuario, "FINALIZADA", venta.getDescuentoGs(), cotUsd, cotRs
+            };
+            List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(venta.getIdVenta());
+            new DialogTicket((java.awt.Frame) SwingUtilities.getWindowAncestor(this),
+                venta.getIdVenta(), cabecera, detalle).setVisible(true);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error al abrir ticket: " + ex.getMessage());
+        }
+    }
+    
+    public void abrirTabFiltrar() {
+        jTabbedPane.setSelectedIndex(1);
     }
     
      /* This method is called from within the constructor to initialize the form.
@@ -1574,7 +1399,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jPanel4.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 10, 150, -1));
 
-        txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder("CLIENTE:"));
+        txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder("(F1) CLIENTE:"));
         txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtClienteKeyPressed(evt);
@@ -1585,7 +1410,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 290, -1));
 
-        txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("NOMBRE DEL PRODUCTO:"));
+        txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("(F2) NOMBRE DEL PRODUCTO:"));
         txtNombreProducto.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtNombreProductoKeyPressed(evt);
@@ -1597,7 +1422,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
 
         txtCodigoBarra.setBackground(new java.awt.Color(255, 255, 153));
-        txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder("CODIGO DE BARRA:"));
+        txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder("(F3) CODIGO DE BARRA:"));
         txtCodigoBarra.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtCodigoBarraKeyPressed(evt);
@@ -1677,6 +1502,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         chkPresupuesto.setBackground(new java.awt.Color(255, 255, 255));
         chkPresupuesto.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         chkPresupuesto.setText("PRESUPUESTO");
+        chkPresupuesto.addActionListener(this::chkPresupuestoActionPerformed);
         jPanel8.add(chkPresupuesto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, 100, 30));
 
         lblNumeroVenta.setBackground(new java.awt.Color(51, 51, 255));
@@ -1706,18 +1532,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel5.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblRolCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblRolCliente.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jPanel5.add(lblRolCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 80, 10));
 
-        jlabel.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jlabel.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jlabel.setText(" ID:");
         jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, 20, 10));
 
-        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jLabel1.setText("T.C:");
         jPanel5.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(3, 10, 30, 10));
 
-        lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 30, 10));
 
         jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 120, 50));
@@ -1752,6 +1578,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 tablaProductosMouseClicked(evt);
             }
         });
+        tablaProductos.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                tablaProductosKeyPressed(evt);
+            }
+        });
         jScrollPane1.setViewportView(tablaProductos);
 
         jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 290));
@@ -1764,7 +1595,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         btnFacturarVenta.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         btnFacturarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/factura.png"))); // NOI18N
-        btnFacturarVenta.setText("FACTURAR");
+        btnFacturarVenta.setText("(F9) FACTURAR");
         btnFacturarVenta.addActionListener(this::btnFacturarVentaActionPerformed);
         jPanel6.add(btnFacturarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 90, 170, 50));
 
@@ -1780,6 +1611,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtPorcentajeDescuentoKeyPressed(evt);
             }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtPorcentajeDescuentoKeyReleased(evt);
+            }
             public void keyTyped(java.awt.event.KeyEvent evt) {
                 txtPorcentajeDescuentoKeyTyped(evt);
             }
@@ -1790,11 +1624,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         rbContado.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbContado.setSelected(true);
         rbContado.setText("CONTADO");
+        rbContado.addActionListener(this::rbContadoActionPerformed);
         jPanel6.add(rbContado, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 30));
 
         rbCredito.setBackground(new java.awt.Color(255, 255, 255));
         rbCredito.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         rbCredito.setText("CREDITO");
+        rbCredito.addActionListener(this::rbCreditoActionPerformed);
         jPanel6.add(rbCredito, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 10, 90, 30));
 
         cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "EFECTIVO", "TRANSFERENCIA", "QR" }));
@@ -1852,12 +1688,14 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtComision.setEditable(false);
         txtComision.setBorder(javax.swing.BorderFactory.createTitledBorder("%:"));
+        txtComision.addActionListener(this::txtComisionActionPerformed);
         jPanel6.add(txtComision, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 70, 40, 40));
 
         jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
         jTabbedPane.addTab("CREAR VENTA", jPanel1);
 
+        jPanel2.setBackground(new java.awt.Color(204, 255, 255));
         jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel9.setBackground(new java.awt.Color(255, 255, 255));
@@ -1872,19 +1710,36 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel3.setText("HASTA:");
         jPanel9.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
 
+        cmbFiltrarTipoPago.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbFiltrarTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "QR" }));
         jPanel9.add(cmbFiltrarTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 50, -1, 20));
 
-        txtNumeroVenta.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtNumeroVenta.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtNumeroVenta.setText("TODOS");
+        txtNumeroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNumeroVentaKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtNumeroVentaKeyReleased(evt);
+            }
+        });
         jPanel9.add(txtNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 10, -1, 20));
 
         jLabel4.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel4.setText("NRO. VENTA:");
         jPanel9.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, -1, 20));
 
-        txtFCliente.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtFCliente.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtFCliente.setText("TODOS");
+        txtFCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtFClienteKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtFClienteKeyReleased(evt);
+            }
+        });
         jPanel9.add(txtFCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 50, 130, 20));
 
         jLabel5.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
@@ -1903,12 +1758,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel8.setText("TIPO DE PAGO:");
         jPanel9.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 50, -1, -1));
 
+        cmbFUsuario.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbFUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
         jPanel9.add(cmbFUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 110, 110, 20));
 
+        cmbFVendedor.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbFVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
         jPanel9.add(cmbFVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 80, 110, 20));
 
+        cmbEstado.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FACTURADO", "PRESUPUESTO", "ANULADO" }));
         cmbEstado.setSelectedIndex(1);
         jPanel9.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 80, 160, 20));
@@ -2155,6 +2013,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
     private void txtDescuentoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyReleased
         txtDescuento.setText(GsFormatter.formatTextoNumerico(txtDescuento.getText()));
+        txtPorcentajeDescuento.setText("0");
+        aplicarDescuento();
     }//GEN-LAST:event_txtDescuentoKeyReleased
 
     private void txtDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyPressed
@@ -2288,16 +2148,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 nuevaVenta.setIdUsuario(usuarioActual.getId_usuario());
             }
 
-            // Vendedor seleccionado
             String nombreVendedor = cmbVendedor.getSelectedItem().toString();
-            if (!nombreVendedor.isBlank()) {
-                VendedoresDAO vendedoresDAO = new VendedoresDAO();
-                List<Vendedores> vendedores = vendedoresDAO.obtenerActivos();
-                for (Vendedores v : vendedores) {
-                    if (v.getNombreCompleto().equals(nombreVendedor)) {
-                        nuevaVenta.setIdVendedor(v.getIdVendedor());
-                        break;
-                    }
+            for (Vendedores v : new VendedoresDAO().obtenerActivos()) {
+                if (v.getNombreCompleto().equals(nombreVendedor)) {
+                    nuevaVenta.setIdVendedor(v.getIdVendedor());
+                    break;
                 }
             }
 
@@ -2351,10 +2206,12 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     return;
                 }
             }
+            
+            String nombreCliente = txtCliente.getText().trim().isEmpty() ? "OCASIONAL" : txtCliente.getText().trim();
+            String nombreUsuario = SesionUsuario.getUsuarioActual() != null ? SesionUsuario.getUsuarioActual().getUsuario() : "-";
 
             // Guardar venta
             if (ventasDAO.insertar(nuevaVenta)) {
-
                 // Guardar detalle de productos
                 for (int i = 0; i < getModelo().getRowCount(); i++) {
                     int idProducto     = (int)    getModelo().getValueAt(i, 0);
@@ -2375,7 +2232,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     cajaDAO.registrarMovimiento("INGRESO", "VENTA",
                         "Venta #" + nuevaVenta.getIdVenta(),
                         nuevaVenta.getTotalGs(), nuevaVenta.getIdVenta(), idUsuario);
-
                 } else if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
                     List<CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
                     if (cuentas.isEmpty()) {
@@ -2416,65 +2272,33 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     JOptionPane.QUESTION_MESSAGE);
 
                 if (verTicket == JOptionPane.YES_OPTION) {
-                    try {
-                        String nombreCliente = txtCliente.getText().trim().isEmpty() ? "OCASIONAL" : txtCliente.getText().trim();
-                        String vendedorTicket = cmbVendedor.getSelectedItem() != null ? cmbVendedor.getSelectedItem().toString() : "-";
-                        String nombreUsuario = Modelo.SesionUsuario.getUsuarioActual() != null ? Modelo.SesionUsuario.getUsuarioActual().getUsuario() : "-";
-
-                        double cotUsd = 0, cotRs = 0;
-                        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-                            java.sql.PreparedStatement ps = con.prepareStatement("SELECT cotizacion FROM monedas WHERE nombre=?")) {
-                            ps.setString(1, "Dolar");
-                            java.sql.ResultSet rs = ps.executeQuery();
-                            if (rs.next()) cotUsd = rs.getDouble(1);
-                            ps.setString(1, "Real");
-                            rs = ps.executeQuery();
-                            if (rs.next()) cotRs = rs.getDouble(1);
-                        } catch (Exception ignored) {}
-
-                        Object[] cabecera = new Object[]{
-                            nuevaVenta.getIdVenta(),           // [0] id
-                            nuevaVenta.getFecha(),             // [1] fecha
-                            nombreCliente,                     // [2] cliente
-                            nuevaVenta.getTipoPago(),          // [3] tipoPago
-                            nuevaVenta.getTotalGs(),           // [4] totalGs
-                            nombreVendedor,                    // [5] vendedor
-                            nombreUsuario,                     // [6] usuario
-                            "FINALIZADA",                      // [7] estado
-                            nuevaVenta.getDescuentoGs(),       // [8] descuento
-                            cotUsd,                            // [9] cotizacion USD
-                            cotRs                              // [10] cotizacion Real
-                        };
-
-                        List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(nuevaVenta.getIdVenta());
-                        java.awt.Frame frame = (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this);
-                        DialogTicket ticket = new DialogTicket(frame, nuevaVenta.getIdVenta(), cabecera, detalle);
-                        ticket.setVisible(true);
-                    } catch (Exception ex) {
-                        JOptionPane.showMessageDialog(this, "Error al abrir ticket: " + ex.getMessage());
-                        ex.printStackTrace();
-                    }
+                    mostrarTicket(nuevaVenta, nombreCliente, nombreVendedor, nombreUsuario);
                 }
 
+                int idPresupuestoParaFacturar = idPresupuestoActual;
+                // Guardar datos ANTES de limpiar
+                String pctComisionTexto = txtComision.getText().trim();
+                
                 limpiarFormulario();
                 actualizarNumeroVenta();
-            }
+                
+                if (idPresupuestoParaFacturar > 0) {
+                    presupuestosDAO.marcarFacturado(idPresupuestoParaFacturar);
+                }
 
-            // Registrar comisión si hay vendedor
-            if (nuevaVenta.getIdVendedor() != null) {
-                String pctTexto = txtComision.getText().trim();
-                double pct = pctTexto.isEmpty() ? 0 : Double.parseDouble(pctTexto);
-                if (pct > 0) {
-                    ComisionesDAO comisionesDAO = new ComisionesDAO();
-                    comisionesDAO.registrar(
-                        nuevaVenta.getIdVenta(),
-                        nuevaVenta.getIdVendedor(),
-                        pct,
-                        nuevaVenta.getTotalGs()
-                    );
+                // Registrar comisión
+                if (nuevaVenta.getIdVendedor() != null) {
+                    double pct = pctComisionTexto.isEmpty() ? 0 : Double.parseDouble(pctComisionTexto);
+                    if (pct > 0) {
+                        new ComisionesDAO().registrar(
+                            nuevaVenta.getIdVenta(),
+                            nuevaVenta.getIdVendedor(),
+                            pct,
+                            nuevaVenta.getTotalGs()
+                        );
+                    }
                 }
             }
-
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
                 "Error: " + e.getMessage(),
@@ -2694,6 +2518,64 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             buscarYCargarCliente(TipoBusquedaCliente.DIRECCION);
         }
     }//GEN-LAST:event_txtDireccionKeyPressed
+
+    private void chkPresupuestoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkPresupuestoActionPerformed
+        boolean esPresupuesto = chkPresupuesto.isSelected();
+        Color fondo = esPresupuesto ? new Color(51, 153, 255) : new Color(204, 255, 255);
+        jPanel1.setBackground(fondo);
+        jPanel5.setBackground(fondo);
+        jPanel6.setBackground(fondo);
+        jPanel8.setBackground(fondo);
+        btnFacturarVenta.setText(esPresupuesto ? "(F9) GUARDAR PRESUPUESTO" : "(F9) FACTURAR");
+        actualizarNumeroVenta();
+    }//GEN-LAST:event_chkPresupuestoActionPerformed
+
+    private void rbContadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbContadoActionPerformed
+        cmbTipoPago.setEnabled(true);
+    }//GEN-LAST:event_rbContadoActionPerformed
+
+    private void rbCreditoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbCreditoActionPerformed
+        cmbTipoPago.setEnabled(false);
+        cmbTipoPago.setSelectedItem("CREDITO");
+    }//GEN-LAST:event_rbCreditoActionPerformed
+
+    private void txtPorcentajeDescuentoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPorcentajeDescuentoKeyReleased
+        txtDescuento.setText("0");
+        aplicarDescuento();
+    }//GEN-LAST:event_txtPorcentajeDescuentoKeyReleased
+
+    private void tablaProductosKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tablaProductosKeyPressed
+        if (evt.getKeyCode() == KeyEvent.VK_DELETE) {
+            eliminarProductoSeleccionado();
+        }
+    }//GEN-LAST:event_tablaProductosKeyPressed
+
+    private void txtNumeroVentaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNumeroVentaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            btnFiltrar.doClick();
+        }
+    }//GEN-LAST:event_txtNumeroVentaKeyPressed
+
+    private void txtNumeroVentaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNumeroVentaKeyReleased
+        txtNumeroVenta.setText(txtNumeroVenta.getText().toUpperCase());
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            btnFiltrar.doClick();
+        }
+    }//GEN-LAST:event_txtNumeroVentaKeyReleased
+
+    private void txtFClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtFClienteKeyReleased
+        txtFCliente.setText(txtFCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtFClienteKeyReleased
+
+    private void txtFClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtFClienteKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            buscarClienteParaFiltro();
+        }
+    }//GEN-LAST:event_txtFClienteKeyPressed
+
+    private void txtComisionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtComisionActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtComisionActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
