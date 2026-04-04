@@ -3,7 +3,6 @@ package Vista;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
-import java.awt.Dimension;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -11,12 +10,12 @@ import javax.swing.table.DefaultTableModel;
 public class FrmCreditos extends javax.swing.JInternalFrame {
 
     private DefaultTableModel modeloCreditos;
+    private int idClienteFiltro = 0;
 
     public FrmCreditos() {
         initComponents();
-        this.setSize(new Dimension(900, 550));
+        setSize(900, 550);
         inicializarTabla();
-        cargarCreditos();
         
         // Formato de fecha visible
         dcFiltroDesde.setDateFormatString("dd/MM/yyyy");
@@ -26,13 +25,9 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         ((javax.swing.JTextField) dcFiltroDesde.getDateEditor().getUiComponent()).setEditable(false);
         ((javax.swing.JTextField) dcFiltroHasta.getDateEditor().getUiComponent()).setEditable(false);
         
-        tablaCreditos.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                if (evt.getClickCount() == 2) {
-                    registrarPago();
-                }
-            }
-        });
+        // Fechas de hoy por defecto
+        dcFiltroDesde.setDate(new java.util.Date());
+        dcFiltroHasta.setDate(new java.util.Date());
 
         tablaCreditos.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
             @Override
@@ -58,18 +53,17 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                 Object estadoPago = table.getModel().getValueAt(row, 8);
 
                 if ("PAGADO".equals(estadoPago)) {
-                    setBackground(new java.awt.Color(200, 255, 200)); // verde
-                } else if (venc != null && !venc.equals("-")) {
+                    setBackground(new java.awt.Color(200, 255, 200));
+                } else if (venc instanceof java.time.LocalDateTime) {
                     java.time.LocalDateTime fv = (java.time.LocalDateTime) venc;
                     if (fv.isBefore(java.time.LocalDateTime.now())) {
-                        setBackground(new java.awt.Color(255, 180, 180)); // rojo vencido
+                        setBackground(new java.awt.Color(255, 180, 180));
                     } else {
-                        setBackground(new java.awt.Color(255, 255, 180)); // amarillo pendiente
+                        setBackground(new java.awt.Color(255, 255, 180));
                     }
                 } else {
                     setBackground(java.awt.Color.WHITE);
                 }
-
                 if (isSelected) setBackground(table.getSelectionBackground());
                 return this;
             }
@@ -77,43 +71,6 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
-        
-        txtFiltroCliente.setText("TODOS");
-
-        txtFiltroCliente.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-                    buscarClienteFiltro();
-                }
-            }
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                txtFiltroCliente.setText(txtFiltroCliente.getText().toUpperCase());
-            }
-        });
-        
-        // Fechas de hoy por defecto
-        dcFiltroDesde.setDate(new java.util.Date());
-        dcFiltroHasta.setDate(new java.util.Date());
-
-        cmbFiltroEstado.setModel(new javax.swing.DefaultComboBoxModel<>(
-            new String[]{"TODOS", "PENDIENTE", "PAGADO"}
-        ));
-
-        cmbFiltroVencimiento.setModel(new javax.swing.DefaultComboBoxModel<>(
-            new String[]{"TODOS", "VENCIDOS", "POR VENCER", "AL DIA"}
-        ));
-
-        btnFiltrar.addActionListener(e -> cargarCreditos());
-        btnLimpiarFiltros.addActionListener(e -> {
-            txtFiltroCliente.setText("");
-            cmbFiltroEstado.setSelectedIndex(0);
-            cmbFiltroVencimiento.setSelectedIndex(0);
-            dcFiltroDesde.setDate(null);
-            dcFiltroHasta.setDate(null);
-            cargarCreditos();
-        });
     }
 
     private void inicializarTabla() {
@@ -169,6 +126,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
     private void buscarClienteFiltro() {
         String texto = txtFiltroCliente.getText().trim();
         if (texto.isEmpty() || texto.equalsIgnoreCase("TODOS")) {
+            idClienteFiltro = 0;
             cargarCreditos();
             return;
         }
@@ -182,18 +140,17 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         }
 
         if (lista.size() == 1) {
+            idClienteFiltro = lista.get(0).getId_cliente();
             txtFiltroCliente.setText(lista.get(0).getNombre());
             cargarCreditos();
         } else {
-            // Múltiples clientes — mostrar diálogo de selección
             DialogSelecionarCliente dlg = new DialogSelecionarCliente(
-                (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this),
-                true
-            );
+                (java.awt.Frame) javax.swing.SwingUtilities.getWindowAncestor(this), true);
             dlg.cargarClientes(lista);
             dlg.setVisible(true);
 
             if (dlg.isSeleccionRealizada() && dlg.getClienteSeleccionado() != null) {
+                idClienteFiltro = dlg.getClienteSeleccionado().getId_cliente();
                 txtFiltroCliente.setText(dlg.getClienteSeleccionado().getNombre());
                 cargarCreditos();
             }
@@ -219,28 +176,17 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         
         java.util.List<Object> params = new java.util.ArrayList<>();
 
-        // Obtener fecha de apertura de la caja abierta
-        Modelo.CajaDAO cajaDAO = new Modelo.CajaDAO();
-        java.time.LocalDate fechaApertura = null;
-        if (cajaDAO.hayCajaAbierta()) {
-            String sqlFecha = "SELECT fecha_apertura::date FROM cajas WHERE estado = 'ABIERTA' LIMIT 1";
-            try (java.sql.Connection con = Modelo.Conexion.getConnection();
-                 java.sql.PreparedStatement ps = con.prepareStatement(sqlFecha);
-                 java.sql.ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) fechaApertura = rs.getDate(1).toLocalDate();
-            } catch (Exception e) { e.printStackTrace(); }
-        }
-        
-        if (fechaApertura != null) {
-            sql.append(" AND v.fecha::date = ? ");
-            params.add(java.sql.Date.valueOf(fechaApertura));
-        }
-
-        // Filtro cliente
         String cliente = txtFiltroCliente.getText().trim();
         if (!cliente.isEmpty() && !cliente.equalsIgnoreCase("TODOS")) {
-            sql.append(" AND c.nombre ILIKE ? ");
-            params.add("%" + cliente + "%");
+            if (idClienteFiltro > 0) {
+                // Filtrar por ID exacto del cliente seleccionado
+                sql.append(" AND v.id_cliente = ? ");
+                params.add(idClienteFiltro);
+            } else {
+                // Sin selección previa — buscar por nombre exacto
+                sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
+                params.add(cliente);
+            }
         }
 
         // Filtro estado pago
@@ -506,7 +452,8 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         jPanel1.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
         jPanel1.add(dcFiltroHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
 
-        cmbFiltroEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbFiltroEstado.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        cmbFiltroEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "PENDIENTE", "PAGADO" }));
         jPanel1.add(cmbFiltroEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(330, 50, 150, 20));
 
         jLabel9.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
@@ -517,14 +464,24 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         jLabel5.setText("VENCIMIENTO:");
         jPanel1.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, -1, 20));
 
+        txtFiltroCliente.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtFiltroCliente.setText("TODOS");
+        txtFiltroCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtFiltroClienteKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtFiltroClienteKeyReleased(evt);
+            }
+        });
         jPanel1.add(txtFiltroCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 50, 140, 20));
 
         jLabel6.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel6.setText("CLIENTE:");
         jPanel1.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, -1, 20));
 
-        cmbFiltroVencimiento.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbFiltroVencimiento.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        cmbFiltroVencimiento.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "VENCIDOS", "AL DIA" }));
         jPanel1.add(cmbFiltroVencimiento, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 90, 150, 20));
 
         getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 530, 120));
@@ -552,6 +509,11 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                 return canEdit [columnIndex];
             }
         });
+        tablaCreditos.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaCreditosMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(tablaCreditos);
 
         jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 370));
@@ -575,6 +537,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         jPanel3.add(btnLimpiarFiltros, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 10, 130, 40));
 
         btnFiltrar.setText("FILTRAR");
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
         jPanel3.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(11, 10, 170, 40));
 
         getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 10, 330, 120));
@@ -618,8 +581,33 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
 
     private void btnLimpiarFiltrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarFiltrosActionPerformed
         txtFiltroCliente.setText("TODOS");
+        cmbFiltroEstado.setSelectedIndex(0);
+        cmbFiltroVencimiento.setSelectedIndex(0);
+        dcFiltroDesde.setDate(new java.util.Date());
+        dcFiltroHasta.setDate(new java.util.Date());
+        modeloCreditos.setRowCount(0);
     }//GEN-LAST:event_btnLimpiarFiltrosActionPerformed
 
+    private void tablaCreditosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaCreditosMouseClicked
+        if (evt.getClickCount() == 2) {
+            registrarPago();
+        }
+    }//GEN-LAST:event_tablaCreditosMouseClicked
+
+    private void txtFiltroClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtFiltroClienteKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+            buscarClienteFiltro();
+        }
+    }//GEN-LAST:event_txtFiltroClienteKeyPressed
+
+    private void txtFiltroClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtFiltroClienteKeyReleased
+        txtFiltroCliente.setText(txtFiltroCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtFiltroClienteKeyReleased
+
+    private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
+        idClienteFiltro = 0;
+        cargarCreditos();
+    }//GEN-LAST:event_btnFiltrarActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExportarExcel;
