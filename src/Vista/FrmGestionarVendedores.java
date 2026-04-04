@@ -415,6 +415,7 @@ public class FrmGestionarVendedores extends javax.swing.JInternalFrame {
                         : Double.parseDouble(txtComision.getText().trim().replace(",", "."));
                     vendedor.setComisionPct(comision);
                     
+                    vendedor.setActivo(true);
                     // 3. Llamamos al DAO
                     if (vendedorDAO.actualizar(vendedor)) {
                         JOptionPane.showMessageDialog(null, "¡Vendedor actualizado!");
