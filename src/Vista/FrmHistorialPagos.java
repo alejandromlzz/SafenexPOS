@@ -6,7 +6,6 @@ import Util.GsFormatter;
 import Util.ResizeUtil;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -15,45 +14,21 @@ import javax.swing.table.DefaultTableModel;
 public class FrmHistorialPagos extends javax.swing.JInternalFrame {
  
     private DefaultTableModel modeloPagos;
+    private int idClienteFiltro = 0;
  
     public FrmHistorialPagos() {
         initComponents();
-        setSize(new Dimension(900, 550));
+        setSize(900, 500);
         inicializarTabla();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
- 
-        txtCliente.setText("");
-        txtNroVenta.setText("");
- 
-        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarCliente();
-            }
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                txtCliente.setText(txtCliente.getText().toUpperCase());
-            }
-        });
- 
-        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) cargarPagos();
-            }
-            public void keyTyped(java.awt.event.KeyEvent e) {
-                if (!Character.isDigit(e.getKeyChar()) && 
-                    e.getKeyChar() != java.awt.event.KeyEvent.VK_BACK_SPACE) e.consume();
-            }
-        });
- 
-        btnBuscar.addActionListener(e -> cargarPagos());
-        btnLimpiar.addActionListener(e -> limpiar());
     }
  
     private void inicializarTabla() {
         modeloPagos = new DefaultTableModel(
             new Object[][]{},
-            new String[]{"NRO PAGO", "NRO VENTA", "CLIENTE", "FECHA PAGO", 
-                         "MONTO PAGADO", "TIPO PAGO", "REGISTRADO POR", "OBSERVACION"}
+            new String[]{"NRO_PAGO", "NRO_VENTA", "CLIENTE", "FECHA_PAGO", 
+                         "MONTO_PAGADO", "TIPO_PAGO", "REGISTRADO_POR", "OBSERVACION"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -112,9 +87,14 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
             params.add(nroVenta);
         }
  
-        if (!cliente.isEmpty()) {
-            sql.append(" AND c.nombre ILIKE ? ");
-            params.add("%" + cliente + "%");
+        if (!cliente.isEmpty() && !cliente.equalsIgnoreCase("TODOS")) {
+            if (idClienteFiltro > 0) {
+                sql.append(" AND v.id_cliente = ? ");
+                params.add(idClienteFiltro);
+            } else {
+                sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
+                params.add(cliente);
+            }
         }
  
         sql.append(" ORDER BY pc.fecha_pago ASC ");
@@ -156,16 +136,21 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
  
     private void buscarCliente() {
         String texto = txtCliente.getText().trim();
-        if (texto.isEmpty()) return;
- 
+        if (texto.isEmpty() || texto.equalsIgnoreCase("TODOS")) {
+            idClienteFiltro = 0;
+            cargarPagos();
+            return;
+        }
+
         Modelo.ClientesDAO cliDAO = new Modelo.ClientesDAO();
         java.util.List<Modelo.Clientes> lista = cliDAO.buscarPorNombreOId(texto);
- 
+
         if (lista == null || lista.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Cliente no encontrado.");
             return;
         }
         if (lista.size() == 1) {
+            idClienteFiltro = lista.get(0).getId_cliente();
             txtCliente.setText(lista.get(0).getNombre());
             cargarPagos();
         } else {
@@ -174,6 +159,7 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
             dlg.cargarClientes(lista);
             dlg.setVisible(true);
             if (dlg.isSeleccionRealizada() && dlg.getClienteSeleccionado() != null) {
+                idClienteFiltro = dlg.getClienteSeleccionado().getId_cliente();
                 txtCliente.setText(dlg.getClienteSeleccionado().getNombre());
                 cargarPagos();
             }
@@ -181,15 +167,17 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
     }
  
     private void limpiar() {
-        txtCliente.setText("");
-        txtNroVenta.setText("");
+        txtCliente.setText("TODOS");
+        txtNroVenta.setText("TODOS");
         modeloPagos.setRowCount(0);
         lblResultados.setText("Total pagos: 0");
         lblTotalPagado.setText("Total pagado: 0 Gs");
+        idClienteFiltro = 0;
     }
  
     private void aplicarListenerRecursivo(java.awt.Component c) {
         c.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
@@ -244,14 +232,32 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
         jLabel6.setText("CLIENTE:");
         jPanel1.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 20));
 
-        txtCliente.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtCliente.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        txtCliente.setText("TODOS");
+        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtClienteKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtClienteKeyReleased(evt);
+            }
+        });
         jPanel1.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 10, 130, 20));
 
         jLabel4.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel4.setText("NRO. VENTA:");
         jPanel1.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
 
-        txtNroVenta.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtNroVenta.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        txtNroVenta.setText("TODOS");
+        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNroVentaKeyPressed(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtNroVentaKeyTyped(evt);
+            }
+        });
         jPanel1.add(txtNroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 10, 80, 20));
 
         lblResultados.setText("Total Pagos: 0 ");
@@ -267,18 +273,20 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
         jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnBuscar.setText("BUSCAR");
-        jPanel2.add(btnBuscar, new org.netbeans.lib.awtextra.AbsoluteConstraints(72, 50, 160, 40));
+        btnBuscar.addActionListener(this::btnBuscarActionPerformed);
+        jPanel2.add(btnBuscar, new org.netbeans.lib.awtextra.AbsoluteConstraints(62, 50, 170, 40));
 
         btnLimpiar.setText("LIMPIAR");
-        jPanel2.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 30));
+        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
+        jPanel2.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(62, 8, 170, 35));
 
         btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
         btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
-        jPanel2.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 40, 40));
+        jPanel2.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 8, 40, 40));
 
         btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
         btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
-        jPanel2.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 40, 40));
+        jPanel2.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 53, 40, 40));
 
         getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 10, 240, 100));
 
@@ -340,6 +348,29 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_btnExportarPdfActionPerformed
 
+    private void txtClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarCliente();
+    }//GEN-LAST:event_txtClienteKeyPressed
+
+    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
+        txtCliente.setText(txtCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtClienteKeyReleased
+
+    private void txtNroVentaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroVentaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) cargarPagos();
+    }//GEN-LAST:event_txtNroVentaKeyPressed
+
+    private void txtNroVentaKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroVentaKeyTyped
+        if (!Character.isDigit(evt.getKeyChar()) && evt.getKeyChar() != java.awt.event.KeyEvent.VK_BACK_SPACE) evt.consume();
+    }//GEN-LAST:event_txtNroVentaKeyTyped
+
+    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
+        cargarPagos();
+    }//GEN-LAST:event_btnBuscarActionPerformed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        limpiar();
+    }//GEN-LAST:event_btnLimpiarActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBuscar;
