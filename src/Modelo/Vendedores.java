@@ -40,6 +40,10 @@ public class Vendedores {
         this.idVendedor = idVendedor;
     }
 
+    public String getNombreCompleto() {
+        return nombre + " " + apellido;
+    }
+
     public String getNombre() {
         return nombre;
     }
