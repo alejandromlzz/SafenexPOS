@@ -50,6 +50,6 @@ public class RolCliente {
     
     @Override
     public String toString() {
-        return this.getNombre_rol(); // o el campo que quieras mostrar: descripcion, rol, etc.
+        return this.getNombre_rol();
     }
 }
