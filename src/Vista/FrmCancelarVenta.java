@@ -1,10 +1,10 @@
 package Vista;
  
-import Modelo.SesionUsuario;
 import Modelo.VentasDAO;
 import Modelo.VentasDAO.VentaRow;
 import Modelo.VendedoresDAO;
 import Modelo.LoginDAO;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.GsFormatter;
@@ -19,7 +19,6 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import com.toedter.calendar.JDateChooser;
  
 public class FrmCancelarVenta extends javax.swing.JInternalFrame {
  
@@ -28,26 +27,7 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
  
     public FrmCancelarVenta() {
         initComponents();
- 
-        // Cargar modelos después de initComponents
-        cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(
-            new String[]{"TODOS", "EFECTIVO", "TRANSFERENCIA", "CREDITO", "QR"}));
-        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(
-            new String[]{"TODOS", "FINALIZADA", "ANULADO", "PRESUPUESTO"}));
-        
-        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                String texto = txtNroVenta.getText();
-                if (!texto.equalsIgnoreCase("TODOS"))
-                    txtNroVenta.setText(texto.replaceAll("[^0-9]", ""));
-            }
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER)
-                    btnFiltrar.doClick();
-            }
-        });
+        AtajosUtil.registrarEsc(this);
  
         VendedoresDAO vendedoresDAO = new VendedoresDAO();
         String[] vendedores = vendedoresDAO.obtenerNombres().toArray(new String[0]);
@@ -62,17 +42,9 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
  
-        btnFiltrar.addActionListener(e -> filtrar());
-        btnHoy.addActionListener(e -> filtrarHoy());
-        btnAyer.addActionListener(e -> filtrarAyer());
-        btnEstaSemana.addActionListener(e -> filtrarSemana());
-        btnLimpiar.addActionListener(e -> limpiar());
-        btnCancelarVenta.addActionListener(e -> cancelarVenta());
-        btnExportarPdf.addActionListener(e -> exportarPdf());
-        btnExportarExcel.addActionListener(e -> exportarExcel());
- 
         dcDesde.setDate(new java.util.Date());
         dcHasta.setDate(new java.util.Date());
+        
         ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
         ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
     }
@@ -269,6 +241,7 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
  
     private void aplicarListenerRecursivo(java.awt.Component c) {
         c.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
@@ -294,16 +267,16 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jPanel4 = new javax.swing.JPanel();
         jPanel3 = new javax.swing.JPanel();
         btnCancelarVenta = new javax.swing.JButton();
         btnExportarExcel = new javax.swing.JButton();
         btnExportarPdf = new javax.swing.JButton();
         btnLimpiar = new javax.swing.JButton();
-        jPanel1 = new javax.swing.JPanel();
         btnHoy = new javax.swing.JButton();
-        btnAyer = new javax.swing.JButton();
         btnEstaSemana = new javax.swing.JButton();
         btnFiltrar = new javax.swing.JButton();
+        btnAyer = new javax.swing.JButton();
         jPanel2 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
         dcDesde = new com.toedter.calendar.JDateChooser();
@@ -325,10 +298,14 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         jScrollPane1 = new javax.swing.JScrollPane();
         tblVentas = new javax.swing.JTable();
 
+        setBackground(new java.awt.Color(255, 51, 51));
         setClosable(true);
         setMaximizable(true);
         setTitle("CANCELAR VENTA");
         getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jPanel4.setBackground(new java.awt.Color(225, 40, 40));
+        jPanel4.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -337,38 +314,38 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         btnCancelarVenta.setBackground(new java.awt.Color(255, 51, 51));
         btnCancelarVenta.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
         btnCancelarVenta.setText("CANCELAR VENTA");
-        jPanel3.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 210, 40));
+        btnCancelarVenta.addActionListener(this::btnCancelarVentaActionPerformed);
+        jPanel3.add(btnCancelarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 90, 210, 40));
 
         btnExportarExcel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
         btnExportarExcel.addActionListener(this::btnExportarExcelActionPerformed);
-        jPanel3.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 40, 40));
+        jPanel3.add(btnExportarExcel, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 40, 40, 40));
 
         btnExportarPdf.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
         btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
-        jPanel3.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 10, 40, 40));
+        jPanel3.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 90, 40, 40));
 
         btnLimpiar.setText("LIMPIAR FILTROS");
-        jPanel3.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 10, 110, 40));
-
-        getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 10, 230, 140));
-
-        jPanel1.setBackground(new java.awt.Color(255, 255, 255));
-        jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
-        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
+        jPanel3.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 40, 210, 40));
 
         btnHoy.setText("HOY");
-        jPanel1.add(btnHoy, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 100, 30));
-
-        btnAyer.setText("AYER");
-        jPanel1.add(btnAyer, new org.netbeans.lib.awtextra.AbsoluteConstraints(140, 10, 90, 30));
+        btnHoy.addActionListener(this::btnHoyActionPerformed);
+        jPanel3.add(btnHoy, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 90, 30));
 
         btnEstaSemana.setText("ESTA SEMANA");
-        jPanel1.add(btnEstaSemana, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 50, 170, 30));
+        btnEstaSemana.addActionListener(this::btnEstaSemanaActionPerformed);
+        jPanel3.add(btnEstaSemana, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 50, 190, 30));
 
         btnFiltrar.setText("FILTRAR");
-        jPanel1.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 90, 170, 40));
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
+        jPanel3.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 190, 40));
 
-        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, 240, 140));
+        btnAyer.setText("AYER");
+        btnAyer.addActionListener(this::btnAyerActionPerformed);
+        jPanel3.add(btnAyer, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 10, 90, 30));
+
+        jPanel4.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, 480, 140));
 
         jPanel2.setBackground(new java.awt.Color(255, 255, 255));
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -388,14 +365,16 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         jLabel9.setText("ESTADO:");
         jPanel2.add(jLabel9, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 80, -1, -1));
 
-        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbEstado.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "FINALIZADA", "ANULADO", "PRESUPUESTO" }));
         jPanel2.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 80, 140, 20));
 
         jLabel8.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel8.setText("TIPO DE PAGO:");
         jPanel2.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, -1, -1));
 
-        cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbTipoPago.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
+        cmbTipoPago.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "EFECTIVO", "TRANSFERENCIA", "CREDITO", "QR" }));
         jPanel2.add(cmbTipoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 110, 100, 20));
 
         jLabel6.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
@@ -406,14 +385,23 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         jLabel4.setText("USUARIO:");
         jPanel2.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 80, -1, 20));
 
-        txtNroVenta.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtNroVenta.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtNroVenta.setText("TODOS");
+        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNroVentaKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtNroVentaKeyReleased(evt);
+            }
+        });
         jPanel2.add(txtNroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 50, 100, 20));
 
         jLabel5.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel5.setText("NRO. VENTA:");
         jPanel2.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 50, -1, 20));
 
+        cmbUsuario.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbUsuario.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
         jPanel2.add(cmbUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(330, 80, 130, 20));
 
@@ -421,14 +409,15 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         jLabel7.setText("CLIENTE:");
         jPanel2.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 110, -1, 20));
 
-        txtCliente.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
+        txtCliente.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtCliente.setText("TODOS");
         jPanel2.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(330, 110, 130, 20));
 
+        cmbVendedor.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
         jPanel2.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 50, 120, 20));
 
-        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 480, 140));
+        jPanel4.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 480, 140));
 
         pnlTabla.setBackground(new java.awt.Color(255, 255, 255));
         pnlTabla.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -449,7 +438,9 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
 
         pnlTabla.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 970, 420));
 
-        getContentPane().add(pnlTabla, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 970, 420));
+        jPanel4.add(pnlTabla, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 970, 420));
+
+        getContentPane().add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 990, 590));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -462,6 +453,41 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         exportarPdf();
     }//GEN-LAST:event_btnExportarPdfActionPerformed
 
+    private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
+        filtrar();
+    }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        limpiar();
+    }//GEN-LAST:event_btnLimpiarActionPerformed
+
+    private void btnHoyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHoyActionPerformed
+        filtrarHoy();
+    }//GEN-LAST:event_btnHoyActionPerformed
+
+    private void btnAyerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAyerActionPerformed
+        filtrarAyer();
+    }//GEN-LAST:event_btnAyerActionPerformed
+
+    private void btnEstaSemanaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEstaSemanaActionPerformed
+        filtrarSemana();
+    }//GEN-LAST:event_btnEstaSemanaActionPerformed
+
+    private void btnCancelarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarVentaActionPerformed
+        cancelarVenta();
+    }//GEN-LAST:event_btnCancelarVentaActionPerformed
+
+    private void txtNroVentaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroVentaKeyReleased
+        String texto = txtNroVenta.getText();
+        if (!texto.equalsIgnoreCase("TODOS"))
+            txtNroVenta.setText(texto.replaceAll("[^0-9]", ""));
+    }//GEN-LAST:event_txtNroVentaKeyReleased
+
+    private void txtNroVentaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroVentaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER){
+            btnFiltrar.doClick();
+        }
+    }//GEN-LAST:event_txtNroVentaKeyPressed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAyer;
@@ -486,9 +512,9 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
     private javax.swing.JLabel jLabel7;
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
-    private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
+    private javax.swing.JPanel jPanel4;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JPanel pnlTabla;
     private javax.swing.JTable tblVentas;
