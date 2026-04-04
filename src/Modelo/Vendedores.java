@@ -125,5 +125,5 @@ public class Vendedores {
     }
 
     @Override
-    public String toString() { return getNombre(); }
+    public String toString() { return getNombreCompleto(); }
 }
