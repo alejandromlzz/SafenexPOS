@@ -281,21 +281,27 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         try (Connection con = Conexion.getConnection()) {
             con.setAutoCommit(false);
             try {
-                // Insertar compra
+                String estadoPago = "CREDITO".equals(tipoPago) ? "PENDIENTE" : "PAGADO";
+                double saldoPendiente = "CREDITO".equals(tipoPago) ? totalGs : 0;
+
                 String sqlCompra = """
-                    INSERT INTO compras (fecha, id_proveedor, total_gs, tipo_pago, estado, id_usuario)
-                    VALUES (?, ?, ?, ?, 'FINALIZADA', ?)
+                    INSERT INTO compras (fecha, id_proveedor, total_gs, tipo_pago, estado, 
+                                         estado_pago, saldo_pendiente, id_usuario)
+                    VALUES (?, ?, ?, ?, 'FINALIZADA', ?, ?, ?)
                 """;
+                
                 int idCompra = 0;
                 try (PreparedStatement ps = con.prepareStatement(sqlCompra, Statement.RETURN_GENERATED_KEYS)) {
                     ps.setTimestamp(1, java.sql.Timestamp.valueOf(LocalDateTime.now()));
                     ps.setInt(2, idProveedor);
                     ps.setDouble(3, totalGs);
                     ps.setString(4, tipoPago);
+                    ps.setString(5, estadoPago);
+                    ps.setDouble(6, saldoPendiente);
                     Integer idUsuario = SesionUsuario.getUsuarioActual() != null
                         ? SesionUsuario.getUsuarioActual().getId_usuario() : null;
-                    if (idUsuario != null) ps.setInt(5, idUsuario);
-                    else ps.setNull(5, java.sql.Types.INTEGER);
+                    if (idUsuario != null) ps.setInt(7, idUsuario);
+                    else ps.setNull(7, java.sql.Types.INTEGER);
                     ps.executeUpdate();
                     try (ResultSet rs = ps.getGeneratedKeys()) {
                         if (rs.next()) idCompra = rs.getInt(1);
