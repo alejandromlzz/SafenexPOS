@@ -1,19 +1,13 @@
 package Vista;
 
 import Modelo.Conexion;
-import Modelo.Productos;
+import Util.AtajosUtil;
 import java.awt.Color;
-import java.awt.Component;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.List;
 import javax.swing.JOptionPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
@@ -23,9 +17,6 @@ import javax.swing.JFileChooser;
 
 
 public class FrmVerProductos extends javax.swing.JInternalFrame {
-    Modelo.Productos pro = new Modelo.Productos();
-    Modelo.ProductosDAO proDao = new Modelo.ProductosDAO();
-    DefaultTableModel modelo = new DefaultTableModel();
     private TableSearchUtil buscadorClientes;
     public FrmVerProductos() {
         initComponents();
@@ -36,6 +27,7 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
         ajustarAnchoColumnas();
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
+        AtajosUtil.registrarEsc(this);
         // Buscador (por defecto: columna 2 = NOMBRE)
         buscadorClientes = new TableSearchUtil(tblVerProductos, txtBuscarProductos, 2);
     }
@@ -324,7 +316,7 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtBuscarProductosActionPerformed
 
     private void txtBuscarProductosKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductosKeyReleased
-        
+   
     }//GEN-LAST:event_txtBuscarProductosKeyReleased
 
     private void btnExportarExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarExcelActionPerformed
@@ -360,7 +352,6 @@ public class FrmVerProductos extends javax.swing.JInternalFrame {
             }
         }
     }//GEN-LAST:event_btnExportarPdfActionPerformed
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExportarExcel;
