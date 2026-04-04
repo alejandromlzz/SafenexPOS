@@ -32,33 +32,94 @@ public class Vendedores {
         this.activo      = activo;
     }
 
-    // ========== GETTERS ==========
-    public int getIdVendedor()         { return idVendedor; }
-    public String getNombre()          { return nombre; }
-    public String getApellido()        { return apellido; }
-    public String getNombreCompleto()  { return nombre + " " + apellido; }
-    public String getDocumento()       { return documento; }
-    public String getTelefono()        { return telefono; }
-    public String getEmail()           { return email; }
-    public String getDireccion()       { return direccion; }
-    public double getComisionPct()     { return comisionPct; }
-    public boolean isActivo()          { return activo; }
-    public LocalDateTime getCreadoEn()      { return creadoEn; }
-    public LocalDateTime getActualizadoEn() { return actualizadoEn; }
+    public int getIdVendedor() {
+        return idVendedor;
+    }
 
-    // ========== SETTERS ==========
-    public void setIdVendedor(int idVendedor)       { this.idVendedor = idVendedor; }
-    public void setNombre(String nombre)            { this.nombre = nombre; }
-    public void setApellido(String apellido)        { this.apellido = apellido; }
-    public void setDocumento(String documento)      { this.documento = documento; }
-    public void setTelefono(String telefono)        { this.telefono = telefono; }
-    public void setEmail(String email)              { this.email = email; }
-    public void setDireccion(String direccion)      { this.direccion = direccion; }
-    public void setComisionPct(double comisionPct)  { this.comisionPct = comisionPct; }
-    public void setActivo(boolean activo)           { this.activo = activo; }
-    public void setCreadoEn(LocalDateTime c)        { this.creadoEn = c; }
-    public void setActualizadoEn(LocalDateTime a)   { this.actualizadoEn = a; }
+    public void setIdVendedor(int idVendedor) {
+        this.idVendedor = idVendedor;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getApellido() {
+        return apellido;
+    }
+
+    public void setApellido(String apellido) {
+        this.apellido = apellido;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public void setDocumento(String documento) {
+        this.documento = documento;
+    }
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
+    }
+
+    public double getComisionPct() {
+        return comisionPct;
+    }
+
+    public void setComisionPct(double comisionPct) {
+        this.comisionPct = comisionPct;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
+    }
+
+    public LocalDateTime getCreadoEn() {
+        return creadoEn;
+    }
+
+    public void setCreadoEn(LocalDateTime creadoEn) {
+        this.creadoEn = creadoEn;
+    }
+
+    public LocalDateTime getActualizadoEn() {
+        return actualizadoEn;
+    }
+
+    public void setActualizadoEn(LocalDateTime actualizadoEn) {
+        this.actualizadoEn = actualizadoEn;
+    }
 
     @Override
-    public String toString() { return getNombreCompleto(); }
+    public String toString() { return getNombre(); }
 }
