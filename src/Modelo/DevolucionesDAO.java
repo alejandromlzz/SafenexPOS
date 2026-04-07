@@ -112,6 +112,36 @@ public class DevolucionesDAO {
                 }
 
                 con.commit();
+
+                // Registrar egreso en caja o banco según método de reembolso
+                int idUsuario = dev.getIdUsuario() != null ? dev.getIdUsuario() : 0;
+                String desc = "Devolución #" + idDevolucion + " - Venta #" + dev.getIdVenta();
+                CajaDAO cajaDAO = new CajaDAO();
+
+                if ("EFECTIVO".equals(dev.getMetodoReembolso())) {
+                    cajaDAO.registrarMovimiento("EGRESO", "DEVOLUCION",
+                        desc, dev.getTotalDevuelto(), dev.getIdVenta(), idUsuario);
+
+                } else if ("TRANSFERENCIA".equals(dev.getMetodoReembolso()) 
+                        || "QR".equals(dev.getMetodoReembolso())) {
+                    // Obtener la cuenta bancaria de la venta original
+                    String sqlCuenta = """
+                        SELECT id_cuenta FROM movimientos_banco 
+                        WHERE referencia_id = ? AND tipo = 'INGRESO'
+                        ORDER BY fecha DESC LIMIT 1
+                    """;
+                    try (PreparedStatement ps2 = con.prepareStatement(sqlCuenta)) {
+                        ps2.setInt(1, dev.getIdVenta());
+                        try (ResultSet rs2 = ps2.executeQuery()) {
+                            if (rs2.next()) {
+                                cajaDAO.registrarMovimientoBanco(rs2.getInt(1),
+                                    "EGRESO", "DEVOLUCION", desc,
+                                    dev.getTotalDevuelto(), dev.getIdVenta(), idUsuario);
+                            }
+                        }
+                    }
+                }
+
                 return idDevolucion;
             } catch (SQLException e) {
                 con.rollback();
