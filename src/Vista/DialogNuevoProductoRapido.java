@@ -6,6 +6,7 @@ import Util.GsFormatter;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import javax.swing.*;
+import java.util.List;
 
 public class DialogNuevoProductoRapido extends JDialog {
 
@@ -141,7 +142,8 @@ public class DialogNuevoProductoRapido extends JDialog {
                 productoRegistrado = dao.buscarPorCodigoBarra(p.getCodigo_barra());
                 if (productoRegistrado == null) {
                     // Si no tiene código de barra, buscar por nombre
-                    productoRegistrado = dao.buscarPorNombre(p.getNombre());
+                    List<Productos> encontrados = dao.buscarProductosPorNombre(p.getNombre());
+                    if (!encontrados.isEmpty()) productoRegistrado = encontrados.get(0);
                 }
                 JOptionPane.showMessageDialog(this, "Producto registrado correctamente.");
                 dispose();
@@ -205,15 +207,10 @@ public class DialogNuevoProductoRapido extends JDialog {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    /**
-     * Closes the dialog
-     */
     private void closeDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_closeDialog
         setVisible(false);
         dispose();
     }//GEN-LAST:event_closeDialog
-
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     // End of variables declaration//GEN-END:variables
