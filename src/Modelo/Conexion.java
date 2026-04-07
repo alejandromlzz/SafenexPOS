@@ -2,8 +2,13 @@ package Modelo;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Properties;
 
 public class Conexion {
 
@@ -11,20 +16,37 @@ public class Conexion {
 
     static {
         try {
+            Properties props = new Properties();
+            Path configPath = Paths.get(System.getProperty("user.dir"), "config.properties");
+
+            try (InputStream in = Files.newInputStream(configPath)) {
+                props.load(in);
+            }
+
+            String host     = props.getProperty("db.host");
+            String port     = props.getProperty("db.port");
+            String name     = props.getProperty("db.name");
+            String user     = props.getProperty("db.user");
+            String password = props.getProperty("db.password");
+
             HikariConfig config = new HikariConfig();
-            config.setJdbcUrl("jdbc:postgresql://localhost:5432/sistema_ventas");
-            config.setUsername("ramonapp");
-            config.setPassword("27312422");
+            config.setJdbcUrl("jdbc:postgresql://" + host + ":" + port + "/" + name);
+            config.setUsername(user);
+            config.setPassword(password);
             config.setMaximumPoolSize(10);
             config.setMinimumIdle(2);
             config.setConnectionTimeout(30000);
             config.setIdleTimeout(600000);
             config.setMaxLifetime(1800000);
-            config.setPoolName("SistemaVentasPool");
+            config.setPoolName("SafenexPOSPool");
+
             pool = new HikariDataSource(config);
+
         } catch (Exception e) {
-            System.err.println("Error iniciando pool: " + e.getMessage());
-            e.printStackTrace();
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "No se pudo cargar config.properties.\n" + e.getMessage(),
+                "Error de conexión", javax.swing.JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
         }
     }
 
