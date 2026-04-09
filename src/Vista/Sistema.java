@@ -76,6 +76,7 @@ public class Sistema extends javax.swing.JFrame {
         btnCajaAdmin = new javax.swing.JButton();
         btnGasto = new javax.swing.JButton();
         btnCliente = new javax.swing.JButton();
+        btnInventario = new javax.swing.JButton();
         jPanel2 = new javax.swing.JPanel();
         btnCerrarSesion = new javax.swing.JButton();
         jLabel1 = new javax.swing.JLabel();
@@ -131,6 +132,7 @@ public class Sistema extends javax.swing.JFrame {
 
         jPanel1.setBackground(java.awt.SystemColor.controlHighlight);
         jPanel1.setBorder(javax.swing.BorderFactory.createTitledBorder("ACCESO RAPIDO"));
+        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnVenta.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/cajero-automatico64px.png"))); // NOI18N
@@ -139,6 +141,7 @@ public class Sistema extends javax.swing.JFrame {
         btnVenta.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnVenta.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnVenta.addActionListener(this::btnVentaActionPerformed);
+        jPanel1.add(btnVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(11, 25, 82, 96));
 
         btnCompra.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnCompra.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/compra64px.png"))); // NOI18N
@@ -147,6 +150,7 @@ public class Sistema extends javax.swing.JFrame {
         btnCompra.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnCompra.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCompra.addActionListener(this::btnCompraActionPerformed);
+        jPanel1.add(btnCompra, new org.netbeans.lib.awtextra.AbsoluteConstraints(99, 25, 83, 96));
 
         btnProducto.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnProducto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/producto64px.png"))); // NOI18N
@@ -155,6 +159,7 @@ public class Sistema extends javax.swing.JFrame {
         btnProducto.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnProducto.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnProducto.addActionListener(this::btnProductoActionPerformed);
+        jPanel1.add(btnProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(188, 25, 82, 96));
 
         btnCajaLocal.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnCajaLocal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/caja-local64px.png"))); // NOI18N
@@ -163,6 +168,7 @@ public class Sistema extends javax.swing.JFrame {
         btnCajaLocal.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnCajaLocal.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCajaLocal.addActionListener(this::btnCajaLocalActionPerformed);
+        jPanel1.add(btnCajaLocal, new org.netbeans.lib.awtextra.AbsoluteConstraints(276, 25, 82, 96));
 
         btnCajaAdmin.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnCajaAdmin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/caja-fuerte64px.png"))); // NOI18N
@@ -171,6 +177,7 @@ public class Sistema extends javax.swing.JFrame {
         btnCajaAdmin.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnCajaAdmin.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCajaAdmin.addActionListener(this::btnCajaAdminActionPerformed);
+        jPanel1.add(btnCajaAdmin, new org.netbeans.lib.awtextra.AbsoluteConstraints(364, 25, 82, 96));
 
         btnGasto.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnGasto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/gastando-dinero64PX.png"))); // NOI18N
@@ -179,6 +186,7 @@ public class Sistema extends javax.swing.JFrame {
         btnGasto.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnGasto.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnGasto.addActionListener(this::btnGastoActionPerformed);
+        jPanel1.add(btnGasto, new org.netbeans.lib.awtextra.AbsoluteConstraints(452, 25, 82, 96));
 
         btnCliente.setFont(new java.awt.Font("Segoe UI", 1, 10)); // NOI18N
         btnCliente.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/perfil64px.png"))); // NOI18N
@@ -187,44 +195,18 @@ public class Sistema extends javax.swing.JFrame {
         btnCliente.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnCliente.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnCliente.addActionListener(this::btnClienteActionPerformed);
+        jPanel1.add(btnCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(540, 25, 82, 96));
 
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(btnVenta, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCompra, javax.swing.GroupLayout.PREFERRED_SIZE, 83, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnProducto, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCajaLocal, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCajaAdmin, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnGasto, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 82, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(13, Short.MAX_VALUE))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(5, 5, 5)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(btnVenta, javax.swing.GroupLayout.DEFAULT_SIZE, 96, Short.MAX_VALUE)
-                    .addComponent(btnCompra, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnProducto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnCajaLocal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnCajaAdmin, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnGasto, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(btnCliente, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
-        );
+        btnInventario.setFont(new java.awt.Font("Serif", 1, 10)); // NOI18N
+        btnInventario.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/in-stock.png"))); // NOI18N
+        btnInventario.setText("IVENTARIO");
+        btnInventario.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        btnInventario.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        btnInventario.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnInventario.addActionListener(this::btnInventarioActionPerformed);
+        jPanel1.add(btnInventario, new org.netbeans.lib.awtextra.AbsoluteConstraints(628, 25, 82, 96));
 
-        panelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(6, 6, 640, -1));
+        panelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(6, 6, 720, 140));
 
         jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
@@ -329,7 +311,7 @@ public class Sistema extends javax.swing.JFrame {
         jMenuItemGestionarProductos.addActionListener(this::jMenuItemGestionarProductosActionPerformed);
         jMenuProducto.add(jMenuItemGestionarProductos);
 
-        jMenuItemVerProductos.setText("Ver Productos");
+        jMenuItemVerProductos.setText("Inventario");
         jMenuItemVerProductos.addActionListener(this::jMenuItemVerProductosActionPerformed);
         jMenuProducto.add(jMenuItemVerProductos);
 
@@ -518,7 +500,7 @@ public class Sistema extends javax.swing.JFrame {
     }//GEN-LAST:event_jMenuItemNuevoClienteActionPerformed
 
     private void jMenuItemVerProductosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemVerProductosActionPerformed
-        abrirFormulario(new FrmVerProductos());
+        abrirFormulario(new FrmInventario());
     }//GEN-LAST:event_jMenuItemVerProductosActionPerformed
 
     private void jMenuItemGestionarClientesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemGestionarClientesActionPerformed
@@ -778,6 +760,10 @@ public class Sistema extends javax.swing.JFrame {
         abrirFormulario(new FrmPresupuestos());
     }//GEN-LAST:event_jMenuItemPresupuestosActionPerformed
 
+    private void btnInventarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInventarioActionPerformed
+        abrirFormulario(new FrmInventario());
+    }//GEN-LAST:event_btnInventarioActionPerformed
+
     public static void main(String args[]) {
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
@@ -804,6 +790,7 @@ public class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnCompra;
     private javax.swing.JButton btnCotizacion;
     private javax.swing.JButton btnGasto;
+    private javax.swing.JButton btnInventario;
     private javax.swing.JButton btnProducto;
     private javax.swing.JButton btnVenta;
     private javax.swing.JLabel jLabel1;
