@@ -739,6 +739,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         txtTotalGs.setText("0");
         txtTotalUsd.setText("0,00");
         txtTotalRs.setText("0,00");
+        txtDescuento.setText("0");
+        txtPorcentajeDescuento.setText("0");
         idPresupuestoActual = 0;
         chkPresupuesto.setSelected(false);
         jPanel1.setBackground(new Color(204, 255, 255));
@@ -2019,7 +2021,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
     private void txtDescuentoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescuentoKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtPorcentajeDescuento.requestFocus();
+            btnFacturarVenta.requestFocus();
         }
     }//GEN-LAST:event_txtDescuentoKeyPressed
 
