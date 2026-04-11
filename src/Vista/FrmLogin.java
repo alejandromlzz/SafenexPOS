@@ -15,7 +15,7 @@ public final class FrmLogin extends javax.swing.JFrame {
 
     public FrmLogin() {
         initComponents();
-        setSize(250, 220);
+        setSize(275, 225);
         this.setLocationRelativeTo(null);
         txtUsuario.requestFocus();
         configurarBordesFoco();
