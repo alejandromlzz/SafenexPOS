@@ -52,7 +52,7 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
     private void inicializarTabla() {
         modelo = new DefaultTableModel(
             new Object[][]{},
-            new String[]{"NRO_VENTA", "FECHA", "CLIENTE", "TOTAL GS", "TIPO PAGO", "VENDEDOR", "USUARIO", "ESTADO"}
+            new String[]{"NRO_VENTA", "FECHA", "CLIENTE", "TOTAL GS", "TIPO PAGO", "VENDEDOR", "USUARIO", "ESTADO", "DEVOLUCION"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -71,12 +71,15 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
                 try {
                     int modelRow = table.convertRowIndexToModel(row);
                     Object estado = table.getModel().getValueAt(modelRow, 7);
+                    Object dev    = table.getModel().getValueAt(modelRow, 8);
+                    String devStr = dev != null ? dev.toString() : "NINGUNA";
+
                     if ("ANULADO".equals(estado)) {
                         setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180));
-                        setForeground(Color.BLACK);
+                    } else if ("COMPLETA".equals(devStr) || "PARCIAL".equals(devStr)) {
+                        setBackground(isSelected ? new Color(200, 120, 0) : new Color(255, 200, 100));
                     } else {
                         setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
-                        setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
                     }
                 } catch (Exception ex) {
                     setBackground(Color.WHITE);
@@ -113,7 +116,8 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
         for (VentaRow v : filas) {
             modelo.addRow(new Object[]{
                 v.idVenta, v.fecha, v.cliente,
-                v.totalGs, v.tipoPago, v.vendedor, v.usuario, v.estado
+                v.totalGs, v.tipoPago, v.vendedor, v.usuario, v.estado,
+                v.estadoDevolucion
             });
         }
     }
@@ -151,6 +155,11 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
             case "DEVOLUCION_COMPLETA" ->
                 JOptionPane.showMessageDialog(this,
                     "No se puede cancelar esta venta.\n\nYa tiene una devolución completa registrada.",
+                    "Cancelación No Permitida", JOptionPane.ERROR_MESSAGE);
+            case "DEVOLUCION_PARCIAL" ->
+                JOptionPane.showMessageDialog(this,
+                    "No se puede cancelar esta venta.\n\nTiene una devolución parcial registrada.\n" +
+                    "Solo se pueden registrar más devoluciones.",
                     "Cancelación No Permitida", JOptionPane.ERROR_MESSAGE);
             case "TIENE_PAGOS" ->
                 JOptionPane.showMessageDialog(this,
