@@ -388,6 +388,7 @@ public class VentasDAO {
         if (venta == null) return "ERROR: Venta no encontrada.";
         if ("ANULADO".equals(venta.getEstado())) return "YA_CANCELADA";
         if ("COMPLETA".equals(venta.getEstadoDevolucion())) return "DEVOLUCION_COMPLETA";
+        if ("PARCIAL".equals(venta.getEstadoDevolucion())) return "DEVOLUCION_PARCIAL";
  
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(
@@ -420,6 +421,36 @@ public class VentasDAO {
                     ps.setInt(1, idVenta); ps.executeUpdate();
                 }
                 con.commit();
+
+                // Registrar egreso en caja o banco
+                int idUsuario = venta.getIdUsuario() != null ? venta.getIdUsuario() : 0;
+                String desc = "Cancelación venta #" + idVenta;
+                CajaDAO cajaDAO = new CajaDAO();
+
+                if ("EFECTIVO".equals(venta.getTipoPago())) {
+                    cajaDAO.registrarMovimiento("EGRESO", "CANCELACION_VENTA",
+                        desc, venta.getTotalGs(), idVenta, idUsuario);
+
+                } else if ("TRANSFERENCIA".equals(venta.getTipoPago()) 
+                        || "QR".equals(venta.getTipoPago())) {
+                    String sqlCuenta = """
+                        SELECT id_cuenta FROM movimientos_banco 
+                        WHERE id_referencia = ? AND tipo = 'INGRESO'
+                        ORDER BY fecha DESC LIMIT 1
+                    """;
+                    try (PreparedStatement ps2 = con.prepareStatement(sqlCuenta)) {
+                        ps2.setInt(1, idVenta);
+                        try (ResultSet rs2 = ps2.executeQuery()) {
+                            if (rs2.next()) {
+                                cajaDAO.registrarMovimientoBanco(rs2.getInt(1),
+                                    "EGRESO", "CANCELACION_VENTA", desc,
+                                    venta.getTotalGs(), idVenta, idUsuario);
+                            }
+                        }
+                    }
+                }
+                // CREDITO no descuenta nada de caja
+
                 return "OK";
             } catch (SQLException e) {
                 con.rollback();
