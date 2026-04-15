@@ -110,6 +110,29 @@ public class DevolucionesDAO {
                         ps.setInt(3, dev.getIdVenta()); ps.executeUpdate();
                     }
                 }
+                
+                // 5. Si es crédito, reducir total_gs por el valor de los productos devueltos
+                String sqlTipo = "SELECT tipo_pago, total_gs FROM ventas WHERE id_venta = ?";
+                try (PreparedStatement ps2 = con.prepareStatement(sqlTipo)) {
+                    ps2.setInt(1, dev.getIdVenta());
+                    try (ResultSet rs2 = ps2.executeQuery()) {
+                        if (rs2.next() && "CREDITO".equals(rs2.getString("tipo_pago"))) {
+                            double totalActual = rs2.getDouble("total_gs");
+                            double valorDevuelto = detalles.stream()
+                                .mapToDouble(d -> d.cantidadDevuelta * d.precioUnitario)
+                                .sum();
+                            double nuevoTotal = Math.max(totalActual - valorDevuelto, 0);
+                            String nuevoEstado = nuevoTotal <= 0 ? "PAGADO" : "PENDIENTE";
+                            try (PreparedStatement psU = con.prepareStatement(
+                                    "UPDATE ventas SET total_gs = ?, estado_pago = ? WHERE id_venta = ?")) {
+                                psU.setDouble(1, nuevoTotal);
+                                psU.setString(2, nuevoEstado);
+                                psU.setInt(3, dev.getIdVenta());
+                                psU.executeUpdate();
+                            }
+                        }
+                    }
+                }
 
                 con.commit();
 
@@ -127,7 +150,7 @@ public class DevolucionesDAO {
                     // Obtener la cuenta bancaria de la venta original
                     String sqlCuenta = """
                         SELECT id_cuenta FROM movimientos_banco 
-                        WHERE referencia_id = ? AND tipo = 'INGRESO'
+                        WHERE id_referencia = ? AND tipo = 'INGRESO'
                         ORDER BY fecha DESC LIMIT 1
                     """;
                     try (PreparedStatement ps2 = con.prepareStatement(sqlCuenta)) {
