@@ -24,32 +24,16 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         this.setSize(new Dimension(900, 550));
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
-
-        // 1. Configurar tablas
         configurarTablaGeneral();
         configurarTablaProducto();
-
-        // 2. Cargar datos
         cargarActualesEnPanelDerecho();
         cargarTablaGeneral();
         cargarTablaProducto();
-
-        buscadorProductos = new TableSearchUtil(
-                tblPreview1,
-                txtBuscarProducto,
-                1 // columna inicial PRODUCTO
-        );
-
-        // 4. Listener selección
+        buscadorProductos = new TableSearchUtil(tblPreview1, txtBuscarProducto, 1);
         configurarListenerSeleccion();
-
-        // 5. Sincronización
         configurarSincronizacion();
-
-        // 6. Renderers
         aplicarRendererGs(tblPreview, 4);
         aplicarRendererGs(tblPreview1, 5);
-
         ResizeUtil.hacerResponsive(this);
     }
     
@@ -114,7 +98,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         int    modelRow   = tblPreview1.convertRowIndexToModel(viewRow);
         var    model      = tblPreview1.getModel();
         int    idProducto = toInt(model.getValueAt(modelRow, 0));
-        long   precioVenta = toLong(model.getValueAt(modelRow, 3)); // precio_venta
+        long   precioVenta = toLong(model.getValueAt(modelRow, 3));
         double margenMin   = toDouble(model.getValueAt(modelRow, 4));
         long   pA          = toLong(model.getValueAt(modelRow, 5));
         long   pB          = toLong(model.getValueAt(modelRow, 6));
@@ -129,11 +113,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             txtDescuentoB.setText(GsFormatter.format(pB));
             txtDescuentoC.setText(GsFormatter.format(pC));
             txtDescuentoMayorista.setText(GsFormatter.format(pM));
-
-            // Precio venta (solo lectura)
             txtMargenBase.setText(GsFormatter.format(precioVenta));
-
-            // Margen mínimo en % y Gs
             txtMargenMinimoEdit1.setText(intStr(margenMin));
             if (costoActual > 0) {
                 long pisoGs = Math.round(costoActual * (1.0 + margenMin / 100.0));
@@ -154,7 +134,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         } finally { syncActiva = false; }
     }
 
-    
      //  [3] Sincronizacion bidireccional GS <-> %
     private void configurarSincronizacion() {
         docListener(txtDescuentoA,         () -> gsAPct(txtDescuentoA,         txtDescAEdit1));
@@ -190,14 +169,14 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         });
     }
     
-    /**
-     * GS -> %
+    
+    /* GS -> %
      * El usuario escribio un precio en Guaranies.
      * desc% = (1 - gs / precioBase) x 100
-     */
+    */
     private void gsAPct(JTextField txtGs, JTextField txtPct) {
         if (syncActiva) return;
-        long precioVenta = parseLongGs(txtMargenBase.getText()); // precio_venta
+        long precioVenta = parseLongGs(txtMargenBase.getText());
         if (precioVenta <= 0) return;
 
         long gs = parseLongGs(txtGs.getText());
@@ -212,11 +191,11 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         finally { syncActiva = false; }
     }
     
-    /**
-     * % -> GS
+    
+    /* % -> GS
      * El usuario escribio un porcentaje de descuento.
      * gs = precioBase x (1 - pct/100), con piso = precio_compra x (1 + margenMin/100)
-     */
+    */
     private void pctAGs(JTextField txtPct, JTextField txtGs) {
         if (syncActiva) return;
         long precioVenta = parseLongGs(txtMargenBase.getText());
@@ -240,7 +219,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         finally { syncActiva = false; }
     }
     
-    /** Cuando cambia margenBase o margenMinimo, recalcula todos los GS manteniendo los % */
+    /* Cuando cambia margenBase o margenMinimo, recalcula todos los GS manteniendo los % */
     private void recalcularTodosGsDesdePanel() {
         if (syncActiva || costoActual <= 0) return;
         pctAGs(txtDescAEdit1,         txtDescuentoA);
@@ -254,6 +233,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         tblPreview.setModel(new javax.swing.table.DefaultTableModel(
             new Object[]{"PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
                          "PRECIO A","PRECIO B","PRECIO C","PRECIO MAYORISTA"}, 0) {
+            @Override
             public boolean isCellEditable(int r, int c) { return false; }
         });
     }
@@ -262,6 +242,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         tblPreview1.setModel(new javax.swing.table.DefaultTableModel(
             new Object[]{"ID","PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
                          "PRECIO A","PRECIO B","PRECIO C","PRECIO MAYORISTA"}, 0) {
+            @Override
             public boolean isCellEditable(int r, int c) { return false; }
         });
         var colId = tblPreview1.getColumnModel().getColumn(0);
@@ -308,6 +289,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     //  Renderer GS para columnas de precio en tablas
     private void aplicarRendererGs(javax.swing.JTable tabla, int desdeCol) {
         var renderer = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
             protected void setValue(Object value) {
                 setText(value instanceof Number
                     ? GsFormatter.format(((Number) value).longValue()) : "");
@@ -322,8 +304,11 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     // Helpers / utilidades
     private void docListener(JTextField campo, Runnable accion) {
         campo.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
             public void insertUpdate(DocumentEvent e)  { accion.run(); }
+            @Override
             public void removeUpdate(DocumentEvent e)  { accion.run(); }
+            @Override
             public void changedUpdate(DocumentEvent e) { accion.run(); }
         });
     }
@@ -360,21 +345,21 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     private int toInt(Object o) {
         if (o == null) return 0;
-        if (o instanceof Number) return ((Number) o).intValue();
+        if (o instanceof Number number) return number.intValue();
         try { return Integer.parseInt(o.toString().trim()); }
         catch (NumberFormatException e) { return 0; }
     }
 
     private long toLong(Object o) {
         if (o == null) return 0L;
-        if (o instanceof Number) return ((Number) o).longValue();
+        if (o instanceof Number number) return number.longValue();
         try { return Long.parseLong(o.toString().replace(".", "").trim()); }
         catch (NumberFormatException e) { return 0L; }
     }
 
     private double toDouble(Object o) {
         if (o == null) return 0;
-        if (o instanceof Number) return ((Number) o).doubleValue();
+        if (o instanceof Number number) return number.doubleValue();
         try { return Double.parseDouble(o.toString().trim()); }
         catch (NumberFormatException e) { return 0; }
     }
@@ -387,7 +372,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
     private Long parseLongOpcional(String s) {
         if (s == null || s.isBlank()) return null;
-        try { return Long.parseLong(s.replace(".", "").trim()); }
+        try { return Long.valueOf(s.replace(".", "").trim()); }
         catch (NumberFormatException e) { return null; }
     }
 
@@ -426,10 +411,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         e.printStackTrace();
     }
 
-    // ======================================================
-    //  Bordes con foco y listener recursivo (UX)
-    // ======================================================
-
     public void configurarBordesFoco() {
         JTextField[] campos = {
             txtMargenMinimoEdit, txtDescAEdit, txtDescBEdit,
@@ -442,28 +423,22 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             String titulo = (campo.getBorder() instanceof javax.swing.border.TitledBorder tb)
                 ? tb.getTitle() : "";
             campo.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
                 public void focusGained(java.awt.event.FocusEvent e) {
                     campo.setBorder(javax.swing.BorderFactory.createTitledBorder(
                         javax.swing.BorderFactory.createLineBorder(celeste, 1), titulo));
                 }
+                @Override
                 public void focusLost(java.awt.event.FocusEvent e) {
                     campo.setBorder(javax.swing.BorderFactory.createTitledBorder(titulo));
                 }
             });
         }
     }
-
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        super.setMaximum(maximum);
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblPreview);
-            Util.TableMaximizeUtil.ajustar(jPanel7, jScrollPane2, tblPreview1);
-        });
-    }
     
     private void aplicarListenerRecursivo(java.awt.Component comp) {
         comp.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try {
                     setSelected(true); toFront();
@@ -476,12 +451,21 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             for (java.awt.Component hijo : c.getComponents())
                 aplicarListenerRecursivo(hijo);
     }
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblPreview);
+            Util.TableMaximizeUtil.ajustar(jPanel7, jScrollPane2, tblPreview1);
+        });
+    }
   
-    /**
-     * This method is called from within the constructor to initialize the form.
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -1114,7 +1098,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_txtDescBEditKeyTyped
 
     private void txtDescCEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtDescCEditActionPerformed
-        // TODO add your handling code here:
+       
     }//GEN-LAST:event_txtDescCEditActionPerformed
 
     private void txtDescCEditKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtDescCEditKeyTyped
@@ -1154,7 +1138,6 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     private void txtBuscarProductoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductoKeyReleased
         txtBuscarProducto.setText(txtBuscarProducto.getText().toUpperCase());
     }//GEN-LAST:event_txtBuscarProductoKeyReleased
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnActualizar;
