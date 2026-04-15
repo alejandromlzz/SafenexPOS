@@ -286,7 +286,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             txtPrecio.setEditable(true);
             txtPrecio.setText(GsFormatter.format(precioAplicado));
 
-            // opcional: recalcular total de línea si ya había cantidad escrita
             calcularTotalLineaActual();
         }
         refrescarPrecioProductoActual();
@@ -320,7 +319,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         tablaProductos.setModel(modeloTabla);
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
 
-        // Ocultar columnas
         ocultarColumna(0);
         ocultarColumna(1);
         ocultarColumna(3);
@@ -328,7 +326,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ocultarColumna(9);
         ocultarColumna(10);
 
-        // Aplicar renderers DESPUÉS de setModel
         MilesRenderer renderer = new MilesRenderer();
         tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
         tablaProductos.getColumnModel().getColumn(6).setCellRenderer(renderer);
@@ -358,8 +355,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         // Reset de línea actual
         txtCantidad.setText("");
-        txtTotal.setText(""); // total de línea, no acumulado
-
+        txtTotal.setText(""); 
+        
         if (producto.getStock() <= 0) {
             JOptionPane.showMessageDialog(this,
                 "¡ADVERTENCIA! Este producto no tiene stock disponible\nStock actual: " + producto.getStock(),
@@ -639,24 +636,20 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 cargarDatosProducto(productoCompleto);
             }
         } else {
-            // Se canceló la selección
             limpiarCamposProducto();
             txtCodigoBarra.requestFocus();
         }
     }
         
-    // Método que agrega el MouseListener a todos los componentes del formulario
-    // de manera recursiva para que cualquier clic traiga el formulario al frente
     private void aplicarListenerRecursivo(java.awt.Component componente) {
-        // Agregar el listener al componente actual
         componente.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try {
                     setSelected(true);
                     toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane) {
-                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmVenta.this);
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmVenta.this);
                     }
                 } catch (java.beans.PropertyVetoException ex) {
                     System.err.println("Error al traer formulario al frente: " + ex.getMessage());
@@ -664,9 +657,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             }
         });
         
-        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
-        if (componente instanceof java.awt.Container) {
-            java.awt.Container contenedor = (java.awt.Container) componente;
+        if (componente instanceof java.awt.Container contenedor) {
             for (java.awt.Component hijo : contenedor.getComponents()) {
                 aplicarListenerRecursivo(hijo);
             }
@@ -680,8 +671,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         Color celeste = new Color(0, 191, 255);
         for (javax.swing.JTextField campo : campos) {
             String titulo = "";
-            if (campo.getBorder() instanceof javax.swing.border.TitledBorder) {
-                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder titledBorder) {
+                titulo = titledBorder.getTitle();
             }
             final String t = titulo;
             campo.addFocusListener(new java.awt.event.FocusAdapter() {
@@ -713,10 +704,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             for (Object[] fila : datos) {
                 getModelo().addRow(fila);
             }
-           // tablaProductos
             TableMaximizeUtil.ajustar(jPanel7, jScrollPane1, tablaProductos);
-
-            // tblVentas
             TableMaximizeUtil.ajustar(jPanel11, jScrollPane2, tblVentas);
         });
     }
@@ -853,8 +841,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         int precioAplicado = obtenerPrecioAplicado(productoActual);
         txtPrecio.setText(GsFormatter.format(precioAplicado));
     }
-    /* ===== PANEL FILTRAR VENTAS =====*/
     
+    /* ===== PANEL FILTRAR VENTAS =====*/
     private javax.swing.table.DefaultTableModel modelVentas;
 
     private void inicializarTablaVentas() {
@@ -867,7 +855,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         tblVentas.setModel(modelVentas);
 
-        // opcional: ordenar por columnas
         tblVentas.setAutoCreateRowSorter(true);
         
         tblVentas.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -889,13 +876,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     boolean hasFocus, int row, int col) {
 
                 // Formatear fecha
-                if (value instanceof java.time.LocalDateTime)
-                    value = ((java.time.LocalDateTime) value)
+                if (value instanceof java.time.LocalDateTime localDateTime)
+                    value = localDateTime
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
 
                 // Formatear números
-                if (value instanceof Double)
-                    value = Util.GsFormatter.format(((Double) value).longValue());
+                if (value instanceof Double aDouble)
+                    value = Util.GsFormatter.format(aDouble.longValue());
 
                 super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
 
@@ -1154,7 +1141,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 0, idProd, "", "", cantidad, precio, subtotal));
         }
 
-        // ← eliminaste el guardar() duplicado, ahora sí el if
         if (idPresupuestoActual > 0) {
             boolean exito = presupuestosDAO.actualizar(
                 idPresupuestoActual,
@@ -1195,7 +1181,6 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             return;
         }
 
-        // Limpiar formulario primero
         limpiarFormulario();
         idPresupuestoActual = idPresupuesto;
 
@@ -2351,7 +2336,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
     private void btnCargarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnCargarKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            btnCargar.doClick(); // Simula un click en el botón
+            btnCargar.doClick();
         }
     }//GEN-LAST:event_btnCargarKeyPressed
 
