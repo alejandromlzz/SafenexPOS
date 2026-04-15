@@ -1,8 +1,10 @@
 package Vista;
 
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
+import java.awt.Color;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
@@ -16,6 +18,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         initComponents();
         setSize(900, 550);
         inicializarTabla();
+        AtajosUtil.registrarEsc(this);
         
         // Formato de fecha visible
         dcFiltroDesde.setDateFormatString("dd/MM/yyyy");
@@ -35,36 +38,38 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             javax.swing.JTable table, Object value, boolean isSelected,
             boolean hasFocus, int row, int column) {
 
-                // Formatear números con miles
-                if (value instanceof Double) {
+                if (value instanceof Double)
                     value = Util.GsFormatter.format(((Double) value).longValue());
-                }
-
-                // ← AGREGAR: formatear fechas
-                if (value instanceof java.time.LocalDateTime) {
+                if (value instanceof java.time.LocalDateTime)
                     value = ((java.time.LocalDateTime) value)
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                }
 
                 super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
 
-                // Colorear filas
-                Object venc = table.getModel().getValueAt(row, 7);
-                Object estadoPago = table.getModel().getValueAt(row, 8);
+                try {
+                    int modelRow = table.convertRowIndexToModel(row);
+                    Object venc      = table.getModel().getValueAt(modelRow, 7);
+                    Object estadoPago = table.getModel().getValueAt(modelRow, 8);
+                    Object estadoDev  = table.getModel().getValueAt(modelRow, 10);
 
-                if ("PAGADO".equals(estadoPago)) {
-                    setBackground(new java.awt.Color(200, 255, 200));
-                } else if (venc instanceof java.time.LocalDateTime) {
-                    java.time.LocalDateTime fv = (java.time.LocalDateTime) venc;
-                    if (fv.isBefore(java.time.LocalDateTime.now())) {
-                        setBackground(new java.awt.Color(255, 180, 180));
+                    if ("COMPLETA".equals(estadoDev)) {
+                        setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180));
+                    } else if ("PAGADO".equals(estadoPago)) {
+                        setBackground(isSelected ? table.getSelectionBackground() : new Color(200, 255, 200));
+                    } else if ("PARCIAL".equals(estadoDev)) {
+                        setBackground(isSelected ? new Color(200, 120, 0) : new Color(255, 200, 100));
+                    } else if (venc instanceof java.time.LocalDateTime) {
+                        java.time.LocalDateTime fv = (java.time.LocalDateTime) venc;
+                        if (fv.isBefore(java.time.LocalDateTime.now()))
+                            setBackground(isSelected ? table.getSelectionBackground() : new Color(255, 180, 180));
+                        else
+                            setBackground(isSelected ? table.getSelectionBackground() : new Color(255, 255, 180));
                     } else {
-                        setBackground(new java.awt.Color(255, 255, 180));
+                        setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
                     }
-                } else {
-                    setBackground(java.awt.Color.WHITE);
+                } catch (Exception ex) {
+                    setBackground(Color.WHITE);
                 }
-                if (isSelected) setBackground(table.getSelectionBackground());
                 return this;
             }
         });
@@ -76,15 +81,17 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
     private void inicializarTabla() {
         modeloCreditos = new DefaultTableModel(
             new Object[][]{},
-            new String[]{"ID_VENTA", "FECHA", "CLIENTE", "TOTAL_GS",
-                         "DESCUENTO", "PAGADO", "SALDO", "VENCIMIENTO", "ESTADO_PAGO"}
+            new String[]{"ID_VENTA", "FECHA", "CLIENTE", "TOTAL_GS", "DESCUENTO", "PAGADO", "SALDO", "VENCIMIENTO", "ESTADO_PAGO", "ESTADO", "ESTADO_DEV"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         tablaCreditos.setModel(modeloCreditos);
-
         tablaCreditos.getColumnModel().getColumn(0).setMinWidth(0);
         tablaCreditos.getColumnModel().getColumn(0).setMaxWidth(0);
+        tablaCreditos.getColumnModel().getColumn(9).setMinWidth(0);
+        tablaCreditos.getColumnModel().getColumn(9).setMaxWidth(0);
+        tablaCreditos.getColumnModel().getColumn(10).setMinWidth(0);
+        tablaCreditos.getColumnModel().getColumn(10).setMaxWidth(0);
     }
     
     @Override
@@ -95,18 +102,15 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         });
     }
     
-    // Método que agrega el MouseListener a todos los componentes del formulario
-    // de manera recursiva para que cualquier clic traiga el formulario al frente
     private void aplicarListenerRecursivo(java.awt.Component componente) {
-        // Agregar el listener al componente actual
         componente.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try {
                     setSelected(true);
                     toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane) {
-                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmCreditos.this);
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmCreditos.this);
                     }
                 } catch (java.beans.PropertyVetoException ex) {
                     System.err.println("Error al traer formulario al frente: " + ex.getMessage());
@@ -114,9 +118,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             }
         });
         
-        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
-        if (componente instanceof java.awt.Container) {
-            java.awt.Container contenedor = (java.awt.Container) componente;
+        if (componente instanceof java.awt.Container contenedor) {
             for (java.awt.Component hijo : contenedor.getComponents()) {
                 aplicarListenerRecursivo(hijo);
             }
@@ -165,12 +167,19 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                    v.total_gs,
                    COALESCE(v.descuento_gs, 0) AS descuento_gs,
                    COALESCE(SUM(p.monto_pagado), 0) AS total_pagado,
-                   (v.total_gs - COALESCE(SUM(p.monto_pagado), 0)) AS saldo,
+                   COALESCE(SUM(dev.total_devuelto), 0) AS total_devuelto,
+                   (v.total_gs 
+                       - COALESCE(SUM(p.monto_pagado), 0)
+                       - COALESCE(SUM(dev.total_devuelto), 0)
+                   ) AS saldo,
                    v.fecha_vencimiento,
-                   v.estado_pago
+                   v.estado_pago,
+                   v.estado,
+                   COALESCE(v.estado_devolucion, 'NINGUNA') AS estado_devolucion
               FROM ventas v
               LEFT JOIN clientes c ON c.id_cliente = v.id_cliente
               LEFT JOIN pagos_credito p ON p.id_venta = v.id_venta
+              LEFT JOIN devoluciones dev ON dev.id_venta = v.id_venta
              WHERE v.tipo_pago = 'CREDITO'
         """);
         
@@ -182,7 +191,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                 // Filtrar por ID exacto del cliente seleccionado
                 sql.append(" AND v.id_cliente = ? ");
                 params.add(idClienteFiltro);
-            } else {
+            } else {    
                 // Sin selección previa — buscar por nombre exacto
                 sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
                 params.add(cliente);
@@ -207,9 +216,10 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         }
 
         sql.append("""
-             GROUP BY v.id_venta, v.fecha, c.nombre, v.total_gs,
-                      v.descuento_gs, v.fecha_vencimiento, v.estado_pago
-        """);
+            GROUP BY v.id_venta, v.fecha, c.nombre, v.total_gs,
+                     v.descuento_gs, v.fecha_vencimiento, v.estado_pago,
+                     v.estado, v.estado_devolucion
+       """);
 
         // Filtro vencimiento (post GROUP BY)
         String venc = cmbFiltroVencimiento.getSelectedItem().toString();
@@ -245,7 +255,9 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
                         rs.getDouble("saldo"),
                         rs.getTimestamp("fecha_vencimiento") != null
                             ? rs.getTimestamp("fecha_vencimiento").toLocalDateTime() : "-",
-                        rs.getString("estado_pago")
+                        rs.getString("estado_pago"),
+                        rs.getString("estado"),
+                        rs.getString("estado_devolucion")
                     });
                 }
             }
@@ -266,9 +278,18 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
 
         int fila = tablaCreditos.getSelectedRow();
         if (fila == -1) return;
-        int idVenta = (int) modeloCreditos.getValueAt(fila, 0);
-        String cliente = modeloCreditos.getValueAt(fila, 2).toString();
-        double saldo = (double) modeloCreditos.getValueAt(fila, 6);
+        int modelRow = tablaCreditos.convertRowIndexToModel(fila);
+        int idVenta = (int) modeloCreditos.getValueAt(modelRow, 0);
+        String cliente = modeloCreditos.getValueAt(modelRow, 2).toString();
+        double saldo = (double) modeloCreditos.getValueAt(modelRow, 6);
+        String estadoDev = modeloCreditos.getValueAt(modelRow, 10).toString();
+
+        if ("COMPLETA".equals(estadoDev)) {
+            JOptionPane.showMessageDialog(this,
+                "Esta venta tiene una devolución completa.\nNo se puede registrar más pagos.",
+                "No permitido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
         if (saldo <= 0) {
             JOptionPane.showMessageDialog(this, "Esta venta ya está pagada.");
