@@ -4,10 +4,7 @@ import java.sql.*;
 import java.util.*;
 
 public class PrecioConfigDAO {
-
-    // ==========================
-    // DTO CONFIG GENERAL
-    // ==========================
+    
     public static class ConfigGeneral {
         public double margenBase;
         public double margenMinimo;
@@ -17,9 +14,6 @@ public class PrecioConfigDAO {
         public double descMayorista;
     }
 
-    // ==========================
-    // CONFIG GENERAL
-    // ==========================
     public ConfigGeneral obtenerConfigGeneral() throws SQLException {
         ConfigGeneral cfg = new ConfigGeneral();
 
@@ -77,9 +71,6 @@ public class PrecioConfigDAO {
         }
     }
 
-    // ==========================
-    // COSTO / PRECIO COMPRA
-    // ==========================
     public int obtenerPrecioCompra(int idProducto) throws SQLException {
         String sql = "SELECT precio_compra FROM productos WHERE id_producto=?";
         try (Connection con = Conexion.getConnection();
@@ -92,9 +83,6 @@ public class PrecioConfigDAO {
         return 0;
     }
 
-    // ==========================
-    // PRECIOS ESPECIALES POR PRODUCTO
-    // ==========================
     public void guardarPreciosEspecialesProducto(int idProducto, Long a, Long b, Long c, Long m) throws SQLException {
         Integer idRolA = obtenerIdRolPorNombre("A");
         Integer idRolB = obtenerIdRolPorNombre("B");
