@@ -6,9 +6,9 @@ import Modelo.DevolucionesDAO.DetalleDevolucionRow;
 import Modelo.DevolucionesDAO.DevolucionRow;
 import Modelo.SesionUsuario;
 import Modelo.VentasDAO;
+import Util.AtajosUtil;
 import Util.GsFormatter;
 import Util.ResizeUtil;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.time.format.DateTimeFormatter;
@@ -24,7 +24,6 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
     private final VentasDAO ventasDAO = new VentasDAO();
  
     private DefaultTableModel modeloHistorial;
-    private DefaultTableModel modeloDetalle;
     private DefaultTableModel modeloProductos;
  
     public FrmDevoluciones() {
@@ -34,44 +33,17 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         cargarHistorial();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);   
+        AtajosUtil.registrarEsc(this);
  
         // Listener tabs
         jTabbedPane1.addChangeListener(e -> {
             if (jTabbedPane1.getSelectedIndex() == 1) cargarHistorial();
         });
- 
-        // Buscar venta
-        btnBuscarVenta.addActionListener(e -> buscarVenta());
-        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarVenta();
-            }
-        });
- 
+
         ButtonGroup bgTipo = new ButtonGroup();
         bgTipo.add(rbCompleta);
         bgTipo.add(rbParcial);
         rbCompleta.setSelected(true);
-        
-        // Seleccionar todo o parcial
-        rbCompleta.addActionListener(e -> {
-            modeloProductos.setRowCount(0);
-            cargarProductosVenta(true);
-        });
-        rbParcial.addActionListener(e -> {
-            modeloProductos.setRowCount(0);
-            cargarProductosVenta(false);
-        });
- 
-        // Confirmar devolución
-        btnConfirmar.addActionListener(e -> confirmarDevolucion());
- 
-        // Ver detalle en historial
-        tablaHistorial.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) verDetalleDevolucion();
-            }
-        });
     }
  
     private void inicializarTablas() {
@@ -264,7 +236,15 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 idVentaSeleccionada = 0;
                 return;
             }
-            
+            // Verificar si esta anulado
+            if ("ANULADO".equals(venta.getEstado())) {
+                JOptionPane.showMessageDialog(this,
+                    "Esta venta está anulada. No se puede devolver.",
+                    "No permitido", JOptionPane.WARNING_MESSAGE);
+                idVentaSeleccionada = 0;
+                lblInfoVenta.setText("Ingrese el número de venta");
+                return;
+            }
             // Verificar si ya tiene devolución completa
             if ("COMPLETA".equals(venta.getEstadoDevolucion())) {
                 JOptionPane.showMessageDialog(this,
@@ -333,13 +313,24 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             return;
         }
  
-        // Validar cantidades
+        // Obtener venta para descuento y tipo pago
+        Modelo.Ventas venta = ventasDAO.obtenerPorId(idVentaSeleccionada);
+        double totalOriginalSinDescuento = 0;
+        for (int i = 0; i < modeloProductos.getRowCount(); i++) {
+            int vendido = (int) modeloProductos.getValueAt(i, 3);
+            double precio = Long.parseLong(
+                modeloProductos.getValueAt(i, 2).toString().replace(".", "").trim());
+            totalOriginalSinDescuento += vendido * precio;
+        }
+        double proporcionDescuento = totalOriginalSinDescuento > 0
+            ? (1.0 - venta.getDescuentoGs() / totalOriginalSinDescuento) : 1.0;
+
         List<DetalleDevolucionRow> detalles = new ArrayList<>();
-        double totalDevuelto = 0;
- 
+        double totalBrutoDevuelto = 0;
+
         for (int i = 0; i < modeloProductos.getRowCount(); i++) {
             int idProducto = (int) modeloProductos.getValueAt(i, 0);
-            int vendido = (int) modeloProductos.getValueAt(i, 3);
+            int vendido    = (int) modeloProductos.getValueAt(i, 3);
             int aDevolver;
             try {
                 aDevolver = Integer.parseInt(modeloProductos.getValueAt(i, 4).toString());
@@ -349,35 +340,53 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             }
             if (aDevolver < 0 || aDevolver > vendido) {
                 JOptionPane.showMessageDialog(this,
-                    "Cantidad a devolver inválida en " + modeloProductos.getValueAt(i, 1) +
+                    "Cantidad inválida en " + modeloProductos.getValueAt(i, 1) +
                     ". Máximo: " + vendido);
                 return;
             }
             if (aDevolver == 0) continue;
- 
+
             double precioUnitario = Long.parseLong(
-                modeloProductos.getValueAt(i, 2).toString().replace(".", "").trim()
-            );
-            double subtotal = aDevolver * precioUnitario;
-            totalDevuelto += subtotal;
- 
+                modeloProductos.getValueAt(i, 2).toString().replace(".", "").trim());
+            double subtotal = aDevolver * precioUnitario * proporcionDescuento;
+            totalBrutoDevuelto += aDevolver * precioUnitario * proporcionDescuento;
+
             detalles.add(new DetalleDevolucionRow(0, idProducto,
                 modeloProductos.getValueAt(i, 1).toString(),
                 aDevolver, precioUnitario, subtotal, null));
         }
- 
+
         if (detalles.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No hay productos a devolver.");
             return;
         }
- 
-        String metodo = cmbMetodoReembolso.getSelectedItem().toString();
+
+        // Calcular monto real a devolver según tipo de pago
+        double montoADevolver = totalBrutoDevuelto;
         String tipo = rbCompleta.isSelected() ? "COMPLETA" : "PARCIAL";
- 
+
+        if ("CREDITO".equals(venta.getTipoPago())) {
+            // Obtener total pagado
+            double totalPagado = obtenerTotalPagado(idVentaSeleccionada);
+            double saldoPendiente = venta.getTotalGs() - totalPagado;
+
+            if ("COMPLETA".equals(tipo)) {
+                // Solo devolver lo que pagó
+                montoADevolver = totalPagado;
+            } else {
+                // PARCIAL: excedente = devuelto - saldo_pendiente
+                double excedente = totalBrutoDevuelto - saldoPendiente;
+                montoADevolver = excedente > 0 ? excedente : 0;
+            }
+        }
+
+        String metodo = cmbMetodoReembolso.getSelectedItem().toString();
+
         int confirm = JOptionPane.showConfirmDialog(this,
             "¿Confirmar devolución?\n\n" +
             "Tipo: " + tipo + "\n" +
-            "Total a devolver: " + GsFormatter.format((long) totalDevuelto) + " Gs\n" +
+            "Valor productos devueltos: " + GsFormatter.format((long) totalBrutoDevuelto) + " Gs\n" +
+            "Monto a reembolsar: " + GsFormatter.format((long) montoADevolver) + " Gs\n" +
             "Método: " + metodo,
             "Confirmar Devolución", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) return;
@@ -388,7 +397,7 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             dev.setTipoDevolucion(tipo);
             dev.setMotivo(txtMotivo.getText().trim());
             dev.setMetodoReembolso(metodo);
-            dev.setTotalDevuelto(totalDevuelto);
+            dev.setTotalDevuelto(montoADevolver);
             if (SesionUsuario.getUsuarioActual() != null)
                 dev.setIdUsuario(SesionUsuario.getUsuarioActual().getId_usuario());
  
@@ -412,6 +421,20 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             e.printStackTrace();
         }
     }
+    
+    private double obtenerTotalPagado(int idVenta) {
+        String sql = "SELECT COALESCE(SUM(monto_pagado), 0) FROM pagos_credito WHERE id_venta = ?";
+        try (java.sql.Connection con = Modelo.Conexion.getConnection();
+             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idVenta);
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getDouble(1);
+            }
+        } catch (Exception e) {
+            System.err.println("Error obteniendo total pagado: " + e.getMessage());
+        }
+        return 0;
+    }
  
     private void aplicarRendererGs(JTable tabla, int columna) {
         tabla.getColumnModel().getColumn(columna).setCellRenderer(
@@ -419,8 +442,8 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 @Override
                 public Component getTableCellRendererComponent(JTable t, Object v,
                         boolean sel, boolean foc, int r, int c) {
-                    if (v instanceof Double)
-                        v = GsFormatter.format(((Double) v).longValue()) + " Gs";
+                    if (v instanceof Double aDouble)
+                        v = GsFormatter.format(aDouble.longValue()) + " Gs";
                     super.getTableCellRendererComponent(t, v, sel, foc, r, c);
                     return this;
                 }
@@ -430,12 +453,13 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
  
     private void aplicarListenerRecursivo(java.awt.Component c) {
         c.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
             public void mousePressed(java.awt.event.MouseEvent e) {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -494,6 +518,12 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         jLabel4.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel4.setText("NRO. VENTA:");
         jPanel3.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 20));
+
+        txtNroVenta.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNroVentaKeyPressed(evt);
+            }
+        });
         jPanel3.add(txtNroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(120, 10, 70, 20));
 
         btnBuscarVenta.setText("BUSCAR");
@@ -508,6 +538,7 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
 
         rbCompleta.setFont(new java.awt.Font("Inter", 0, 12)); // NOI18N
         rbCompleta.setText("COMPLETA");
+        rbCompleta.addActionListener(this::rbCompletaActionPerformed);
         jPanel3.add(rbCompleta, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 40, -1, -1));
 
         rbParcial.setFont(new java.awt.Font("Inter", 0, 12)); // NOI18N
@@ -544,6 +575,11 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
+        tablaDetalle.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaDetalleMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(tablaDetalle);
 
         pnlProductos.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 280));
@@ -555,6 +591,7 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         jPanel4.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnConfirmar.setText("CONFIRMAR DEVOLUCION");
+        btnConfirmar.addActionListener(this::btnConfirmarActionPerformed);
         jPanel4.add(btnConfirmar, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 10, -1, 40));
 
         jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 410, 870, 60));
@@ -592,9 +629,26 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void rbParcialActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbParcialActionPerformed
-        // TODO add your handling code here:
+        modeloProductos.setRowCount(0);
+        cargarProductosVenta(false);
     }//GEN-LAST:event_rbParcialActionPerformed
 
+    private void tablaDetalleMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaDetalleMouseClicked
+        if (evt.getClickCount() == 2) verDetalleDevolucion();
+    }//GEN-LAST:event_tablaDetalleMouseClicked
+
+    private void btnConfirmarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfirmarActionPerformed
+        confirmarDevolucion();
+    }//GEN-LAST:event_btnConfirmarActionPerformed
+
+    private void rbCompletaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_rbCompletaActionPerformed
+        modeloProductos.setRowCount(0);
+        cargarProductosVenta(true);
+    }//GEN-LAST:event_rbCompletaActionPerformed
+
+    private void txtNroVentaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroVentaKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarVenta();
+    }//GEN-LAST:event_txtNroVentaKeyPressed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBuscarVenta;
