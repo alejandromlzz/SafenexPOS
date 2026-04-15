@@ -62,11 +62,11 @@ public class FrmCancelarVenta extends javax.swing.JInternalFrame {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                     boolean isSelected, boolean hasFocus, int row, int col) {
-                if (value instanceof java.time.LocalDateTime)
-                    value = ((java.time.LocalDateTime) value)
+                if (value instanceof java.time.LocalDateTime localDateTime)
+                    value = localDateTime
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                if (value instanceof Double)
-                    value = GsFormatter.format(((Double) value).longValue()) + " Gs";
+                if (value instanceof Double aDouble)
+                    value = GsFormatter.format(aDouble.longValue()) + " Gs";
                 super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
                 try {
                     int modelRow = table.convertRowIndexToModel(row);
