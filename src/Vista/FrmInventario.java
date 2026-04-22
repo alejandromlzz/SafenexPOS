@@ -36,8 +36,6 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         tblVerProductos.getTableHeader().setReorderingAllowed(false);
         tblVerProductos.getTableHeader().setPreferredSize(new java.awt.Dimension(0, 30));
         tblVerProductos.setRowHeight(24);
-        tblVerProductos.setShowGrid(false);
-        tblVerProductos.setIntercellSpacing(new java.awt.Dimension(0, 0));
     }
     
     private void cargarProductos(String filtro) {
