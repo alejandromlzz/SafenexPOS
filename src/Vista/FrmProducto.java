@@ -3,20 +3,16 @@ package Vista;
 import Modelo.Conexion;
 import Modelo.Productos;
 import Modelo.ProductosDAO;
+import Util.AtajosUtil;
 import java.awt.Color;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import javax.swing.table.DefaultTableCellRenderer;
-import java.awt.Component;
 import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
@@ -32,53 +28,24 @@ public class FrmProducto extends javax.swing.JInternalFrame {
     public FrmProducto() {
         initComponents();
         this.setSize(900, 550);
+        AtajosUtil.registrarEsc(this);
         listarTabla();
-        ajustarAnchoColumnas();
         aplicarFormatoPrecios();
         configurarBordesFoco();
         aplicarListenerRecursivo(this);
         buscarProducto("");
         ResizeUtil.hacerResponsive(this);
+        configurarAtajos();
       
         buscador = new TableSearchUtil(tblProductos, txtBuscarProducto, 1);
-    }
-    
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        super.setMaximum(maximum);
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane2, tblProductos);
-        });
-    }
-    
-    /**
-     * Método que agrega el MouseListener a todos los componentes del formulario
-     * de manera recursiva para que cualquier clic traiga el formulario al frente
-     */
-    private void aplicarListenerRecursivo(java.awt.Component componente) {
-        // Agregar el listener al componente actual
-        componente.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mousePressed(java.awt.event.MouseEvent e) {
-                try {
-                    setSelected(true);
-                    toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane) {
-                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmProducto.this);
-                    }
-                } catch (java.beans.PropertyVetoException ex) {
-                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
-                }
-            }
-        });
         
-        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
-        if (componente instanceof java.awt.Container) {
-            java.awt.Container contenedor = (java.awt.Container) componente;
-            for (java.awt.Component hijo : contenedor.getComponents()) {
-                aplicarListenerRecursivo(hijo);
-            }
-        }
+        // Estilo cabecera
+        tblProductos.getTableHeader().setBackground(new Color(49, 140, 231));
+        tblProductos.getTableHeader().setForeground(Color.WHITE);   
+        tblProductos.getTableHeader().setFont(new java.awt.Font("Inter", java.awt.Font.BOLD, 13));
+        tblProductos.getTableHeader().setReorderingAllowed(false);
+        tblProductos.getTableHeader().setPreferredSize(new java.awt.Dimension(0, 25));
+        tblProductos.setRowHeight(24);
     }
 
     DefaultTableModel modelo = new DefaultTableModel();
@@ -86,9 +53,8 @@ public class FrmProducto extends javax.swing.JInternalFrame {
     public void listarTabla() {
          List<Productos> lista = proDao.listarProductos();
         modelo = (DefaultTableModel) tblProductos.getModel();
-        modelo.setRowCount(0); // Limpia la tabla
+        modelo.setRowCount(0);
 
-        // Crear el array una sola vez fuera del bucle es más eficiente
         for (Productos producto : lista) {
             Object[] ob = new Object[8];
             ob[0] = producto.getId_producto();
@@ -103,28 +69,8 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         }
     }
     
-    // Suponiendo que tu tabla se llama tblProductos
-    public void ajustarAnchoColumnas() {
-        // Obtenemos el modelo de columnas
-        javax.swing.table.TableColumnModel columnModel = tblProductos.getColumnModel();
-
-        // Definimos los anchos (ID, NOMBRE, P_COMPRA, P_VENTA, STOCK, CATEGORIA, COD_BARRA)
-        columnModel.getColumn(0).setPreferredWidth(40);  // ID (pequeño)
-        columnModel.getColumn(1).setPreferredWidth(300); // NOMBRE (más ancho)
-        columnModel.getColumn(2).setPreferredWidth(100); // PRECIO COMPRA
-        columnModel.getColumn(3).setPreferredWidth(100); // PRECIO VENTA
-        columnModel.getColumn(4).setPreferredWidth(60);  // STOCK
-        columnModel.getColumn(5).setPreferredWidth(120); // CATEGORIA
-        columnModel.getColumn(6).setPreferredWidth(120); // CODIGO DE BARRA
-
-        // Si quieres que el ID NO se pueda mover ni cambiar de tamaño:
-        columnModel.getColumn(0).setMinWidth(40);
-        columnModel.getColumn(0).setMaxWidth(40);
-    }
-    
     public void aplicarFormatoPrecios() {
         MilesRenderer renderer = new MilesRenderer();
-
         // PRECIO COMPRA
         tblProductos.getColumnModel().getColumn(2).setCellRenderer(renderer);
         // PRECIO VENTA
@@ -174,6 +120,47 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         }
     }
     
+    
+    
+    private void limpiarCampos() {
+        txtCodBarra.setText("");
+        txtNombreProducto.setText("");
+        txtPrecioCompra.setText("");
+        txtPrecioVenta.setText("");
+        txtCantidadProducto.setText("");
+        txtCategoria.setText("");
+        txtMarca.setText("");
+        txtNombreProducto.requestFocus();
+    }
+    
+    private void configurarAtajos() {
+        AtajosUtil.registrar(this, "F9", "facturar", () -> btnGuardar.doClick());
+        txtNombreProducto.requestFocus();
+    }
+    
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmProducto.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        if (componente instanceof java.awt.Container contenedor) {
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
+    }
+    
     public void configurarBordesFoco(){
         JTextField[] campos = {txtNombreProducto, txtPrecioCompra, txtPrecioVenta, txtCantidadProducto, txtCategoria, txtCodBarra, txtBuscarProducto, txtMarca};
         Color celeste = new Color(0, 191, 255);
@@ -201,15 +188,12 @@ public class FrmProducto extends javax.swing.JInternalFrame {
         }
     }
     
-    private void limpiarCampos() {
-        txtCodBarra.setText("");
-        txtNombreProducto.setText("");
-        txtPrecioCompra.setText("");
-        txtPrecioVenta.setText("");
-        txtCantidadProducto.setText("");
-        txtCategoria.setText("");
-        txtMarca.setText("");
-        txtNombreProducto.requestFocus(); // Pone el cursor de nuevo en el nombre
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane2, tblProductos);
+        });
     }
     
     /**
@@ -362,6 +346,23 @@ public class FrmProducto extends javax.swing.JInternalFrame {
             }
         });
         jScrollPane2.setViewportView(tblProductos);
+        if (tblProductos.getColumnModel().getColumnCount() > 0) {
+            tblProductos.getColumnModel().getColumn(0).setResizable(false);
+            tblProductos.getColumnModel().getColumn(0).setPreferredWidth(50);
+            tblProductos.getColumnModel().getColumn(1).setResizable(false);
+            tblProductos.getColumnModel().getColumn(1).setPreferredWidth(300);
+            tblProductos.getColumnModel().getColumn(2).setResizable(false);
+            tblProductos.getColumnModel().getColumn(2).setPreferredWidth(100);
+            tblProductos.getColumnModel().getColumn(3).setResizable(false);
+            tblProductos.getColumnModel().getColumn(3).setPreferredWidth(100);
+            tblProductos.getColumnModel().getColumn(4).setResizable(false);
+            tblProductos.getColumnModel().getColumn(4).setPreferredWidth(70);
+            tblProductos.getColumnModel().getColumn(5).setResizable(false);
+            tblProductos.getColumnModel().getColumn(5).setPreferredWidth(120);
+            tblProductos.getColumnModel().getColumn(6).setResizable(false);
+            tblProductos.getColumnModel().getColumn(6).setPreferredWidth(120);
+            tblProductos.getColumnModel().getColumn(7).setResizable(false);
+        }
 
         jPanel2.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 330));
 
@@ -373,7 +374,7 @@ public class FrmProducto extends javax.swing.JInternalFrame {
 
         btnGuardar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnGuardar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/guardar-datos.png"))); // NOI18N
-        btnGuardar.setText("GUARDAR PRODUCTO");
+        btnGuardar.setText("(F9) GUARDAR PRODUCTO");
         btnGuardar.addActionListener(this::btnGuardarActionPerformed);
         jPanel4.add(btnGuardar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 230, 40));
 
@@ -464,15 +465,11 @@ public class FrmProducto extends javax.swing.JInternalFrame {
     private void btnGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarActionPerformed
         if (!txtNombreProducto.getText().isEmpty() && !txtPrecioVenta.getText().isEmpty() && !txtCantidadProducto.getText().isEmpty()) {
             try {
-                // 2. Llenamos el objeto 'pro'
-                // Convertimos a mayúsculas y limpiamos espacios
                 pro.setCodigo_barra(txtCodBarra.getText().trim().toUpperCase());
                 pro.setNombre(txtNombreProducto.getText().trim().toUpperCase());
                 pro.setCategoria(txtCategoria.getText().trim().toUpperCase());
                 pro.setMarca(txtMarca.getText().trim().toUpperCase());
 
-                // --- IMPORTANTE: LIMPIEZA DE PUNTOS ---
-                // Quitamos los puntos de miles antes de convertir a entero
                 String pCompra = txtPrecioCompra.getText().replace(".", "").trim();
                 String pVenta = txtPrecioVenta.getText().replace(".", "").trim();
                 String stock = txtCantidadProducto.getText().replace(".", "").trim();
@@ -480,9 +477,7 @@ public class FrmProducto extends javax.swing.JInternalFrame {
                 pro.setPrecio_compra(Integer.parseInt(pCompra));
                 pro.setPrecio_venta(Integer.parseInt(pVenta));
                 pro.setStock(Integer.parseInt(stock));
-                // --------------------------------------
-
-                // 3. Ejecutamos el registro
+              
                 if (proDao.registrarProducto(pro)) {
                     javax.swing.JOptionPane.showMessageDialog(null, "¡Producto guardado correctamente!");
                     limpiarCampos();
@@ -500,7 +495,7 @@ public class FrmProducto extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnGuardarActionPerformed
 
     private void txtBuscarProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscarProductoActionPerformed
-        // TODO add your handling code here:
+        
     }//GEN-LAST:event_txtBuscarProductoActionPerformed
 
     private void txtBuscarProductoKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarProductoKeyPressed
@@ -583,15 +578,13 @@ public class FrmProducto extends javax.swing.JInternalFrame {
 
     private void txtMarcaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyPressed
         if(evt.getKeyCode() == KeyEvent.VK_ENTER) {
-            txtMarca.transferFocus();
+            txtNombreProducto.requestFocus();
         }
-
     }//GEN-LAST:event_txtMarcaKeyPressed
 
     private void txtMarcaKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtMarcaKeyReleased
         txtMarca.setText(txtMarca.getText().toUpperCase());
     }//GEN-LAST:event_txtMarcaKeyReleased
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExportarExcel;
