@@ -139,6 +139,13 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
         buttonGroup1.add(rbContado);
         buttonGroup1.add(rbCredito);
+        
+        tablaProductos.getTableHeader().setBackground(new Color(235, 242, 247));
+        tablaProductos.getTableHeader().setForeground(Color.BLACK);
+        tablaProductos.getTableHeader().setFont(new java.awt.Font("Inter", java.awt.Font.BOLD, 12));
+        tablaProductos.getTableHeader().setReorderingAllowed(false);
+        tablaProductos.getTableHeader().setPreferredSize(new java.awt.Dimension(0, 25));
+        tablaProductos.setRowHeight(24);
     }
     
     private void buscarClienteParaFiltro() {
@@ -1317,6 +1324,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnBorrarProductoCargado = new javax.swing.JButton();
         cmbVendedor = new javax.swing.JComboBox<>();
         txtComision = new javax.swing.JTextField();
+        jLabel10 = new javax.swing.JLabel();
+        jLabel11 = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
         jPanel9 = new javax.swing.JPanel();
         jLabel2 = new javax.swing.JLabel();
@@ -1386,7 +1395,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jPanel4.add(txtTelefono, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 10, 150, -1));
 
-        txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder("(F1) CLIENTE:"));
+        txtCliente.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "(F1) CLIENTE:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 12))); // NOI18N
         txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtClienteKeyPressed(evt);
@@ -1397,7 +1406,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         });
         jPanel4.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 290, -1));
 
-        txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder("(F2) NOMBRE DEL PRODUCTO:"));
+        txtNombreProducto.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "(F2) NOMBRE DEL PRODUCTO:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 12))); // NOI18N
         txtNombreProducto.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtNombreProductoKeyPressed(evt);
@@ -1409,7 +1418,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
 
         txtCodigoBarra.setBackground(new java.awt.Color(255, 255, 153));
-        txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder("(F3) CODIGO DE BARRA:"));
+        txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "(F3) CODIGO DE BARRA:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 12))); // NOI18N
         txtCodigoBarra.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 txtCodigoBarraKeyPressed(evt);
@@ -1452,7 +1461,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel4.add(txtPrecio, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 150, -1));
 
         txtTotal.setEditable(false);
-        txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL:"));
+        txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "TOTAL GS:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 13))); // NOI18N
         txtTotal.addActionListener(this::txtTotalActionPerformed);
         txtTotal.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -1625,7 +1634,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtTotalUsd.setEditable(false);
         txtTotalUsd.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        txtTotalUsd.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL $:"));
+        txtTotalUsd.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "TOTAL $:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 13), new java.awt.Color(0, 102, 51))); // NOI18N
         jPanel6.add(txtTotalUsd, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 10, 90, 40));
 
         txtTotalRs.setEditable(false);
@@ -1636,7 +1645,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtTotalGs.setEditable(false);
         txtTotalGs.setFont(new java.awt.Font("Arial", 1, 18)); // NOI18N
-        txtTotalGs.setBorder(javax.swing.BorderFactory.createTitledBorder("TOTAL GS:"));
+        txtTotalGs.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "TOTAL GS:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 14), new java.awt.Color(255, 51, 51))); // NOI18N
         txtTotalGs.addActionListener(this::txtTotalGsActionPerformed);
         txtTotalGs.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyReleased(java.awt.event.KeyEvent evt) {
@@ -1669,14 +1678,20 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jPanel6.add(btnBorrarProductoCargado, new org.netbeans.lib.awtextra.AbsoluteConstraints(900, 20, 40, 40));
 
         cmbVendedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
-        cmbVendedor.setBorder(javax.swing.BorderFactory.createTitledBorder("VENDEDOR:"));
         cmbVendedor.addActionListener(this::cmbVendedorActionPerformed);
-        jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 65, 180, 50));
+        jPanel6.add(cmbVendedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 80, 180, 30));
 
         txtComision.setEditable(false);
-        txtComision.setBorder(javax.swing.BorderFactory.createTitledBorder("%:"));
         txtComision.addActionListener(this::txtComisionActionPerformed);
-        jPanel6.add(txtComision, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 70, 40, 40));
+        jPanel6.add(txtComision, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 80, 40, 30));
+
+        jLabel10.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
+        jLabel10.setText("VENDEDOR:");
+        jPanel6.add(jLabel10, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, -1, -1));
+
+        jLabel11.setFont(new java.awt.Font("Noto Sans", 1, 12)); // NOI18N
+        jLabel11.setText("%:");
+        jPanel6.add(jLabel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 60, -1, -1));
 
         jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 480, 950, 150));
 
@@ -2589,6 +2604,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     private com.toedter.calendar.JDateChooser dcDesde;
     private com.toedter.calendar.JDateChooser dcHasta;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
+    private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
