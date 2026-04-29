@@ -270,4 +270,56 @@ public class PrecioConfigDAO {
         }
         return filas;
     }
+    
+    public void guardarPreciosProducto(int idProducto, Long precioA, Long precioB, Long precioC, Long precioMayorista) throws SQLException {
+        String sql = """
+        UPDATE productos SET 
+            precio_a = COALESCE(?, precio_a),
+            precio_b = COALESCE(?, precio_b),
+            precio_c = COALESCE(?, precio_c),
+            precio_mayorista = COALESCE(?, precio_mayorista)
+        WHERE id_producto = ?
+        """;
+
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setObject(1, precioA);
+            ps.setObject(2, precioB);
+            ps.setObject(3, precioC);
+            ps.setObject(4, precioMayorista);
+            ps.setInt(5, idProducto);
+
+            ps.executeUpdate();
+        }
+    }
+    
+    public void recalcularPreciosProductos(double margenMin, double descA, double descB, double descC, double descM) throws SQLException {
+        String sql = """
+        UPDATE productos SET 
+            precio_a = ROUND(precio_compra * (1 + ?/100) * (1 - ?/100)),
+            precio_b = ROUND(precio_compra * (1 + ?/100) * (1 - ?/100)),
+            precio_c = ROUND(precio_compra * (1 + ?/100) * (1 - ?/100)),
+            precio_mayorista = ROUND(precio_compra * (1 + ?/100) * (1 - ?/100))
+        WHERE 1=1
+        """;
+
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setDouble(1, margenMin);
+            ps.setDouble(2, descA);
+
+            ps.setDouble(3, margenMin);
+            ps.setDouble(4, descB);
+
+            ps.setDouble(5, margenMin);
+            ps.setDouble(6, descC);
+
+            ps.setDouble(7, margenMin);
+            ps.setDouble(8, descM);
+
+            ps.executeUpdate();
+        }
+    }
 }
