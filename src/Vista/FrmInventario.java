@@ -39,31 +39,18 @@ public class FrmInventario extends javax.swing.JInternalFrame {
     }
     
     private void cargarProductos(String filtro) {
-
         String sql = """
-        SELECT p.id_producto, p.nombre, p.precio_compra, p.precio_venta, p.stock, p.categoria, p.codigo_barra,
-        ROUND(GREATEST(COALESCE(pra.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-ra.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_a,
-        ROUND(GREATEST(COALESCE(prb.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rb.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_b,
-        ROUND(GREATEST(COALESCE(prc.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rc.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_c,
-        ROUND(GREATEST(COALESCE(prm.precio_especial, (p.precio_compra*(1+cfg.margen_base/100))*(1-rm.descuento_porcentaje/100)), (p.precio_compra*(1+cfg.margen_minimo/100)))) AS precio_mayorista
-        FROM productos p
-        CROSS JOIN config_precios cfg
-        JOIN rol_cliente ra ON ra.nombre_rol='A'
-        JOIN rol_cliente rb ON rb.nombre_rol='B'
-        JOIN rol_cliente rc ON rc.nombre_rol='C'
-        JOIN rol_cliente rm ON rm.nombre_rol='MAYORISTA'
-        LEFT JOIN precio_por_rol pra ON pra.id_producto=p.id_producto AND pra.id_rol=ra.id_rol
-        LEFT JOIN precio_por_rol prb ON prb.id_producto=p.id_producto AND prb.id_rol=rb.id_rol
-        LEFT JOIN precio_por_rol prc ON prc.id_producto=p.id_producto AND prc.id_rol=rc.id_rol
-        LEFT JOIN precio_por_rol prm ON prm.id_producto=p.id_producto AND prm.id_rol=rm.id_rol
-        WHERE cfg.id_config=1
+        SELECT 
+            id_producto, nombre, precio_compra, precio_venta, stock, 
+            categoria, codigo_barra, precio_a, precio_b, precio_c, precio_mayorista
+        FROM productos
         """;
 
         if (filtro != null && !filtro.isBlank()) {
-            sql += " AND (p.nombre ILIKE ? OR p.codigo_barra ILIKE ?)";
+            sql += " WHERE nombre ILIKE ? OR codigo_barra ILIKE ?";
         }
 
-        sql += " ORDER BY p.id_producto";
+        sql += " ORDER BY id_producto";
 
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -74,7 +61,6 @@ public class FrmInventario extends javax.swing.JInternalFrame {
             }
 
             ResultSet rs = ps.executeQuery();
-
             DefaultTableModel model = (DefaultTableModel) tblVerProductos.getModel();
             model.setRowCount(0);
 
@@ -93,10 +79,8 @@ public class FrmInventario extends javax.swing.JInternalFrame {
                         rs.getLong("precio_mayorista")
                 });
             }
-
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error cargando productos: " + e.getMessage());
-            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
         }
     }
     
@@ -113,8 +97,8 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         
         for (JTextField campo : campos) {
             String titulo = "";
-            if (campo.getBorder() instanceof javax.swing.border.TitledBorder){
-                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder titledBorder){
+                titulo = titledBorder.getTitle();
             }
             final String tituloFinal = titulo;
             campo.addFocusListener(new java.awt.event.FocusAdapter() {
