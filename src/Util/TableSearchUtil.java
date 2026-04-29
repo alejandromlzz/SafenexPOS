@@ -33,14 +33,17 @@ public class TableSearchUtil {
         // escribir filtra
         txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
 
+            @Override
             public void insertUpdate(DocumentEvent e) {
                 filtrar();
             }
 
+            @Override
             public void removeUpdate(DocumentEvent e) {
                 filtrar();
             }
 
+            @Override
             public void changedUpdate(DocumentEvent e) {
                 filtrar();
             }
@@ -49,6 +52,7 @@ public class TableSearchUtil {
         // click header cambia columna
         tabla.getTableHeader().addMouseListener(new java.awt.event.MouseAdapter() {
 
+            @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
 
                 int col = tabla.columnAtPoint(e.getPoint());
