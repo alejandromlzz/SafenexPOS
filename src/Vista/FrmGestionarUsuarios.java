@@ -5,21 +5,17 @@ import Modelo.Conexion;
 import java.awt.Color;
 import java.util.List;
 import javax.swing.table.DefaultTableModel;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import javax.swing.table.DefaultTableCellRenderer;
-import java.awt.Component;
 import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import javax.swing.JOptionPane;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
 import Util.TableSearchUtil;
+import Util.TableStyleUtil;
 import javax.swing.JFileChooser;
 
 public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
@@ -33,50 +29,10 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         setSize(900, 550);
         listar();
-        ajustarAnchoColumnas();
         configurarBordesFoco();
-        buscarUsuarios("");
         ResizeUtil.hacerResponsive(this);
-        // Buscador (por defecto: columna 2 = NOMBRE)
         buscador = new TableSearchUtil(tblUsuario, txtBuscarUsuario, 2);
-    }
-
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        super.setMaximum(maximum);
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblUsuario);
-        });
-    }
-    
-    /**
-     * Método que agrega el MouseListener a todos los componentes del formulario
-     * de manera recursiva para que cualquier clic traiga el formulario al frente
-     */
-    private void aplicarListenerRecursivo(java.awt.Component componente) {
-        // Agregar el listener al componente actual
-        componente.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mousePressed(java.awt.event.MouseEvent e) {
-                try {
-                    setSelected(true);
-                    toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane) {
-                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmGestionarUsuarios.this);
-                    }
-                } catch (java.beans.PropertyVetoException ex) {
-                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
-                }
-            }
-        });
-        
-        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
-        if (componente instanceof java.awt.Container) {
-            java.awt.Container contenedor = (java.awt.Container) componente;
-            for (java.awt.Component hijo : contenedor.getComponents()) {
-                aplicarListenerRecursivo(hijo);
-            }
-        }
+        TableStyleUtil.estiloMorado(tblUsuario);
     }
     
     private void buscarUsuarios(String texto) {
@@ -132,20 +88,35 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         tblUsuario.setModel(modelo);
     }
     
-    public void ajustarAnchoColumnas() {
-        // Obtenemos el modelo de columnas
-        javax.swing.table.TableColumnModel columnModel = tblUsuario.getColumnModel();
-
-        // Definimos los anchos 
-        columnModel.getColumn(0).setPreferredWidth(40);  // ID (pequeño)
-        columnModel.getColumn(1).setPreferredWidth(200); // nombre_completo 
-        columnModel.getColumn(2).setPreferredWidth(85); // usuario
-        columnModel.getColumn(3).setPreferredWidth(100); //password
-        columnModel.getColumn(4).setPreferredWidth(100); // rol
-
-        // Si quieres que el ID NO se pueda mover ni cambiar de tamaño:
-        columnModel.getColumn(0).setMinWidth(40);
-        columnModel.getColumn(0).setMaxWidth(40);
+    private void limpiarCampos() {
+        txtNombreCompleto.setText("");
+        txtPassword.setText("");
+        txtUsuario.setText("");
+        CmbRol.setSelectedIndex(0);
+        txtNombreCompleto.requestFocus();
+    }
+    
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmGestionarUsuarios.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        if (componente instanceof java.awt.Container contenedor) {
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
     }
     
     public void configurarBordesFoco(){
@@ -154,8 +125,8 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         
         for (JTextField campo : campos) {
             String titulo = "";
-            if (campo.getBorder() instanceof javax.swing.border.TitledBorder){
-                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder titledBorder){
+                titulo = titledBorder.getTitle();
             }
             final String tituloFinal = titulo;
             campo.addFocusListener(new java.awt.event.FocusAdapter() {
@@ -174,11 +145,19 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
             });
         }
     }
-    /**
-     * This method is called from within the constructor to initialize the form.
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tblUsuario);
+        });
+    }
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -269,6 +248,18 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
             }
         });
         jScrollPane1.setViewportView(tblUsuario);
+        if (tblUsuario.getColumnModel().getColumnCount() > 0) {
+            tblUsuario.getColumnModel().getColumn(0).setResizable(false);
+            tblUsuario.getColumnModel().getColumn(0).setPreferredWidth(40);
+            tblUsuario.getColumnModel().getColumn(1).setResizable(false);
+            tblUsuario.getColumnModel().getColumn(1).setPreferredWidth(200);
+            tblUsuario.getColumnModel().getColumn(2).setResizable(false);
+            tblUsuario.getColumnModel().getColumn(2).setPreferredWidth(85);
+            tblUsuario.getColumnModel().getColumn(3).setResizable(false);
+            tblUsuario.getColumnModel().getColumn(3).setPreferredWidth(100);
+            tblUsuario.getColumnModel().getColumn(4).setResizable(false);
+            tblUsuario.getColumnModel().getColumn(4).setPreferredWidth(100);
+        }
 
         jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
@@ -469,7 +460,6 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         }
     }//GEN-LAST:event_tblUsuarioMouseClicked
 
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JComboBox<String> CmbRol;
     private javax.swing.JButton btnEliminar;
@@ -486,12 +476,4 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
     private javax.swing.JPasswordField txtPassword;
     private javax.swing.JTextField txtUsuario;
     // End of variables declaration//GEN-END:variables
-
-    private void limpiarCampos() {
-        txtNombreCompleto.setText("");
-        txtPassword.setText("");
-        txtUsuario.setText("");
-        CmbRol.setSelectedIndex(0);
-        txtNombreCompleto.requestFocus(); // Pone el cursor de nuevo en el nombre
-    }
 }
