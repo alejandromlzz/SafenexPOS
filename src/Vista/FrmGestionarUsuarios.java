@@ -315,7 +315,6 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         if (idSeleccionado == 0) {
             JOptionPane.showMessageDialog(null, "Seleccione una fila de la tabla primero");
         } else {
-            // Validar que se haya seleccionado un rol
             if (CmbRol.getSelectedIndex() == 0) {
                 JOptionPane.showMessageDialog(null, "Debe seleccionar un rol");
                 return;
@@ -329,23 +328,19 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
 
             if (confirmacion == 0) {
                 try {
-                    // Obtener el rol seleccionado del ComboBox
                     String rolSeleccionado = CmbRol.getSelectedItem().toString();
 
-                    // Validar que no sea el texto por defecto
                     if (rolSeleccionado.equals("Seleccione un rol") || rolSeleccionado.isEmpty()) {
                         JOptionPane.showMessageDialog(null, "Debe seleccionar un rol válido");
                         return;
                     }
 
-                    // Llenar el objeto usuario
                     usu.setId_usuario(idSeleccionado);
                     usu.setNombre_completo(txtNombreCompleto.getText().trim());
                     usu.setUsuario(txtUsuario.getText().trim().toLowerCase());
                     usu.setPassword(txtPassword.getText().trim());
-                    usu.setRol(rolSeleccionado.toLowerCase()); // ⬅️ AQUÍ SE ASIGNA EL ROL
+                    usu.setRol(rolSeleccionado.toLowerCase());
 
-                    // Llamar al DAO para actualizar
                     if (usuDao.modificarUsuarios(usu)) {
                         JOptionPane.showMessageDialog(null, "¡Usuario actualizado!");
                         limpiarCampos();
@@ -421,12 +416,12 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
         if (idSeleccionado != 0) {
             int pregunta = JOptionPane.showConfirmDialog(null, "¿Está seguro de eliminar este usuario?", "Confirmar", JOptionPane.YES_NO_OPTION);
 
-            if (pregunta == 0) { // 0 es 'SI'
+            if (pregunta == 0) {
                 if (usuDao.eliminarUsuario(idSeleccionado)) {
                     JOptionPane.showMessageDialog(null, "Usuario eliminado correctamente");
                     limpiarCampos();
-                    idSeleccionado = 0; // Reseteamos la variable
-                    listar(); // Refrescamos la tabla para que ya no aparezca
+                    idSeleccionado = 0;
+                    listar();
                 } else {
                     JOptionPane.showMessageDialog(null, "Error al eliminar al usuario.");
                 }
@@ -437,7 +432,7 @@ public class FrmGestionarUsuarios extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnEliminarActionPerformed
 
     private void txtBuscarUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscarUsuarioActionPerformed
-        // TODO add your handling code here:
+ 
     }//GEN-LAST:event_txtBuscarUsuarioActionPerformed
 
     private void tblUsuarioMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblUsuarioMouseClicked
