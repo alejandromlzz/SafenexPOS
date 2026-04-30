@@ -27,6 +27,7 @@ import Util.GsFormatter;
 import Util.MilesRenderer;
 import Util.ResizeUtil;
 import Util.TableMaximizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Color;
 import java.time.LocalDate;
 import javax.swing.JFileChooser;
@@ -139,13 +140,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         modeloTabla = (DefaultTableModel) tablaProductos.getModel();
         buttonGroup1.add(rbContado);
         buttonGroup1.add(rbCredito);
-        
-        tablaProductos.getTableHeader().setBackground(new Color(235, 242, 247));
-        tablaProductos.getTableHeader().setForeground(Color.BLACK);
-        tablaProductos.getTableHeader().setFont(new java.awt.Font("Inter", java.awt.Font.BOLD, 12));
-        tablaProductos.getTableHeader().setReorderingAllowed(false);
-        tablaProductos.getTableHeader().setPreferredSize(new java.awt.Dimension(0, 25));
-        tablaProductos.setRowHeight(24);
+        TableStyleUtil.estiloGris(tablaProductos);
+        TableStyleUtil.estiloGris(tblVentas);
     }
     
     private void buscarClienteParaFiltro() {
