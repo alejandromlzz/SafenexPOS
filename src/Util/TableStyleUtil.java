@@ -9,26 +9,26 @@ public class TableStyleUtil {
     public static final Color VERDE_OSCURO = new Color(0, 150, 100);
     public static final Color MORADO = new Color(108, 92, 231);
     public static final Color ROJO = new Color(220, 53, 69);
-    public static final Color GRIS_OSCURO = new Color(52, 58, 64);
+    public static final Color GRIS = new Color(235, 242, 247);
     
     public static void estiloAzul(JTable tabla) {
-        aplicarEstilo(tabla, AZUL_PRIMARIO, Color.WHITE, 13, 30, 24);
+        aplicarEstilo(tabla, AZUL_PRIMARIO, Color.WHITE, 12, 24, 24);
     }
     
     public static void estiloVerde(JTable tabla) {
-        aplicarEstilo(tabla, VERDE_OSCURO, Color.WHITE, 13, 30, 24);
+        aplicarEstilo(tabla, VERDE_OSCURO, Color.WHITE, 12, 24, 24);
     }
     
     public static void estiloMorado(JTable tabla) {
-        aplicarEstilo(tabla, MORADO, Color.WHITE, 13, 30, 24);
+        aplicarEstilo(tabla, MORADO, Color.WHITE, 12, 24, 24);
     }
     
     public static void estiloRojo(JTable tabla) {
-        aplicarEstilo(tabla, ROJO, Color.WHITE, 13, 30, 24);
+        aplicarEstilo(tabla, ROJO, Color.WHITE, 12, 24, 24);
     }
     
     public static void estiloGris(JTable tabla) {
-        aplicarEstilo(tabla, GRIS_OSCURO, Color.WHITE, 13, 30, 24);
+        aplicarEstilo(tabla, GRIS, Color.BLACK, 12, 24, 24);
     }
     
     public static void aplicarEstilo(JTable tabla, Color headerBg, Color headerFg, 
