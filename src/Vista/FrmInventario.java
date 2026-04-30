@@ -13,6 +13,7 @@ import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.MilesRenderer;
 import Util.TableSearchUtil;
+import Util.TableStyleUtil;
 import javax.swing.JFileChooser;
 
 public class FrmInventario extends javax.swing.JInternalFrame {
@@ -28,14 +29,7 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
         buscadorClientes = new TableSearchUtil(tblVerProductos, txtBuscarProductos, 1);
-        
-        // Estilo cabecera
-        tblVerProductos.getTableHeader().setBackground(new Color(49, 140, 231));
-        tblVerProductos.getTableHeader().setForeground(Color.WHITE);
-        tblVerProductos.getTableHeader().setFont(new java.awt.Font("Inter", java.awt.Font.BOLD, 13));
-        tblVerProductos.getTableHeader().setReorderingAllowed(false);
-        tblVerProductos.getTableHeader().setPreferredSize(new java.awt.Dimension(0, 30));
-        tblVerProductos.setRowHeight(24);
+        TableStyleUtil.estiloAzul(tblVerProductos);       
     }
     
     private void cargarProductos(String filtro) {
