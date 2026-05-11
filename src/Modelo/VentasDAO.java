@@ -55,38 +55,33 @@ public class VentasDAO {
         }
     }
     
-    /*===== INSERT =====*/
-    
+    // Insertar vventa a la base de datos
     public boolean insertar(Ventas venta) {
         if (venta.getFecha() == null) venta.setFecha(LocalDateTime.now());
- 
         String sql = """
-            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago,
-                                id_usuario, id_vendedor, estado, descuento_gs,
-                                dias_credito, fecha_vencimiento, estado_pago)
+            INSERT INTO ventas (fecha, id_cliente, total_gs, tipo_pago, descuento_gs, dias_credito, fecha_vencimiento, id_usuario, id_vendedor, estado, estado_pago)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
         try (Connection con = Conexion.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
             if (venta.getIdCliente() != null) ps.setInt(2, venta.getIdCliente());
             else ps.setNull(2, Types.INTEGER);
             ps.setDouble(3, venta.getTotalGs());
             ps.setString(4, venta.getTipoPago());
-            if (venta.getIdUsuario() != null) ps.setInt(5, venta.getIdUsuario());
-            else ps.setNull(5, Types.INTEGER);
-            if (venta.getIdVendedor() != null) ps.setInt(6, venta.getIdVendedor());
-            else ps.setNull(6, Types.INTEGER);
-            ps.setString(7, venta.getEstado() == null || venta.getEstado().isBlank()
-                ? "FINALIZADA" : venta.getEstado());
-            ps.setDouble(8, venta.getDescuentoGs());
-            ps.setInt(9, venta.getDiasCredito());
+            ps.setDouble(5, venta.getDescuentoGs());
+            ps.setInt(6, venta.getDiasCredito());
             if (venta.getFechaVencimiento() != null)
-                ps.setTimestamp(10, Timestamp.valueOf(venta.getFechaVencimiento()));
-            else ps.setNull(10, Types.TIMESTAMP);
+                ps.setTimestamp(7, Timestamp.valueOf(venta.getFechaVencimiento()));
+            else ps.setNull(7, Types.TIMESTAMP);
+            if (venta.getIdUsuario() != null) ps.setInt(8, venta.getIdUsuario());
+            else ps.setNull(8, Types.INTEGER);
+            if (venta.getIdVendedor() != null) ps.setInt(9, venta.getIdVendedor());
+            else ps.setNull(9, Types.INTEGER);
+            ps.setString(10, venta.getEstado() == null || venta.getEstado().isBlank()
+                ? "FINALIZADA" : venta.getEstado());
             ps.setString(11, venta.getEstadoPago() == null || venta.getEstadoPago().isBlank()
                 ? "PAGADO" : venta.getEstadoPago());
- 
             int filas = ps.executeUpdate();
             if (filas > 0) {
                 try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -100,19 +95,21 @@ public class VentasDAO {
         return false;
     }
     
+    //Insertar detalles a la base de datos
     public boolean insertarDetalle(int idVenta, int idProducto, int cantidad,
-                                    double precioUnitario, double subtotal) {
+                                    double precioUnitario, double descuentoCantidad ,double subtotal) {
         String sql = """
-            INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, subtotal)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, descuento_cantidad, subtotal)
+            VALUES (?, ?, ?, ?, ?, ?)
         """;
         try (Connection con = Conexion.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+            PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idVenta);
             ps.setInt(2, idProducto);
             ps.setInt(3, cantidad);
             ps.setDouble(4, precioUnitario);
-            ps.setDouble(5, subtotal);
+            ps.setDouble(5, descuentoCantidad);
+            ps.setDouble(6, subtotal);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Error al insertar detalle: " + e.getMessage());
@@ -120,8 +117,7 @@ public class VentasDAO {
         }
     }
     
-     // ======== SELECT ========
- 
+    // Obtener id de la venta en la base de datos
     public Ventas obtenerPorId(int idVenta) {
         String sql = "SELECT * FROM ventas WHERE id_venta = ?";
         try (Connection con = Conexion.getConnection();
@@ -222,37 +218,8 @@ public class VentasDAO {
         }
         return null;
     }
-    
-    /*===== UPDATE =====*/
  
-    public boolean actualizar(Ventas venta) {
-        String sql = """
-            UPDATE ventas SET fecha=?, id_cliente=?, total_gs=?, tipo_pago=?,
-                   id_usuario=?, id_vendedor=?, estado=?
-             WHERE id_venta=?
-        """;
-        try (Connection con = Conexion.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setTimestamp(1, Timestamp.valueOf(venta.getFecha()));
-            if (venta.getIdCliente() != null) ps.setInt(2, venta.getIdCliente());
-            else ps.setNull(2, Types.INTEGER);
-            ps.setDouble(3, venta.getTotalGs());
-            ps.setString(4, venta.getTipoPago());
-            if (venta.getIdUsuario() != null) ps.setInt(5, venta.getIdUsuario());
-            else ps.setNull(5, Types.INTEGER);
-            if (venta.getIdVendedor() != null) ps.setInt(6, venta.getIdVendedor());
-            else ps.setNull(6, Types.INTEGER);
-            ps.setString(7, venta.getEstado());
-            ps.setInt(8, venta.getIdVenta());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("Error al actualizar venta: " + e.getMessage());
-        }
-        return false;
-    }
- 
-    // ======== DELETE ========
- 
+    // Eliminar ventas
     public boolean eliminar(int idVenta) {
         String sql = "DELETE FROM ventas WHERE id_venta = ?";
         try (Connection con = Conexion.getConnection();
@@ -474,13 +441,11 @@ public class VentasDAO {
         v.setTipoPago(rs.getString("tipo_pago"));
         try { int u = rs.getInt("id_usuario"); if (!rs.wasNull()) v.setIdUsuario(u); } catch (SQLException ignored) {}
         try { int ven = rs.getInt("id_vendedor"); if (!rs.wasNull()) v.setIdVendedor(ven); } catch (SQLException ignored) {}
-        try { v.setEstado(rs.getString("estado")); } catch (SQLException ignored) {}
         try { v.setDescuentoGs(rs.getDouble("descuento_gs")); } catch (SQLException ignored) {}
         try {
             v.setDiasCredito(rs.getInt("dias_credito"));
             Timestamp fv = rs.getTimestamp("fecha_vencimiento");
             if (fv != null) v.setFechaVencimiento(fv.toLocalDateTime());
-            v.setEstadoPago(rs.getString("estado_pago"));
         } catch (SQLException ignored) {}
         try { v.setEstadoDevolucion(rs.getString("estado_devolucion")); } catch (SQLException ignored) {}
         return v;
