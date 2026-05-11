@@ -313,7 +313,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             new String[]{
                 "ID_PROD", "COD_BARRA", "PRODUCTO", "CATEGORIA",
                 "PRECIO_MIN", "PRECIO", "CANTIDAD", "MARCA",
-                "TOTAL", "COSTO", "STOCK"
+                "TOTAL", "CANTIDAD_DESCUENTO","COSTO", "STOCK"
             }
         ) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
@@ -328,6 +328,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ocultarColumna(4);
         ocultarColumna(9);
         ocultarColumna(10);
+        ocultarColumna(11);
 
         MilesRenderer renderer = new MilesRenderer();
         tablaProductos.getColumnModel().getColumn(5).setCellRenderer(renderer);
@@ -459,6 +460,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 cantidad,
                 productoActual.getMarca(),
                 totalLinea,
+                0,
                 productoActual.getPrecio_compra(),
                 productoActual.getStock()
             };
@@ -693,9 +695,9 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     @Override
     public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
         int filas = getModelo().getRowCount();
-        Object[][] datos = new Object[filas][11];
+        Object[][] datos = new Object[filas][12];
         for (int i = 0; i < filas; i++) {
-            for (int j = 0; j < 11; j++) {
+            for (int j = 0; j < 12; j++) {
                 datos[i][j] = getModelo().getValueAt(i, j);
             }
         }
@@ -2216,7 +2218,8 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                     int cantidad       = (int)    getModelo().getValueAt(i, 6);
                     double precio      = (double) ((int) getModelo().getValueAt(i, 5));
                     double subtotal    = (double) ((int) getModelo().getValueAt(i, 8));
-                    ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, subtotal);
+                    double cantidad_dct = (double) ((int) getModelo().getValueAt(i, 9));
+                    ventasDAO.insertarDetalle(nuevaVenta.getIdVenta(), idProducto, cantidad, precio, cantidad_dct, subtotal);
                 }
 
                 actualizarStockProductos();
