@@ -158,7 +158,7 @@ public class Ventas {
 
     public void setEstadoPago(String estadoPago) {
         this.estadoPago = estadoPago;
-    }
+    } 
 
     @Override
     public String toString() {
