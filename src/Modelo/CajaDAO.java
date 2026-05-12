@@ -1,6 +1,7 @@
 package Modelo;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,13 +146,13 @@ public class CajaDAO {
         if (idCaja == -1) return lista;
 
         String sql = """
-            SELECT m.id_movimiento, m.creado_en, m.tipo, m.concepto,
+            SELECT m.id_movimiento, m.fecha, m.tipo, m.concepto,
                    m.descripcion, m.monto,
                    COALESCE(u.usuario, '-') AS usuario
               FROM movimientos_caja m
               LEFT JOIN usuarios u ON u.id_usuario = m.id_usuario
              WHERE m.id_caja = ?
-             ORDER BY m.creado_en DESC
+             ORDER BY m.fecha DESC
         """;
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -160,7 +161,7 @@ public class CajaDAO {
                 while (rs.next()) {
                     lista.add(new MovimientoCajaRow(
                         rs.getInt("id_movimiento"),
-                        rs.getTimestamp("creado_en").toLocalDateTime(),
+                        rs.getTimestamp("fecha").toLocalDateTime(),
                         rs.getString("tipo"),
                         rs.getString("concepto"),
                         rs.getString("descripcion"),
@@ -224,6 +225,39 @@ public class CajaDAO {
             System.err.println("Error obteniendo último cierre: " + e.getMessage());
         }
         return -1;
+    }
+    
+    public List<MovimientoCajaRow> getMovimientosPorCaja(int idCaja) {
+        List<MovimientoCajaRow> lista = new ArrayList<>();
+        String sql = """
+            SELECT m.id_movimiento, m.fecha, m.tipo, m.concepto,
+                   m.descripcion, m.monto,
+                   COALESCE(u.usuario, '-') AS usuario
+              FROM movimientos_caja m
+              LEFT JOIN usuarios u ON u.id_usuario = m.id_usuario
+             WHERE m.id_caja = ?
+             ORDER BY m.fecha ASC
+        """;
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idCaja);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new MovimientoCajaRow(
+                        rs.getInt("id_movimiento"),
+                        rs.getTimestamp("fecha").toLocalDateTime(),
+                        rs.getString("tipo"),
+                        rs.getString("concepto"),
+                        rs.getString("descripcion"),
+                        rs.getDouble("monto"),
+                        rs.getString("usuario")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error obteniendo movimientos caja: " + e.getMessage());
+        }
+        return lista;
     }
     
     /*===== GASTOS =====*/
@@ -498,5 +532,68 @@ public class CajaDAO {
             this.monto = monto;
             this.usuario = usuario;
         }
+    }
+    
+    public List<CajaRow> filtrarCajasPorFecha(LocalDate desde, LocalDate hasta, String estado) {
+        List<CajaRow> lista = new ArrayList<>();
+
+        StringBuilder sql = new StringBuilder("""
+            SELECT c.id_caja, c.fecha_apertura, c.fecha_cierre,
+                   c.monto_apertura, c.monto_cierre_real, c.monto_cierre_sistema,
+                   c.diferencia, c.estado,
+                   COALESCE(u.usuario, '-') AS usuario
+              FROM cajas c
+              LEFT JOIN usuarios u ON u.id_usuario = c.id_usuario
+             WHERE 1=1
+        """);
+
+        List<Object> params = new ArrayList<>();
+
+        // Filtrar por fecha de apertura
+        if (desde != null) {
+            sql.append(" AND c.fecha_apertura::date >= ?");
+            params.add(java.sql.Date.valueOf(desde));
+        }
+
+        if (hasta != null) {
+            sql.append(" AND c.fecha_apertura::date <= ?");
+            params.add(java.sql.Date.valueOf(hasta));
+        }
+
+        // Filtrar por estado "TODOS", "ABIERTA", "CERRADA")
+        if (estado != null && !estado.isBlank() && !estado.equalsIgnoreCase("TODOS")) {
+            sql.append(" AND c.estado = ?");
+            params.add(estado);
+        }
+
+        sql.append(" ORDER BY c.fecha_apertura DESC");
+
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp cierre = rs.getTimestamp("fecha_cierre");
+                    lista.add(new CajaRow(
+                        rs.getInt("id_caja"),
+                        rs.getTimestamp("fecha_apertura").toLocalDateTime(),
+                        cierre != null ? cierre.toLocalDateTime() : null,
+                        rs.getDouble("monto_apertura"),
+                        rs.getDouble("monto_cierre_real"),
+                        rs.getDouble("monto_cierre_sistema"),
+                        rs.getDouble("diferencia"),
+                        rs.getString("estado"),
+                        rs.getString("usuario")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error filtrando cajas por fecha: " + e.getMessage());
+        }
+        return lista;
     }
 }
