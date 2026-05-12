@@ -11,15 +11,13 @@ public class Proveedores {
     private String direccion;
     private boolean activo;
     private LocalDateTime creadoEn;
-    private String creadoPor;
-    private Integer sesionCreacion;
     private LocalDateTime actualizadoEn;
+    private String creadoPor;  
     private String actualizadoPor;
-    private Integer sesionActualizacion;
 
     public Proveedores() {}
 
-    public Proveedores(int idProveedor, String nombre, String ruc, String telefono, String direccion, boolean activo, LocalDateTime creadoEn, String creadoPor, Integer sesionCreacion, LocalDateTime actualizadoEn, String actualizadoPor, Integer sesionActualizacion) {
+    public Proveedores(int idProveedor, String nombre, String ruc, String telefono, String direccion, boolean activo, LocalDateTime creadoEn, LocalDateTime actualizadoEn, String creadoPor, String actualizadoPor) {
         this.idProveedor = idProveedor;
         this.nombre = nombre;
         this.ruc = ruc;
@@ -27,11 +25,9 @@ public class Proveedores {
         this.direccion = direccion;
         this.activo = activo;
         this.creadoEn = creadoEn;
-        this.creadoPor = creadoPor;
-        this.sesionCreacion = sesionCreacion;
         this.actualizadoEn = actualizadoEn;
+        this.creadoPor = creadoPor;
         this.actualizadoPor = actualizadoPor;
-        this.sesionActualizacion = sesionActualizacion;
     }
 
     public int getIdProveedor() {
@@ -90,22 +86,6 @@ public class Proveedores {
         this.creadoEn = creadoEn;
     }
 
-    public String getCreadoPor() {
-        return creadoPor;
-    }
-
-    public void setCreadoPor(String creadoPor) {
-        this.creadoPor = creadoPor;
-    }
-
-    public Integer getSesionCreacion() {
-        return sesionCreacion;
-    }
-
-    public void setSesionCreacion(Integer sesionCreacion) {
-        this.sesionCreacion = sesionCreacion;
-    }
-
     public LocalDateTime getActualizadoEn() {
         return actualizadoEn;
     }
@@ -114,20 +94,20 @@ public class Proveedores {
         this.actualizadoEn = actualizadoEn;
     }
 
+    public String getCreadoPor() {
+        return creadoPor;
+    }
+
+    public void setCreadoPor(String creadoPor) {
+        this.creadoPor = creadoPor;
+    }
+
     public String getActualizadoPor() {
         return actualizadoPor;
     }
 
     public void setActualizadoPor(String actualizadoPor) {
         this.actualizadoPor = actualizadoPor;
-    }
-
-    public Integer getSesionActualizacion() {
-        return sesionActualizacion;
-    }
-
-    public void setSesionActualizacion(Integer sesionActualizacion) {
-        this.sesionActualizacion = sesionActualizacion;
     }
 
     @Override
