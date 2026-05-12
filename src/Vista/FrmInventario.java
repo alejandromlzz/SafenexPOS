@@ -1,11 +1,7 @@
 package Vista;
 
-import Modelo.Conexion;
 import Util.AtajosUtil;
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
@@ -15,6 +11,7 @@ import Util.MilesRenderer;
 import Util.TableSearchUtil;
 import Util.TableStyleUtil;
 import javax.swing.JFileChooser;
+import Modelo.ProductosDAO;
 
 public class FrmInventario extends javax.swing.JInternalFrame {
     
@@ -24,7 +21,7 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         initComponents();
         AtajosUtil.registrarEsc(this);
         setSize(1200, 600);
-        cargarProductos(null);
+        cargarProductos();
         aplicarFormatoPrecios();
         aplicarListenerRecursivo(this);
         configurarBordesFoco();
@@ -32,55 +29,26 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         TableStyleUtil.estiloAzul(tblVerProductos);       
     }
     
-    private void cargarProductos(String filtro) {
-        String sql = """
-        SELECT 
-            id_producto, nombre, precio_compra, precio_venta, stock, 
-            categoria, codigo_barra, precio_a, precio_b, precio_c, precio_mayorista
-        FROM productos
-        """;
+    private void cargarProductos() {
 
-        if (filtro != null && !filtro.isBlank()) {
-            sql += " WHERE nombre ILIKE ? OR codigo_barra ILIKE ?";
-        }
-
-        sql += " ORDER BY id_producto";
-
-        try (Connection con = Conexion.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            if (filtro != null && !filtro.isBlank()) {
-                ps.setString(1, "%" + filtro + "%");
-                ps.setString(2, "%" + filtro + "%");
-            }
-
-            ResultSet rs = ps.executeQuery();
+        try {
+            ProductosDAO dao = new ProductosDAO();
             DefaultTableModel model = (DefaultTableModel) tblVerProductos.getModel();
             model.setRowCount(0);
-
-            while (rs.next()) {
-                model.addRow(new Object[]{
-                        rs.getInt("id_producto"),
-                        rs.getString("nombre"),
-                        rs.getInt("stock"),
-                        rs.getLong("precio_compra"),
-                        rs.getLong("precio_venta"),  
-                        rs.getString("categoria"),
-                        rs.getString("codigo_barra"),
-                        rs.getLong("precio_a"),
-                        rs.getLong("precio_b"),
-                        rs.getLong("precio_c"),
-                        rs.getLong("precio_mayorista")
-                });
+            for (Object[] fila : dao.obtenerProductosConPrecios()) {
+                model.addRow(fila);
             }
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(
+                this,
+                "Error al cargar productos: " + e.getMessage()
+            );
         }
     }
     
     public void aplicarFormatoPrecios() {
         MilesRenderer r = new MilesRenderer();
-        for (int i : new int[]{2,3,4,7,8,9,10}) {
+        for (int i : new int[]{2,3,4,8,9,10,11}) {
             tblVerProductos.getColumnModel().getColumn(i).setCellRenderer(r);
         }
     }
@@ -180,17 +148,17 @@ public class FrmInventario extends javax.swing.JInternalFrame {
 
         tblVerProductos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null, null, null}
+                {null, null, null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "ID", "PRODUCTO", "STOCK", "PRECIO_COMPRA", "PRECIO_VENTA", "CATEGORIA", "COD_BARRA", "PRECIO_A", "PRECIO_B", "PRECIO_C", "PRECIO_MAYORISTA"
+                "ID", "PRODUCTO", "STOCK", "PRECIO_COMPRA", "PRECIO_VENTA", "MARCA", "CATEGORIA", "COD_BARRA", "PRECIO_A", "PRECIO_B", "PRECIO_C", "PRECIO_MAYORISTA"
             }
         ) {
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public boolean isCellEditable(int rowIndex, int columnIndex) {
@@ -199,9 +167,30 @@ public class FrmInventario extends javax.swing.JInternalFrame {
         });
         jScrollPane1.setViewportView(tblVerProductos);
         if (tblVerProductos.getColumnModel().getColumnCount() > 0) {
-            tblVerProductos.getColumnModel().getColumn(0).setMinWidth(50);
-            tblVerProductos.getColumnModel().getColumn(0).setPreferredWidth(50);
-            tblVerProductos.getColumnModel().getColumn(0).setMaxWidth(60);
+            tblVerProductos.getColumnModel().getColumn(0).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(0).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(1).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(1).setPreferredWidth(200);
+            tblVerProductos.getColumnModel().getColumn(2).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(2).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(3).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(3).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(4).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(4).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(5).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(5).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(6).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(6).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(7).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(7).setPreferredWidth(120);
+            tblVerProductos.getColumnModel().getColumn(8).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(8).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(9).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(9).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(10).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(10).setPreferredWidth(100);
+            tblVerProductos.getColumnModel().getColumn(11).setResizable(false);
+            tblVerProductos.getColumnModel().getColumn(11).setPreferredWidth(100);
         }
 
         getContentPane().add(jScrollPane1, java.awt.BorderLayout.CENTER);
