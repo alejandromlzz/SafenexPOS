@@ -9,23 +9,25 @@ public class Caja {
     private LocalDateTime fechaCierre;
     private double montoApertura;
     private double montoCierreReal;
-    private double montoCierre_Sistema;
+    private double montoCierreSistema;
     private double diferencia;
     private String estado;
     private Integer idUsuario;
+    private LocalDateTime creadoEn;
 
     public Caja(){}
 
-    public Caja(int idCaja, LocalDateTime fechaApertura, LocalDateTime fechaCierre, double montoApertura, double montoCierreReal, double montoCierre_Sistema, double diferencia, String estado, Integer idUsuario) {
+    public Caja(int idCaja, LocalDateTime fechaApertura, LocalDateTime fechaCierre, double montoApertura, double montoCierreReal, double montoCierreSistema, double diferencia, String estado, Integer idUsuario, LocalDateTime creadoEn) {
         this.idCaja = idCaja;
         this.fechaApertura = fechaApertura;
         this.fechaCierre = fechaCierre;
         this.montoApertura = montoApertura;
         this.montoCierreReal = montoCierreReal;
-        this.montoCierre_Sistema = montoCierre_Sistema;
+        this.montoCierreSistema = montoCierreSistema;
         this.diferencia = diferencia;
         this.estado = estado;
         this.idUsuario = idUsuario;
+        this.creadoEn = creadoEn;
     }
 
     public int getIdCaja() {
@@ -68,12 +70,12 @@ public class Caja {
         this.montoCierreReal = montoCierreReal;
     }
 
-    public double getMontoCierre_Sistema() {
-        return montoCierre_Sistema;
+    public double getMontoCierreSistema() {
+        return montoCierreSistema;
     }
 
-    public void setMontoCierre_Sistema(double montoCierre_Sistema) {
-        this.montoCierre_Sistema = montoCierre_Sistema;
+    public void setMontoCierreSistema(double montoCierreSistema) {
+        this.montoCierreSistema = montoCierreSistema;
     }
 
     public double getDiferencia() {
@@ -98,5 +100,13 @@ public class Caja {
 
     public void setIdUsuario(Integer idUsuario) {
         this.idUsuario = idUsuario;
-    }   
+    }
+
+    public LocalDateTime getCreadoEn() {
+        return creadoEn;
+    }
+
+    public void setCreadoEn(LocalDateTime creadoEn) {
+        this.creadoEn = creadoEn;
+    }
 }
