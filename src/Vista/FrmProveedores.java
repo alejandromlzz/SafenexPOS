@@ -2,6 +2,7 @@ package Vista;
 
 import Modelo.Proveedores;
 import Modelo.ProveedoresDAO;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
@@ -29,6 +30,8 @@ public class FrmProveedores extends javax.swing.JInternalFrame {
         ResizeUtil.hacerResponsive(this);
         buscador = new TableSearchUtil(tblProveedores, txtBuscarProveedor, 1);
         TableStyleUtil.estiloGris(tblProveedores);
+        AtajosUtil.registrarEsc(this);
+        AtajosUtil.registrar(this, "F9", "guardar", () -> btnGuardar.doClick());
     }
     
     private void inicializarTabla() {
@@ -237,7 +240,7 @@ public class FrmProveedores extends javax.swing.JInternalFrame {
 
         btnGuardar.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnGuardar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/guardar-datos.png"))); // NOI18N
-        btnGuardar.setText("GUARDAR PROVEEDOR");
+        btnGuardar.setText("(F9) GUARDAR PROVEEDOR");
         btnGuardar.addActionListener(this::btnGuardarActionPerformed);
         jPanel4.add(btnGuardar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 180, 40));
 
