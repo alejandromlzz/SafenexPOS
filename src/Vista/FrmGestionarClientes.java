@@ -1,6 +1,7 @@
 package Vista;
 
 import Modelo.RolCliente;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
@@ -12,6 +13,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 import Util.TableSearchUtil;
+import Util.TableStyleUtil;
 
 public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     
@@ -23,17 +25,17 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     
     public FrmGestionarClientes() {
         initComponents();
+        AtajosUtil.registrarEsc(this);
+        AtajosUtil.registrar(this, "F9", "guardar", () -> btnActualizarCliente.doClick());
         setSize(900, 550);
         aplicarListenerRecursivo(this);
         cargarRoles();
         listar();
         ajustarAnchoColumnas();
         configurarBordesFoco();
-
-        // Buscador (por defecto: 2 = NOMBRE)
         buscadorClientes = new TableSearchUtil(tblActualizarClientes, txtBuscarCliente, 2);
-
         ResizeUtil.hacerResponsive(this);
+        TableStyleUtil.estiloGris(tblActualizarClientes);
     }
 
     // ========== CARGAR ROLES EN EL COMBOBOX ==========
@@ -179,6 +181,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         txtRucCI = new javax.swing.JTextField();
         txtApellido = new javax.swing.JTextField();
         cmbRol = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
         btnActualizarCliente = new javax.swing.JButton();
         btnEliminar = new javax.swing.JButton();
@@ -266,12 +269,15 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         });
         jPanel1.add(txtApellido, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 180, -1));
 
-        cmbRol.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4", "Item 5" }));
-        cmbRol.setSelectedIndex(4);
-        cmbRol.setBorder(javax.swing.BorderFactory.createTitledBorder("TIPO DE CLIENTE:"));
-        jPanel1.add(cmbRol, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 60, 180, 40));
+        cmbRol.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "OCASIONAL", "A", "B", "C", "MAYORISTA" }));
+        cmbRol.setBorder(javax.swing.BorderFactory.createTitledBorder(""));
+        jPanel1.add(cmbRol, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 80, 180, 20));
 
-        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 580, 110));
+        jLabel1.setFont(new java.awt.Font("Noto Sans", 1, 10)); // NOI18N
+        jLabel1.setText("TIPO DE CLIENTE:");
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 65, -1, -1));
+
+        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 400, 580, 110));
 
         jPanel2.setBackground(new java.awt.Color(255, 255, 255));
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -279,7 +285,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
 
         btnActualizarCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnActualizarCliente.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/guardar-datos.png"))); // NOI18N
-        btnActualizarCliente.setText("GUARDAR CAMBIOS");
+        btnActualizarCliente.setText("(F9) GUARDAR CAMBIOS");
         btnActualizarCliente.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 btnActualizarClienteMouseClicked(evt);
@@ -314,7 +320,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         btnExportarPdf.addActionListener(this::btnExportarPdfActionPerformed);
         jPanel2.add(btnExportarPdf, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 60, 40, 40));
 
-        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(600, 10, 280, 110));
+        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(600, 400, 280, 110));
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -349,7 +355,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
 
         jPanel3.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
-        getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, 870, 380));
+        getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 870, 380));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -590,6 +596,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     private javax.swing.JButton btnExportarExcel;
     private javax.swing.JButton btnExportarPdf;
     private javax.swing.JComboBox<String> cmbRol;
+    private javax.swing.JLabel jLabel1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
