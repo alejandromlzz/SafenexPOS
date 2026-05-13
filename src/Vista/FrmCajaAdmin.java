@@ -4,6 +4,7 @@ import Modelo.CajaDAO;
 import Modelo.CajaDAO.CajaRow;
 import Modelo.CajaDAO.MovimientoCajaRow;
 import Modelo.SesionUsuario;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.GsFormatter;
@@ -12,6 +13,7 @@ import Util.TableStyleUtil;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.*;
@@ -26,6 +28,7 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
  
     public FrmCajaAdmin() {
         initComponents();
+        AtajosUtil.registrarEsc(this);
         setSize(new Dimension(934, 620));
         inicializarTablas();
         aplicarListenerRecursivo(this);
@@ -34,6 +37,14 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
         cargarHistorial();
         TableStyleUtil.estiloGris(tblMovimientos);
         TableStyleUtil.estiloGris(tblHistorial);
+        
+        // Fecha de hoy por defecto en los calendarios
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        
+        // Solo editar desde el calendario, no escribiendo
+        ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
+        ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
     }
  
     private void inicializarTablas() {
@@ -85,11 +96,11 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                     boolean isSelected, boolean hasFocus, int row, int col) {
-                if (value instanceof java.time.LocalDateTime)
-                    value = ((java.time.LocalDateTime) value)
+                if (value instanceof java.time.LocalDateTime localDateTime)
+                    value = localDateTime
                         .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                if (value instanceof Double)
-                    value = GsFormatter.format(((Double) value).longValue()) + " Gs";
+                if (value instanceof Double aDouble)
+                    value = GsFormatter.format(aDouble.longValue()) + " Gs";
                 super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
  
                 // Color por diferencia
@@ -232,120 +243,105 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
                 JOptionPane.ERROR_MESSAGE);
         }
     }
- 
+    
     private void verMovimientosCaja() {
-        int fila = tblHistorial.getSelectedRow();
-        if (fila < 0) return;
-        int modelRow = tblHistorial.convertRowIndexToModel(fila);
-        int idCaja = (int) modeloHistorial.getValueAt(modelRow, 0);
-        Object fechaObj = modeloHistorial.getValueAt(modelRow, 1);
-        String titulo = "Movimientos caja #" + idCaja;
- 
-        // Obtener movimientos de esa caja
-        DefaultTableModel modeloMov = new DefaultTableModel(
-            new Object[][]{},
-            new String[]{"FECHA", "TIPO", "CONCEPTO", "DESCRIPCIÓN", "MONTO", "USUARIO"}
-        ) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
- 
-        String sql = """
-            SELECT m.creado_en, m.tipo, m.concepto, m.descripcion, m.monto,
-                   COALESCE(u.usuario, '-') AS usuario
-              FROM movimientos_caja m
-              LEFT JOIN usuarios u ON u.id_usuario = m.id_usuario
-             WHERE m.id_caja = ?
-             ORDER BY m.creado_en ASC
-        """;
- 
-        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idCaja);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    java.sql.Timestamp ts = rs.getTimestamp("creado_en");
-                    modeloMov.addRow(new Object[]{
-                        ts != null ? ts.toLocalDateTime() : null,
-                        rs.getString("tipo"),
-                        rs.getString("concepto"),
-                        rs.getString("descripcion"),
-                        rs.getDouble("monto"),
-                        rs.getString("usuario")
-                    });
-                }
-            }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-            return;
-        }
- 
-        // Mostrar en dialog
-        JTable tblMov = new JTable(modeloMov);
-        tblMov.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                    boolean isSelected, boolean hasFocus, int row, int col) {
-                if (value instanceof java.time.LocalDateTime localDateTime)
-                    value = localDateTime
-                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                if (value instanceof Double aDouble)
-                    value = GsFormatter.format(aDouble.longValue()) + " Gs";
-                super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
-                Object tipo = table.getModel().getValueAt(row, 1);
-                if ("INGRESO".equals(tipo))
-                    setBackground(isSelected ? table.getSelectionBackground() : new Color(220, 255, 220));
-                else
-                    setBackground(isSelected ? table.getSelectionBackground() : new Color(255, 220, 220));
-                setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
-                return this;
-            }
-        });
-        tblMov.setRowHeight(24);
- 
-        JScrollPane scroll = new JScrollPane(tblMov);
-        scroll.setPreferredSize(new Dimension(800, 400));
- 
-        JPanel pnlDialog = new JPanel(new java.awt.BorderLayout());
-        pnlDialog.add(scroll, java.awt.BorderLayout.CENTER);
- 
-        // Botones exportar
-        JPanel pnlBtns = new JPanel();
-        JButton btnPdf = new JButton("Exportar PDF");
-        JButton btnXls = new JButton("Exportar Excel");
-        btnPdf.addActionListener(e -> {
-            try {
-                JFileChooser chooser = new JFileChooser();
-                chooser.setSelectedFile(new java.io.File("Caja_" + idCaja + ".pdf"));
-                if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                    String ruta = chooser.getSelectedFile().getAbsolutePath();
-                    if (!ruta.endsWith(".pdf")) ruta += ".pdf";
-                    ExportadorPDF.exportar(tblMov, ruta, titulo);
-                    JOptionPane.showMessageDialog(null, "PDF exportado correctamente.");
-                }
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
-            }
-        });
-        btnXls.addActionListener(e -> {
-            try {
-                JFileChooser chooser = new JFileChooser();
-                chooser.setSelectedFile(new java.io.File("Caja_" + idCaja + ".xlsx"));
-                if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                    String ruta = chooser.getSelectedFile().getAbsolutePath();
-                    if (!ruta.endsWith(".xlsx")) ruta += ".xlsx";
-                    ExportadorExcel.exportar(tblMov, ruta);
-                    JOptionPane.showMessageDialog(null, "Excel exportado correctamente.");
-                }
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
-            }
-        });
-        pnlBtns.add(btnPdf);
-        pnlBtns.add(btnXls);
-        pnlDialog.add(pnlBtns, java.awt.BorderLayout.SOUTH);
- 
-        JOptionPane.showMessageDialog(this, pnlDialog, titulo, JOptionPane.PLAIN_MESSAGE);
-    }
+       int fila = tblHistorial.getSelectedRow();
+       if (fila < 0) return;
+       int modelRow = tblHistorial.convertRowIndexToModel(fila);
+       int idCaja = (int) modeloHistorial.getValueAt(modelRow, 0);
+
+       List<CajaDAO.MovimientoCajaRow> movimientos = cajaDAO.getMovimientosPorCaja(idCaja);
+
+       String titulo = "Movimientos caja #" + idCaja;
+
+       DefaultTableModel modeloMov = new DefaultTableModel(
+           new Object[][]{},
+           new String[]{"FECHA", "TIPO", "CONCEPTO", "DESCRIPCIÓN", "MONTO", "USUARIO"}
+       ) {
+           @Override public boolean isCellEditable(int r, int c) { return false; }
+       };
+
+       for (CajaDAO.MovimientoCajaRow mov : movimientos) {
+           modeloMov.addRow(new Object[]{
+               mov.fecha,
+               mov.tipo,
+               mov.concepto,
+               mov.descripcion,
+               mov.monto,
+               mov.usuario
+           });
+       }
+
+       // Mostrar en dialog
+       JTable tblMov = new JTable(modeloMov);
+       tblMov.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+           @Override
+           public Component getTableCellRendererComponent(JTable table, Object value,
+                   boolean isSelected, boolean hasFocus, int row, int col) {
+               if (value instanceof java.time.LocalDateTime localDateTime)
+                   value = localDateTime
+                       .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+               if (value instanceof Double aDouble)
+                   value = GsFormatter.format(aDouble.longValue()) + " Gs";
+               super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+               Object tipo = table.getModel().getValueAt(row, 1);
+               if ("INGRESO".equals(tipo))
+                   setBackground(isSelected ? table.getSelectionBackground() : new Color(220, 255, 220));
+               else
+                   setBackground(isSelected ? table.getSelectionBackground() : new Color(255, 220, 220));
+               setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
+               return this;
+           }
+       });
+       tblMov.setRowHeight(24);
+
+       JScrollPane scroll = new JScrollPane(tblMov);
+       scroll.setPreferredSize(new Dimension(800, 400));
+
+       JPanel pnlDialog = new JPanel(new java.awt.BorderLayout());
+       pnlDialog.add(scroll, java.awt.BorderLayout.CENTER);
+
+       // Botones exportar
+       JPanel pnlBtns = new JPanel();
+       JButton btnPdf = new JButton("Exportar PDF");
+       JButton btnXls = new JButton("Exportar Excel");
+
+       btnPdf.addActionListener(e -> {
+           try {
+               JFileChooser chooser = new JFileChooser();
+               chooser.setSelectedFile(new java.io.File("Caja_" + idCaja + ".pdf"));
+               if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                   String ruta = chooser.getSelectedFile().getAbsolutePath();
+                   if (!ruta.endsWith(".pdf")) ruta += ".pdf";
+                   ExportadorPDF.exportar(tblMov, ruta, titulo);
+                   JOptionPane.showMessageDialog(null, "PDF exportado correctamente.");
+               }
+           } catch (Exception ex) {
+               JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+           }
+       });
+
+       btnXls.addActionListener(e -> {
+           try {
+               JFileChooser chooser = new JFileChooser();
+               chooser.setSelectedFile(new java.io.File("Caja_" + idCaja + ".xlsx"));
+               if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                   String ruta = chooser.getSelectedFile().getAbsolutePath();
+                   if (!ruta.endsWith(".xlsx")) ruta += ".xlsx";
+                   ExportadorExcel.exportar(tblMov, ruta);
+                   JOptionPane.showMessageDialog(null, "Excel exportado correctamente.");
+               }
+           } catch (Exception ex) {
+               JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage());
+           }
+       });
+
+       pnlBtns.add(btnPdf);
+       pnlBtns.add(btnXls);
+       pnlDialog.add(pnlBtns, java.awt.BorderLayout.SOUTH);
+
+       JOptionPane.showMessageDialog(this, pnlDialog, titulo, JOptionPane.PLAIN_MESSAGE);
+   }
  
     private void exportarPdfResumen() {
         if (modeloMovimientos.getRowCount() == 0) {
@@ -430,8 +426,8 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -476,6 +472,12 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
         jLabel5 = new javax.swing.JLabel();
         btnExcelHistorial = new javax.swing.JButton();
         btnPdfHistorial = new javax.swing.JButton();
+        jLabel6 = new javax.swing.JLabel();
+        dcDesde = new com.toedter.calendar.JDateChooser();
+        dcHasta = new com.toedter.calendar.JDateChooser();
+        jLabel7 = new javax.swing.JLabel();
+        btnFiltrar = new javax.swing.JButton();
+        cmbEstado = new javax.swing.JComboBox<>();
         pnlHistorial = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         tblHistorial = new javax.swing.JTable();
@@ -530,6 +532,7 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
         btnRetiro.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
         btnRetiro.setForeground(new java.awt.Color(255, 255, 255));
         btnRetiro.setText("RETIRAR");
+        btnRetiro.addActionListener(this::btnRetiroActionPerformed);
         pnlResumen.add(btnRetiro, new org.netbeans.lib.awtextra.AbsoluteConstraints(600, 8, 180, 50));
 
         btnExcelResumen.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
@@ -548,21 +551,36 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
 
         tblMovimientos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "FECHA", "TIPO", "CONCEPTO", "DESCRIPCION", "MONTO", "USUARIO"
             }
-        ));
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
         tblMovimientos.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tblMovimientosMouseClicked(evt);
             }
         });
         jScrollPane1.setViewportView(tblMovimientos);
+        if (tblMovimientos.getColumnModel().getColumnCount() > 0) {
+            tblMovimientos.getColumnModel().getColumn(0).setResizable(false);
+            tblMovimientos.getColumnModel().getColumn(1).setResizable(false);
+            tblMovimientos.getColumnModel().getColumn(2).setResizable(false);
+            tblMovimientos.getColumnModel().getColumn(3).setResizable(false);
+            tblMovimientos.getColumnModel().getColumn(5).setResizable(false);
+        }
 
         pnlMovimientos.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 910, 460));
 
@@ -579,15 +597,37 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
 
         jLabel5.setFont(new java.awt.Font("Inter", 1, 15)); // NOI18N
         jLabel5.setText("Doble clic en una caja para ver sus movimientos");
-        pnlBotonesHist.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 23, -1, -1));
+        pnlBotonesHist.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 40, -1, -1));
 
         btnExcelHistorial.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/xlsx.png"))); // NOI18N
         btnExcelHistorial.addActionListener(this::btnExcelHistorialActionPerformed);
-        pnlBotonesHist.add(btnExcelHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(850, 8, 50, 50));
+        pnlBotonesHist.add(btnExcelHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(850, 10, 50, 50));
 
         btnPdfHistorial.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/archivo-pdf.png"))); // NOI18N
         btnPdfHistorial.addActionListener(this::btnPdfHistorialActionPerformed);
-        pnlBotonesHist.add(btnPdfHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 8, 50, 50));
+        pnlBotonesHist.add(btnPdfHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 10, 50, 50));
+
+        jLabel6.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
+        jLabel6.setText("DESDE:");
+        pnlBotonesHist.add(jLabel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 20));
+
+        dcDesde.setRequestFocusEnabled(false);
+        pnlBotonesHist.add(dcDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 20));
+
+        dcHasta.setRequestFocusEnabled(false);
+        pnlBotonesHist.add(dcHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
+
+        jLabel7.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
+        jLabel7.setText("HASTA:");
+        pnlBotonesHist.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
+
+        btnFiltrar.setBackground(new java.awt.Color(0, 255, 153));
+        btnFiltrar.setText("FILTRAR");
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
+        pnlBotonesHist.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(660, 10, 120, 50));
+
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "ABIERTA", "CERRADA" }));
+        pnlBotonesHist.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, 140, 20));
 
         jPanel2.add(pnlBotonesHist, new org.netbeans.lib.awtextra.AbsoluteConstraints(5, 5, 910, 70));
 
@@ -597,16 +637,39 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
 
         tblHistorial.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "APERTURA", "CIERRE", "MONTO_APERTURA", "MONTO_SISTEMA", "MONTO_REAL", "DIFERENCIA", "ESTADO", "USUARIO"
             }
-        ));
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tblHistorial.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblHistorialMouseClicked(evt);
+            }
+        });
         jScrollPane2.setViewportView(tblHistorial);
+        if (tblHistorial.getColumnModel().getColumnCount() > 0) {
+            tblHistorial.getColumnModel().getColumn(0).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(1).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(2).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(3).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(4).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(5).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(6).setResizable(false);
+            tblHistorial.getColumnModel().getColumn(7).setResizable(false);
+        }
 
         pnlHistorial.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 910, 460));
 
@@ -636,20 +699,70 @@ public class FrmCajaAdmin extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnPdfHistorialActionPerformed
 
     private void tblMovimientosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblMovimientosMouseClicked
-        if (evt.getClickCount() == 2) verMovimientosCaja();
+        
     }//GEN-LAST:event_tblMovimientosMouseClicked
+
+    private void tblHistorialMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblHistorialMouseClicked
+        if (evt.getClickCount() == 2) verMovimientosCaja();
+    }//GEN-LAST:event_tblHistorialMouseClicked
+
+    private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
+        LocalDate desde = null, hasta = null;
+        String estado = "TODOS";
+
+        if (dcDesde.getDate() != null) {
+            desde = dcDesde.getDate().toInstant()
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        }
+
+        if (dcHasta.getDate() != null) {
+            hasta = dcHasta.getDate().toInstant()
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        }
+
+        if (cmbEstado.getSelectedItem() != null) {
+            estado = cmbEstado.getSelectedItem().toString();
+        }
+
+        List<CajaDAO.CajaRow> cajas = cajaDAO.filtrarCajasPorFecha(desde, hasta, estado);
+
+        modeloHistorial.setRowCount(0);
+        for (CajaDAO.CajaRow c : cajas) {
+            modeloHistorial.addRow(new Object[]{
+                c.idCaja,
+                c.fechaApertura,
+                c.fechaCierre,
+                c.montoApertura,
+                c.montoCierreReal,
+                c.montoCierre_Sistema,
+                c.diferencia,
+                c.estado,
+                c.usuario
+            });
+        }
+    }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void btnRetiroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRetiroActionPerformed
+        registrarRetiro();
+    }//GEN-LAST:event_btnRetiroActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnExcelHistorial;
     private javax.swing.JButton btnExcelResumen;
+    private javax.swing.JButton btnFiltrar;
     private javax.swing.JButton btnPdfHistorial;
     private javax.swing.JButton btnPdfResumen;
     private javax.swing.JButton btnRetiro;
+    private javax.swing.JComboBox<String> cmbEstado;
+    private com.toedter.calendar.JDateChooser dcDesde;
+    private com.toedter.calendar.JDateChooser dcHasta;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
+    private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
