@@ -31,14 +31,12 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         cargarRoles();
         listar();
-        ajustarAnchoColumnas();
         configurarBordesFoco();
         buscadorClientes = new TableSearchUtil(tblActualizarClientes, txtBuscarCliente, 2);
         ResizeUtil.hacerResponsive(this);
         TableStyleUtil.estiloGris(tblActualizarClientes);
     }
 
-    // ========== CARGAR ROLES EN EL COMBOBOX ==========
     private void cargarRoles() {
         cmbRol.removeAllItems();
 
@@ -75,67 +73,23 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         }
     }
     
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        super.setMaximum(maximum);
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel3, jScrollPane1, tblActualizarClientes);
-        });
-    }
-    
-    /**
-     * Método que agrega el MouseListener a todos los componentes del formulario
-     * de manera recursiva para que cualquier clic traiga el formulario al frente
-     */
-    private void aplicarListenerRecursivo(java.awt.Component componente) {
-        // Agregar el listener al componente actual
-        componente.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mousePressed(java.awt.event.MouseEvent e) {
-                try {
-                    setSelected(true);
-                    toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane) {
-                        ((javax.swing.JLayeredPane)getParent()).moveToFront(FrmGestionarClientes.this);
-                    }
-                } catch (java.beans.PropertyVetoException ex) {
-                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
-                }
-            }
-        });
-        
-        // Si el componente es un contenedor, aplicar recursivamente a sus hijos
-        if (componente instanceof java.awt.Container) {
-            java.awt.Container contenedor = (java.awt.Container) componente;
-            for (java.awt.Component hijo : contenedor.getComponents()) {
-                aplicarListenerRecursivo(hijo);
-            }
-        }
-    }
-    
     public void listar() {
         modelo = (DefaultTableModel) tblActualizarClientes.getModel();
-        modelo.setRowCount(0);            // ✅ importante si el DAO no lo hace
+        modelo.setRowCount(0);
         cliDao.listarConRol(modelo);
 
-        if (buscadorClientes != null) {   // ✅ mantiene filtro y evita errores
+        if (buscadorClientes != null) {
             buscadorClientes.refrescar();
         }
     }
-
-    public void ajustarAnchoColumnas() {
-        var columnModel = tblActualizarClientes.getColumnModel();
-
-        columnModel.getColumn(0).setPreferredWidth(40);   // ID
-        columnModel.getColumn(1).setPreferredWidth(75);  // RUC/CI
-        columnModel.getColumn(2).setPreferredWidth(150);  // NOMBRE
-        columnModel.getColumn(3).setPreferredWidth(150);  // APELLIDO
-        columnModel.getColumn(4).setPreferredWidth(100);  // TELEFONO
-        columnModel.getColumn(5).setPreferredWidth(150);  // DIRECCION
-        columnModel.getColumn(6).setPreferredWidth(100);  // ROL
-
-        columnModel.getColumn(0).setMinWidth(40);
-        columnModel.getColumn(0).setMaxWidth(40);
+    
+    private void limpiarCampos() {
+        txtNombreCliente.setText("");
+        txtTelefonoCliente.setText("");
+        txtDireccion.setText("");
+        txtRucCI.setText("");
+        txtApellido.setText("");
+        txtNombreCliente.requestFocus();
     }
     
     public void configurarBordesFoco(){
@@ -144,8 +98,8 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         
         for (JTextField campo : campos) {
             String titulo = "";
-            if (campo.getBorder() instanceof javax.swing.border.TitledBorder){
-                titulo = ((javax.swing.border.TitledBorder) campo.getBorder()).getTitle();
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder titledBorder){
+                titulo = titledBorder.getTitle();
             }
             final String tituloFinal = titulo;
             campo.addFocusListener(new java.awt.event.FocusAdapter() {
@@ -165,11 +119,41 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         }
     }
     
-    /**
-     * This method is called from within the constructor to initialize the form.
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmGestionarClientes.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        if (componente instanceof java.awt.Container contenedor) {
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
+    }
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel3, jScrollPane1, tblActualizarClientes);
+        });
+    }
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -352,6 +336,22 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
             }
         });
         jScrollPane1.setViewportView(tblActualizarClientes);
+        if (tblActualizarClientes.getColumnModel().getColumnCount() > 0) {
+            tblActualizarClientes.getColumnModel().getColumn(0).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(0).setPreferredWidth(80);
+            tblActualizarClientes.getColumnModel().getColumn(1).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(1).setPreferredWidth(100);
+            tblActualizarClientes.getColumnModel().getColumn(2).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(2).setPreferredWidth(150);
+            tblActualizarClientes.getColumnModel().getColumn(3).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(3).setPreferredWidth(150);
+            tblActualizarClientes.getColumnModel().getColumn(4).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(4).setPreferredWidth(100);
+            tblActualizarClientes.getColumnModel().getColumn(5).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(5).setPreferredWidth(100);
+            tblActualizarClientes.getColumnModel().getColumn(6).setResizable(false);
+            tblActualizarClientes.getColumnModel().getColumn(6).setPreferredWidth(80);
+        }
 
         jPanel3.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
@@ -391,7 +391,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     private void txtTelefonoClienteKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTelefonoClienteKeyTyped
         char car = evt.getKeyChar();
         if((car < '0' || car > '9')) {
-            evt.consume(); // Ignora la tecla si no es un número
+            evt.consume();
         }
     }//GEN-LAST:event_txtTelefonoClienteKeyTyped
 
@@ -430,7 +430,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     private void txtRucCIKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtRucCIKeyTyped
         char car = evt.getKeyChar();
         if((car < '0' || car > '9')) {
-            evt.consume(); // Ignora la tecla si no es un número
+            evt.consume();
         }
     }//GEN-LAST:event_txtRucCIKeyTyped
 
@@ -589,7 +589,6 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         txtApellido.setText(txtApellido.getText().toUpperCase());
     }//GEN-LAST:event_txtApellidoKeyReleased
 
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnActualizarCliente;
     private javax.swing.JButton btnEliminar;
@@ -609,13 +608,4 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
     private javax.swing.JTextField txtRucCI;
     private javax.swing.JTextField txtTelefonoCliente;
     // End of variables declaration//GEN-END:variables
-
-    private void limpiarCampos() {
-        txtNombreCliente.setText("");
-        txtTelefonoCliente.setText("");
-        txtDireccion.setText("");
-        txtRucCI.setText("");
-        txtApellido.setText("");
-        txtNombreCliente.requestFocus(); // Pone el cursor de nuevo en el nombre
-    }
 }
