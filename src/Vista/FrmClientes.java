@@ -15,6 +15,7 @@ import javax.swing.table.DefaultTableModel;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.TableSearchUtil;
+import Util.TableStyleUtil;
 
 public class FrmClientes extends javax.swing.JInternalFrame {
     
@@ -25,14 +26,15 @@ public class FrmClientes extends javax.swing.JInternalFrame {
     public FrmClientes() {
         initComponents();
         AtajosUtil.registrarEsc(this);
+        AtajosUtil.registrar(this, "F9", "guardar", () ->btnGuardarCliente.doClick());
         setSize(900, 550);
         aplicarListenerRecursivo(this);
         cargarRoles();
         listarClientes();
-        ajustarAnchoColumnas();
         configurarBordesFoco();
         buscadorClientes = new TableSearchUtil(tblClientes, txtBuscarCliente, 2);
         ResizeUtil.hacerResponsive(this);
+        TableStyleUtil.estiloGris(tblClientes);
     }
 
     private void cargarRoles() {
@@ -62,21 +64,6 @@ public class FrmClientes extends javax.swing.JInternalFrame {
             };
             modeloTabla.addRow(fila);
         }
-    }
-    
-    public void ajustarAnchoColumnas() {
-        javax.swing.table.TableColumnModel columnModel = tblClientes.getColumnModel();
-
-        columnModel.getColumn(0).setPreferredWidth(40);   // ID
-        columnModel.getColumn(1).setPreferredWidth(75);   // RUC/CI
-        columnModel.getColumn(2).setPreferredWidth(150);  // NOMBRE
-        columnModel.getColumn(3).setPreferredWidth(150);  // APELLIDO
-        columnModel.getColumn(4).setPreferredWidth(100);  // TELEFONO
-        columnModel.getColumn(5).setPreferredWidth(150);  // DIRECCION
-        columnModel.getColumn(6).setPreferredWidth(100);  // ROL ✅
-
-        columnModel.getColumn(0).setMinWidth(40);
-        columnModel.getColumn(0).setMaxWidth(40);
     }
     
     private void limpiarFormulario() {
@@ -169,6 +156,7 @@ public class FrmClientes extends javax.swing.JInternalFrame {
         txtRucCI = new javax.swing.JTextField();
         txtApellido = new javax.swing.JTextField();
         cmbRol = new javax.swing.JComboBox<>();
+        jLabel1 = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
         btnGuardarCliente = new javax.swing.JButton();
         txtBuscarCliente = new javax.swing.JTextField();
@@ -256,9 +244,12 @@ public class FrmClientes extends javax.swing.JInternalFrame {
         jPanel1.add(txtApellido, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 10, 180, -1));
 
         cmbRol.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "OCASIONAL", "A", "B", "C", "MAYORISTA" }));
-        cmbRol.setBorder(javax.swing.BorderFactory.createTitledBorder("TIPO DE CLIENTE:"));
         cmbRol.addActionListener(this::cmbRolActionPerformed);
-        jPanel1.add(cmbRol, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 60, 180, 40));
+        jPanel1.add(cmbRol, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 80, 180, 20));
+
+        jLabel1.setFont(new java.awt.Font("Noto Sans", 1, 10)); // NOI18N
+        jLabel1.setText("TIPO DE CLIENTE:");
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 65, -1, -1));
 
         getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 580, 110));
 
@@ -268,7 +259,7 @@ public class FrmClientes extends javax.swing.JInternalFrame {
 
         btnGuardarCliente.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         btnGuardarCliente.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/guardar-datos.png"))); // NOI18N
-        btnGuardarCliente.setText("GUARDAR CLIENTE");
+        btnGuardarCliente.setText("(F9) GUARDAR CLIENTE");
         btnGuardarCliente.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 btnGuardarClienteMouseClicked(evt);
@@ -329,6 +320,22 @@ public class FrmClientes extends javax.swing.JInternalFrame {
             }
         });
         jScrollPane1.setViewportView(tblClientes);
+        if (tblClientes.getColumnModel().getColumnCount() > 0) {
+            tblClientes.getColumnModel().getColumn(0).setResizable(false);
+            tblClientes.getColumnModel().getColumn(0).setPreferredWidth(70);
+            tblClientes.getColumnModel().getColumn(1).setResizable(false);
+            tblClientes.getColumnModel().getColumn(1).setPreferredWidth(100);
+            tblClientes.getColumnModel().getColumn(2).setResizable(false);
+            tblClientes.getColumnModel().getColumn(2).setPreferredWidth(150);
+            tblClientes.getColumnModel().getColumn(3).setResizable(false);
+            tblClientes.getColumnModel().getColumn(3).setPreferredWidth(150);
+            tblClientes.getColumnModel().getColumn(4).setResizable(false);
+            tblClientes.getColumnModel().getColumn(4).setPreferredWidth(100);
+            tblClientes.getColumnModel().getColumn(5).setResizable(false);
+            tblClientes.getColumnModel().getColumn(5).setPreferredWidth(100);
+            tblClientes.getColumnModel().getColumn(6).setResizable(false);
+            tblClientes.getColumnModel().getColumn(6).setPreferredWidth(80);
+        }
 
         jPanel3.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 380));
 
@@ -539,6 +546,7 @@ public class FrmClientes extends javax.swing.JInternalFrame {
     private javax.swing.JButton btnExportarPdf;
     private javax.swing.JButton btnGuardarCliente;
     private javax.swing.JComboBox<String> cmbRol;
+    private javax.swing.JLabel jLabel1;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
