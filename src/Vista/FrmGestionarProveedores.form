@@ -151,7 +151,7 @@
             <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
               <Image iconType="3" name="/Img/guardar-datos.png"/>
             </Property>
-            <Property name="text" type="java.lang.String" value="ACTUALIZAR PROVEEDOR"/>
+            <Property name="text" type="java.lang.String" value="(F9) ACTUALIZAR PROVEEDOR"/>
           </Properties>
           <Events>
             <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnGuardarActionPerformed"/>
