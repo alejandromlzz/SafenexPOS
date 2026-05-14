@@ -1,22 +1,22 @@
 package Vista;
 
-import Modelo.Conexion;
+import Modelo.CajaDAO;
+import Modelo.CompraDetalle;
+import Modelo.ComprasDAO;
 import Modelo.Productos;
 import Modelo.ProductosDAO;
 import Modelo.Proveedores;
 import Modelo.ProveedoresDAO;
 import Modelo.SesionUsuario;
+import Util.AtajosUtil;
 import Util.GsFormatter;
+import Util.MilesRenderer;
 import Util.ResizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -26,10 +26,14 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     private DefaultTableModel modeloTabla;
     private final ProductosDAO productosDAO = new ProductosDAO();
     private final ProveedoresDAO proveedoresDAO = new ProveedoresDAO();
+    private final ComprasDAO comprasDAO = new ComprasDAO();
     private int numeroCompra = 0;
     
     public FrmCompra() {
         initComponents();
+        AtajosUtil.registrarEsc(this);
+        AtajosUtil.registrar(this, "F1", "agregar", () -> btnAgregar.doClick());
+        AtajosUtil.registrar(this, "F9", "confirmar", () -> btnConfirmar.doClick());
         setSize(new Dimension(900, 608));
         inicializarTabla();
         cargarProveedores();
@@ -38,6 +42,8 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
         configurarBordesFoco();
+        TableStyleUtil.estiloGris(tablaProductos);
+        aplicarFormatoPrecios();
     }
     
     private void inicializarTabla() {
@@ -95,7 +101,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
  
     private void actualizarNumeroCompra() {
         lblNumeroCompra.setText(
-            String.format("%04d", productosDAO.obtenerSiguienteNumeroCompra())
+            String.format("%04d", comprasDAO.obtenerSiguienteNumeroCompra())
         );
     }
  
@@ -187,7 +193,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         modeloTabla.addRow(new Object[]{
             idProducto, codBarra,
             txtNombreProducto.getText().trim(),
-            (double) precio, cantidad, (double) subtotal
+            (long) precio, cantidad, (long) subtotal
         });
  
         limpiarCamposProducto();
@@ -207,9 +213,9 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     }
  
     private void actualizarTotalGeneral() {
-        double total = 0;
+        long total = 0;
         for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-            total += (double) modeloTabla.getValueAt(i, 5);
+            total += (long) modeloTabla.getValueAt(i, 5);
         }
         txtTotalGeneral.setText(GsFormatter.format((long) total));
     }
@@ -230,198 +236,85 @@ public class FrmCompra extends javax.swing.JInternalFrame {
             JOptionPane.showMessageDialog(this, "No hay productos en la lista.");
             return;
         }
+
         if (cmbProveedor.getSelectedIndex() == 0) {
             JOptionPane.showMessageDialog(this, "Seleccione un proveedor.");
             return;
         }
 
-        String tipoPago = cmbTipoPago.getSelectedItem().toString();
-        double totalGs = Double.parseDouble(txtTotalGeneral.getText().replace(".", "").trim());
+        try {
+            String itemProveedor = cmbProveedor.getSelectedItem().toString();
 
-        Modelo.CajaDAO cajaDAO = new Modelo.CajaDAO();
+            int idProveedor = Integer.parseInt(itemProveedor.split("\\|")[0]);
 
-        // Validar caja si es efectivo
-        if ("EFECTIVO".equals(tipoPago) && !cajaDAO.hayCajaAbierta()) {
-            JOptionPane.showMessageDialog(this,
-                "No hay una caja abierta.\nDebe abrir la caja antes de registrar una compra en efectivo.",
-                "Caja cerrada", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
+            String tipoPago = cmbTipoPago.getSelectedItem().toString();
 
-        // Validar cuenta si es transferencia o QR
-        Modelo.CajaDAO.CuentaBancoRow cuentaSeleccionada = null;
-        if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
-            List<Modelo.CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
-            if (cuentas.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                    "No hay cuentas bancarias registradas.\nRegistre una en el módulo BANCO.",
-                    "Sin cuentas", JOptionPane.WARNING_MESSAGE);
-                return;
+            Integer idUsuario =
+                SesionUsuario.getUsuarioActual() != null
+                ? SesionUsuario.getUsuarioActual().getId_usuario()
+                : null;
+            
+            List<CompraDetalle> detalles = new ArrayList<>();
+
+            for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+
+                int idProducto = (int) modeloTabla.getValueAt(i, 0);
+
+                long precio = ((Number) modeloTabla.getValueAt(i, 3)).longValue();
+
+                int cantidad = (int) modeloTabla.getValueAt(i, 4);
+
+                detalles.add(new CompraDetalle(
+                    idProducto,
+                    cantidad,
+                    precio
+                ));
             }
-            String[] opciones = cuentas.stream()
-                .map(c -> c.banco + " - " + c.numeroCuenta)
-                .toArray(String[]::new);
-            int sel = JOptionPane.showOptionDialog(this,
-                "¿De qué cuenta sale el pago?",
-                "Seleccionar Cuenta",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-                null, opciones, opciones[0]);
-            if (sel < 0) return;
-            cuentaSeleccionada = cuentas.get(sel);
-        }
 
-        String itemProveedor = cmbProveedor.getSelectedItem().toString();
-        int idProveedor = Integer.parseInt(itemProveedor.split("\\|")[0]);
+            Integer idCuentaBanco = null;
 
-        int confirm = JOptionPane.showConfirmDialog(this,
-            "¿Confirmar compra?\n\nTotal: " + GsFormatter.format((long) totalGs) + " Gs\nTipo de pago: " + tipoPago,
-            "Confirmar Compra", JOptionPane.YES_NO_OPTION);
-        if (confirm != JOptionPane.YES_OPTION) return;
+            CajaDAO cajaDAO = new CajaDAO();
 
-        try (Connection con = Conexion.getConnection()) {
-            con.setAutoCommit(false);
-            try {
-                String estadoPago = "CREDITO".equals(tipoPago) ? "PENDIENTE" : "PAGADO";
-                double saldoPendiente = "CREDITO".equals(tipoPago) ? totalGs : 0;
+            if ("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago)) {
 
-                String sqlCompra = """
-                    INSERT INTO compras (fecha, id_proveedor, total_gs, tipo_pago, estado, 
-                                         estado_pago, saldo_pendiente, id_usuario)
-                    VALUES (?, ?, ?, ?, 'FINALIZADA', ?, ?, ?)
-                """;
-                
-                int idCompra = 0;
-                try (PreparedStatement ps = con.prepareStatement(sqlCompra, Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setTimestamp(1, java.sql.Timestamp.valueOf(LocalDateTime.now()));
-                    ps.setInt(2, idProveedor);
-                    ps.setDouble(3, totalGs);
-                    ps.setString(4, tipoPago);
-                    ps.setString(5, estadoPago);
-                    ps.setDouble(6, saldoPendiente);
-                    Integer idUsuario = SesionUsuario.getUsuarioActual() != null
-                        ? SesionUsuario.getUsuarioActual().getId_usuario() : null;
-                    if (idUsuario != null) ps.setInt(7, idUsuario);
-                    else ps.setNull(7, java.sql.Types.INTEGER);
-                    ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (rs.next()) idCompra = rs.getInt(1);
-                    }
+                List<CajaDAO.CuentaBancoRow> cuentas = cajaDAO.getCuentasBanco();
+
+                if (cuentas.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "No hay cuentas bancarias registradas.");
+                    return;
                 }
 
-                // Insertar detalle y actualizar stock
-                String sqlDetalle = """
-                    INSERT INTO detalle_compras (id_compra, id_producto, cantidad, precio_unitario, subtotal)
-                    VALUES (?, ?, ?, ?, ?)
-                """;
-                String sqlStock = "UPDATE productos SET stock = stock + ?, precio_compra = ? WHERE id_producto = ?";
+                String[] opciones = cuentas.stream().map(c -> c.banco + " - " + c.numeroCuenta).toArray(String[]::new);
 
-                for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-                    int idProducto      = (int)    modeloTabla.getValueAt(i, 0);
-                    double precioUnit   = (double) modeloTabla.getValueAt(i, 3);
-                    int cantidad        = (int)    modeloTabla.getValueAt(i, 4);
-                    double subtotal     = (double) modeloTabla.getValueAt(i, 5);
+                int sel = JOptionPane.showOptionDialog(
+                    this,
+                    "¿De qué cuenta sale el pago?",
+                    "Seleccionar Cuenta",
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    opciones,
+                    opciones[0]
+                );
 
-                    try (PreparedStatement ps = con.prepareStatement(sqlDetalle)) {
-                        ps.setInt(1, idCompra); ps.setInt(2, idProducto);
-                        ps.setInt(3, cantidad); ps.setDouble(4, precioUnit);
-                        ps.setDouble(5, subtotal); ps.executeUpdate();
-                    }
-                    try (PreparedStatement ps = con.prepareStatement(sqlStock)) {
-                        ps.setInt(1, cantidad); ps.setDouble(2, precioUnit);
-                        ps.setInt(3, idProducto); ps.executeUpdate();
-                    }
-                }
+                if (sel < 0) return;
 
-                con.commit();
-
-                // Registrar movimiento en caja o banco DESPUÉS del commit
-                int idUsuario = SesionUsuario.getUsuarioActual() != null
-                    ? SesionUsuario.getUsuarioActual().getId_usuario() : 0;
-                String desc = "Compra #" + idCompra;
-
-                if ("EFECTIVO".equals(tipoPago)) {
-                    cajaDAO.registrarMovimiento("EGRESO", "COMPRA", desc,
-                        totalGs, idCompra, idUsuario);
-
-                } else if (("TRANSFERENCIA".equals(tipoPago) || "QR".equals(tipoPago))
-                            && cuentaSeleccionada != null) {
-                    cajaDAO.registrarMovimientoBanco(cuentaSeleccionada.idCuenta,
-                        "EGRESO", "COMPRA", desc, totalGs, idCompra, idUsuario);
-                }
-                // CREDITO y PAGO EXTERNO no descuentan nada
-
-                JOptionPane.showMessageDialog(this,
-                    "¡COMPRA REGISTRADA EXITOSAMENTE!\n\nID Compra: " + idCompra +
-                    "\nTotal: " + GsFormatter.format((long) totalGs) + " Gs",
-                    "Compra Exitosa", JOptionPane.INFORMATION_MESSAGE);
-
-                int exportar = JOptionPane.showConfirmDialog(this,
-                    "¿Desea exportar el detalle de la compra?",
-                    "Exportar", JOptionPane.YES_NO_OPTION);
-                if (exportar == JOptionPane.YES_OPTION) exportarDetalle();
-
-                limpiarTodo();
-                actualizarNumeroCompra();
-
-            } catch (Exception e) {
-                con.rollback();
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+                idCuentaBanco = cuentas.get(sel).idCuenta;
             }
+
+            int idCompra = comprasDAO.registrarCompra(
+                idProveedor,
+                tipoPago,
+                idUsuario,
+                detalles,
+                idCuentaBanco
+            );
+
+            JOptionPane.showMessageDialog(this, "¡COMPRA REGISTRADA!\n\n" + "ID: " + idCompra);
+            limpiarTodo();
+            actualizarNumeroCompra();
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error de conexión: " + e.getMessage());
-        }
-    }
- 
-    private void exportarDetalle() {
-        if (modeloTabla.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "No hay productos para exportar.");
-            return;
-        }
-        JFileChooser chooser = new JFileChooser();
-        chooser.setSelectedFile(new java.io.File("Compra_" + numeroCompra + ".pdf"));
-        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            String ruta = chooser.getSelectedFile().getAbsolutePath();
-            if (!ruta.endsWith(".pdf")) ruta += ".pdf";
-            try {
-                // Construir texto del detalle
-                StringBuilder sb = new StringBuilder();
-                sb.append("========================================\n");
-                sb.append("         DETALLE DE COMPRA              \n");
-                sb.append("========================================\n");
-                sb.append("Compra N°  : ").append(String.format("%04d", numeroCompra)).append("\n");
-                sb.append("Fecha      : ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).append("\n");
-                if (cmbProveedor.getSelectedIndex() > 0) {
-                    String prov = cmbProveedor.getSelectedItem().toString();
-                    sb.append("Proveedor  : ").append(prov.substring(prov.indexOf('|') + 1)).append("\n");
-                }
-                sb.append("Tipo Pago  : ").append(cmbTipoPago.getSelectedItem()).append("\n");
-                sb.append("----------------------------------------\n");
-                sb.append(String.format("%-20s %8s %6s %10s%n", "PRODUCTO", "P.UNIT", "CANT", "SUBTOTAL"));
-                sb.append("----------------------------------------\n");
- 
-                for (int i = 0; i < modeloTabla.getRowCount(); i++) {
-                    String nombre = modeloTabla.getValueAt(i, 2).toString();
-                    if (nombre.length() > 20) nombre = nombre.substring(0, 20);
-                    double precio = (double) modeloTabla.getValueAt(i, 3);
-                    int cant = (int) modeloTabla.getValueAt(i, 4);
-                    double sub = (double) modeloTabla.getValueAt(i, 5);
-                    sb.append(String.format("%-20s %8s %6d %10s%n",
-                        nombre,
-                        GsFormatter.format((long) precio),
-                        cant,
-                        GsFormatter.format((long) sub)));
-                }
- 
-                sb.append("========================================\n");
-                sb.append("TOTAL: ").append(txtTotalGeneral.getText()).append(" Gs\n");
-                sb.append("========================================\n");
- 
-                Util.ExportadorPDF.exportarTexto(sb.toString(), ruta, "Compra #" + numeroCompra);
-                JOptionPane.showMessageDialog(this, "PDF exportado correctamente.");
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(this, "Error al exportar: " + e.getMessage());
-            }
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
  
@@ -441,6 +334,13 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         txtTotalGeneral.setText("0");
         cmbProveedor.setSelectedIndex(0);
         cmbTipoPago.setSelectedIndex(0);
+    }
+    
+    public void aplicarFormatoPrecios() {
+        MilesRenderer r = new MilesRenderer();
+        for (int i : new int[]{3,5}) {
+            tablaProductos.getColumnModel().getColumn(i).setCellRenderer(r);
+        }
     }
  
     private void configurarBordesFoco() {
@@ -470,8 +370,8 @@ public class FrmCompra extends javax.swing.JInternalFrame {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -481,16 +381,16 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         javax.swing.SwingUtilities.invokeLater(() ->
             Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tablaProductos));
     }
-
-    /**
-     * This method is called from within the constructor to initialize the form.
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        PanelBase = new javax.swing.JPanel();
         jPanel1 = new javax.swing.JPanel();
         txtNombreProducto = new javax.swing.JTextField();
         txtCodigoBarra = new javax.swing.JTextField();
@@ -517,7 +417,9 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         setClosable(true);
         setMaximizable(true);
         setTitle("COMPRA");
-        getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        PanelBase.setBackground(new java.awt.Color(102, 255, 255));
+        PanelBase.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel1.setBackground(new java.awt.Color(255, 255, 255));
         jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -601,7 +503,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         lblNumeroCompra.setOpaque(true);
         jPanel1.add(lblNumeroCompra, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 70, 100, 20));
 
-        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 870, 100));
+        PanelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, -1));
 
         jPanel2.setBackground(new java.awt.Color(255, 255, 255));
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -635,14 +537,14 @@ public class FrmCompra extends javax.swing.JInternalFrame {
 
         jPanel2.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 370));
 
-        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 120, 870, 370));
+        PanelBase.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 120, -1, 370));
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         jPanel3.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnAgregar.setBackground(new java.awt.Color(153, 255, 204));
-        btnAgregar.setText("+ AGREGAR");
+        btnAgregar.setText("(F1) + AGREGAR");
         btnAgregar.addActionListener(this::btnAgregarActionPerformed);
         jPanel3.add(btnAgregar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 40));
 
@@ -658,16 +560,18 @@ public class FrmCompra extends javax.swing.JInternalFrame {
         btnCancelar.setBackground(new java.awt.Color(255, 102, 102));
         btnCancelar.setText("CANCELAR");
         btnCancelar.addActionListener(this::btnCancelarActionPerformed);
-        jPanel3.add(btnCancelar, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 10, -1, 40));
+        jPanel3.add(btnCancelar, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 10, -1, 40));
 
-        btnConfirmar.setText("CONFIRMAR COMPRA");
+        btnConfirmar.setText("(F9) CONFIRMAR COMPRA");
         btnConfirmar.addActionListener(this::btnConfirmarActionPerformed);
         jPanel3.add(btnConfirmar, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 10, -1, 40));
 
         txtTotalGeneral.setEditable(false);
         jPanel3.add(txtTotalGeneral, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 20, 110, 20));
 
-        getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 500, 870, 60));
+        PanelBase.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 500, 870, 60));
+
+        getContentPane().add(PanelBase, java.awt.BorderLayout.CENTER);
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -751,7 +655,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     private void txtPrecioCompraKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioCompraKeyTyped
         char car = evt.getKeyChar();
         if((car < '0' || car > '9')) {
-            evt.consume(); // Ignora la tecla si no es un número
+            evt.consume();
         }
         if (!GsFormatter.esDigito(evt.getKeyChar())) evt.consume();
     }//GEN-LAST:event_txtPrecioCompraKeyTyped
@@ -759,7 +663,7 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     private void txtCantidadKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtCantidadKeyTyped
         char car = evt.getKeyChar();
         if((car < '0' || car > '9')) {
-            evt.consume(); // Ignora la tecla si no es un número
+            evt.consume();
         }
         if (!Character.isDigit(evt.getKeyChar()) && evt.getKeyChar() != KeyEvent.VK_BACK_SPACE) evt.consume();
     }//GEN-LAST:event_txtCantidadKeyTyped
@@ -777,10 +681,11 @@ public class FrmCompra extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_btnCancelarActionPerformed
 
     private void tablaProductosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaProductosMouseClicked
-        if (evt.getClickCount() == 2) borrarProducto(); // Doble clic para borrar fila
+        if (evt.getClickCount() == 2) borrarProducto();
     }//GEN-LAST:event_tablaProductosMouseClicked
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel PanelBase;
     private javax.swing.JButton btnAgregar;
     private javax.swing.JButton btnBorrar;
     private javax.swing.JButton btnCancelar;
