@@ -1,17 +1,22 @@
 package Vista;
  
+import Modelo.CajaDAO;
 import Modelo.ComprasDAO;
 import Modelo.ComprasDAO.CompraRow;
 import Modelo.ComprasDAO.DetalleCompraRow;
+import Modelo.SesionUsuario;
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.GsFormatter;
 import Util.ResizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Color;  
 import java.awt.Component;
 import java.awt.Desktop;
 import java.io.File;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javax.swing.*;
@@ -25,10 +30,13 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
  
     public FrmHistorialCompras() {
         initComponents();
+        AtajosUtil.registrarEsc(this);
+        TableStyleUtil.estiloGris(tblCompras);
         setSize(1000, 620);
         inicializarTabla();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
+        txtNroCompra.addActionListener(e -> filtrar());
  
         // Fecha de hoy por defecto
         dcDesde.setDate(new java.util.Date());
@@ -59,26 +67,50 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
  
         tblCompras.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                    boolean isSelected, boolean hasFocus, int row, int col) {
-                if (value instanceof java.time.LocalDateTime)
-                    value = ((java.time.LocalDateTime) value)
-                        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-                if (value instanceof Double)
-                    value = GsFormatter.format(((Double) value).longValue()) + " Gs";
-                super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
-                try {
-                    int modelRow = table.convertRowIndexToModel(row);
-                    Object estado = table.getModel().getValueAt(modelRow, 6);
-                    if ("CANCELADA".equals(estado)) {
-                        setBackground(isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180));
-                        setForeground(Color.BLACK);
-                    } else {
-                        setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
-                        setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
-                    }
-                } catch (Exception ex) {
-                    setBackground(Color.WHITE);
+            public Component getTableCellRendererComponent(
+                    JTable table,
+                    Object value,
+                    boolean isSelected,
+                    boolean hasFocus,
+                    int row,
+                    int column
+            ) {
+
+                if (value instanceof LocalDateTime fecha) {
+                    value = fecha.format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                    );
+                }
+
+                if (value instanceof Long monto) {
+                    value = GsFormatter.format(monto) + " Gs";
+                }
+
+                super.getTableCellRendererComponent(
+                    table,
+                    value,
+                    isSelected,
+                    hasFocus,
+                    row,
+                    column
+                );
+
+                int modelRow = table.convertRowIndexToModel(row);
+
+                String estado = table.getModel()
+                    .getValueAt(modelRow, 6)
+                    .toString();
+
+                if ("CANCELADA".equalsIgnoreCase(estado)) {
+                    setBackground(
+                        isSelected ? new Color(180, 0, 0) : new Color(255, 180, 180)
+                    );
+                    setForeground(Color.BLACK);
+                } else {
+                    setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE
+                    );
+                    setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK
+                    );
                 }
                 return this;
             }
@@ -87,31 +119,68 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
     }
  
     private void filtrar() {
-        LocalDate desde = dcDesde.getDate() != null
-            ? dcDesde.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null;
-        LocalDate hasta = dcHasta.getDate() != null
-            ? dcHasta.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null;
- 
+        LocalDate desde = obtenerFecha(dcDesde);
+        LocalDate hasta = obtenerFecha(dcHasta);
+
         String proveedor = cmbProveedor.getSelectedItem().toString();
-        String tipoPago  = cmbTipoPago.getSelectedItem().toString();
-        String estado    = cmbEstado.getSelectedItem().toString();
-        Integer nro      = null;
- 
-        if (!txtNroCompra.getText().isBlank() && !txtNroCompra.getText().equalsIgnoreCase("TODOS")) {
-            try { nro = Integer.parseInt(txtNroCompra.getText().trim()); } catch (Exception ignored) {}
+        String tipoPago = cmbTipoPago.getSelectedItem().toString();
+        String estado = cmbEstado.getSelectedItem().toString();
+
+        Integer nroCompra = null;
+
+        String texto = txtNroCompra.getText().trim();
+
+        if (!texto.isBlank() && !texto.equalsIgnoreCase("TODOS")) {
+            try {
+                nroCompra = Integer.valueOf(texto);
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this,
+                    "Número de compra inválido.");
+                return;
+            }
         }
- 
+
         modelo.setRowCount(0);
-        for (CompraRow c : dao.filtrarCompras(desde, hasta, proveedor, tipoPago, nro, estado)) {
+
+        List<CompraRow> compras = dao.filtrarCompras(
+            desde,
+            hasta,
+            proveedor,
+            tipoPago,
+            nroCompra,
+            estado
+        );
+
+        for (CompraRow c : compras) {
             modelo.addRow(new Object[]{
-                c.idCompra, c.fecha, c.proveedor,
-                c.totalGs, c.tipoPago, c.usuario, c.estado
+                c.idCompra,
+                c.fecha,
+                c.proveedor,
+                c.totalGs,
+                c.tipoPago,
+                c.usuario,
+                c.estado
             });
         }
+    }
+    
+    private LocalDate obtenerFecha(com.toedter.calendar.JDateChooser chooser) {
+        if (chooser.getDate() == null) {
+            return null;
+        }
+        return chooser.getDate()
+            .toInstant()
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDate();
     }
  
     private void mostrarPdf(int idCompra) {
         CompraRow compra = dao.obtenerPorId(idCompra);
+        if (compra == null) {
+            JOptionPane.showMessageDialog(this, "No se encontró la compra.");
+            return;
+        }
+
         List<DetalleCompraRow> detalle = dao.obtenerDetalle(idCompra);
 
         if (detalle.isEmpty()) {
@@ -120,71 +189,186 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         }
 
         try {
-            String ruta = System.getProperty("java.io.tmpdir") + File.separator +
-                          "Compra_" + idCompra + ".pdf";
+            String ruta = System.getProperty("java.io.tmpdir")
+                    + File.separator
+                    + "Compra_" + idCompra + ".pdf";
 
-            java.util.List<String[]> productos = new java.util.ArrayList<>();
+            List<String[]> productos = new java.util.ArrayList<>();
+
             for (DetalleCompraRow d : detalle) {
                 productos.add(new String[]{
                     d.producto,
                     String.valueOf(d.cantidad),
-                    GsFormatter.format((long) d.precioUnitario),
-                    GsFormatter.format((long) d.subtotal)
+                    GsFormatter.format(d.precioUnitario),
+                    GsFormatter.format(d.getSubtotal())
                 });
             }
 
-            Util.ExportadorPDF.exportarDetalleCompra(
-                idCompra,
-                compra.fecha != null ? compra.fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")) : "-",
-                compra.proveedor, compra.tipoPago, compra.usuario, compra.estado,
-                GsFormatter.format((long) compra.totalGs),
-                productos, ruta
+            ExportadorPDF.exportarDetalleCompra(
+                    idCompra,
+                    compra.fecha != null
+                            ? compra.fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                            : "-",
+                    compra.proveedor,
+                    compra.tipoPago,
+                    compra.usuario,
+                    compra.estado,
+                    GsFormatter.format(compra.totalGs),
+                    productos,
+                    ruta
             );
 
             File pdfFile = new File(ruta);
-            if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(pdfFile);
-            else JOptionPane.showMessageDialog(this, "PDF generado en: " + ruta);
+
+            if (Desktop.isDesktopSupported()) {
+                Desktop.getDesktop().open(pdfFile);
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "PDF generado en:\n" + ruta);
+            }
 
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error al generar PDF: " + e.getMessage());
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al generar PDF:\n" + e.getMessage()
+            );
         }
     }
  
     private void cancelarCompra() {
         int fila = tblCompras.getSelectedRow();
+
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione una compra de la tabla.");
+            JOptionPane.showMessageDialog(this, "Seleccione una compra.");
             return;
         }
+
         int modelRow = tblCompras.convertRowIndexToModel(fila);
         int idCompra = (int) modelo.getValueAt(modelRow, 0);
         String estadoActual = modelo.getValueAt(modelRow, 6).toString();
- 
-        if ("CANCELADA".equals(estadoActual)) {
+
+        if ("CANCELADA".equalsIgnoreCase(estadoActual)) {
             JOptionPane.showMessageDialog(this, "Esta compra ya está cancelada.");
             return;
         }
- 
-        int confirm = JOptionPane.showConfirmDialog(this,
-            "¿Cancelar la compra #" + idCompra + "?\n\n" +
-            "Se revertirá el stock de todos los productos de esta compra.",
-            "Confirmar Cancelación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
+        ComprasDAO.CompraRow compra = dao.obtenerPorId(idCompra);
+        if (compra == null) {
+            JOptionPane.showMessageDialog(this, "No se pudo obtener la compra.");
+            return;
+        }
+
+        double totalPagado = dao.obtenerTotalPagadoCompra(idCompra);
+
+        String mensaje = """
+            ¿Cancelar la compra #%d?
+            Se revertirá el stock de los productos.
+            """.formatted(idCompra);
+
+        if (totalPagado > 0) {
+            mensaje += """
+                Ya existen pagos registrados:
+                Total pagado: %s Gs
+                """.formatted(Util.GsFormatter.format((long) totalPagado));
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(this, mensaje, "Confirmar Cancelación", 
+            JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
         if (confirm != JOptionPane.YES_OPTION) return;
- 
-        String resultado = dao.cancelarCompra(idCompra);
- 
+
+        // SIEMPRE PREGUNTAR A DÓNDE DEVOLVER (aunque sea CRÉDITO)
+        String metodoDevolucion = "CAJA";  // Default
+        Integer idCuentaBanco = null;
+
+        // Preguntar dónde devolver el dinero
+        String[] opciones = {"CAJA", "BANCO"};
+        int opcion = JOptionPane.showOptionDialog(this,
+            "¿A dónde devuelve el dinero de la compra?",
+            "Método de devolución",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE,
+            null,
+            opciones,
+            opciones[0]);
+
+        if (opcion < 0) return;  // Canceló
+
+        metodoDevolucion = opciones[opcion];
+
+        // SI ELIGE CAJA
+        if ("CAJA".equals(metodoDevolucion)) {
+            CajaDAO cajaDAO = new CajaDAO();
+            if (!cajaDAO.hayCajaAbierta()) {
+                JOptionPane.showMessageDialog(this, 
+                    "Debe haber una caja abierta para devolver el dinero.", 
+                    "Caja Cerrada", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        }
+        // SI ELIGE BANCO
+        else if ("BANCO".equals(metodoDevolucion)) {
+            Modelo.CuentaBancoDAO bancoDAO = new Modelo.CuentaBancoDAO();
+            java.util.List<Modelo.CuentaBanco> cuentas = bancoDAO.obtenerCuentasActivas();
+
+            if (cuentas.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "No hay cuentas bancarias registradas.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            JComboBox<Modelo.CuentaBanco> combo = new JComboBox<>();
+            for (Modelo.CuentaBanco c : cuentas) {
+                combo.addItem(c);
+            }
+
+            int op = JOptionPane.showConfirmDialog(
+                this,
+                combo,
+                "Seleccione la cuenta donde ingresará el dinero",
+                JOptionPane.OK_CANCEL_OPTION);
+
+            if (op != JOptionPane.OK_OPTION) {
+                return;
+            }
+
+            Modelo.CuentaBanco cuentaSeleccionada = (Modelo.CuentaBanco) combo.getSelectedItem();
+
+            if (cuentaSeleccionada == null) {
+                JOptionPane.showMessageDialog(this, 
+                    "Debe seleccionar una cuenta.", 
+                    "Cuenta requerida", 
+                    JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            idCuentaBanco = cuentaSeleccionada.getIdCuenta();
+        }
+
+        // CANCELAR COMPRA
+        int idUsuario = SesionUsuario.getUsuarioActual().getId_usuario();
+        String resultado = dao.cancelarCompra(idCompra, metodoDevolucion, idCuentaBanco, idUsuario);
+
+        // RESPUESTA
         if ("OK".equals(resultado)) {
             JOptionPane.showMessageDialog(this,
-                "Compra #" + idCompra + " cancelada correctamente.\nStock revertido.",
-                "Cancelación Exitosa", JOptionPane.INFORMATION_MESSAGE);
+                "Compra cancelada correctamente.\n" +
+                "Stock revertido y dinero devuelto a " + metodoDevolucion,
+                "Éxito",
+                JOptionPane.INFORMATION_MESSAGE);
             filtrar();
         } else if (resultado.startsWith("NO_CANCELABLE:")) {
             String producto = resultado.substring("NO_CANCELABLE:".length());
             JOptionPane.showMessageDialog(this,
-                "No se puede cancelar esta compra.\n\n" +
-                "El producto \"" + producto + "\" ya tiene ventas registradas\n" +
-                "posteriores a la fecha de esta compra.",
-                "Cancelación No Permitida", JOptionPane.ERROR_MESSAGE);
+                "No se puede cancelar.\n\n" +
+                "El producto \"" + producto + "\"\n" +
+                "ya tiene ventas posteriores.",
+                "Cancelación No Permitida",
+                JOptionPane.ERROR_MESSAGE);
         } else {
             JOptionPane.showMessageDialog(this, resultado, "Error", JOptionPane.ERROR_MESSAGE);
         }
@@ -254,12 +438,13 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
     }
  
     private void limpiar() {
-        dcDesde.setDate(new java.util.Date());
-        dcHasta.setDate(new java.util.Date());
+        java.util.Date hoy = new java.util.Date();
+        dcDesde.setDate(hoy);
+        dcHasta.setDate(hoy);
         cmbProveedor.setSelectedIndex(0);
-        txtNroCompra.setText("TODOS");
         cmbTipoPago.setSelectedIndex(0);
         cmbEstado.setSelectedIndex(0);
+        txtNroCompra.setText("TODOS");
         modelo.setRowCount(0);
     }
  
@@ -270,8 +455,8 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -282,15 +467,16 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
             Util.TableMaximizeUtil.ajustar(pnlTabla, jScrollPane1, tblCompras));
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        PanelBase = new javax.swing.JPanel();
         jPanel1 = new javax.swing.JPanel();
         btnHoy = new javax.swing.JButton();
         btnAyer = new javax.swing.JButton();
@@ -321,7 +507,9 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         setClosable(true);
         setMaximizable(true);
         setTitle("HISTORIAL DE COMPRAS");
-        getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        PanelBase.setBackground(new java.awt.Color(102, 255, 255));
+        PanelBase.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel1.setBackground(new java.awt.Color(255, 255, 255));
         jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -343,7 +531,7 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
         jPanel1.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 185, 40));
 
-        getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, 210, 140));
+        PanelBase.add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 10, 210, 140));
 
         jPanel2.setBackground(new java.awt.Color(255, 255, 255));
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -377,6 +565,7 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
 
         txtNroCompra.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         txtNroCompra.setText("TODOS");
+        txtNroCompra.addActionListener(this::txtNroCompraActionPerformed);
         jPanel2.add(txtNroCompra, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 50, 90, 20));
 
         jLabel8.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
@@ -391,7 +580,7 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         cmbProveedor.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "Item 2", "Item 3", "Item 4" }));
         jPanel2.add(cmbProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(120, 50, -1, 20));
 
-        getContentPane().add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 480, 140));
+        PanelBase.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 480, 140));
 
         pnlTabla.setBackground(new java.awt.Color(255, 255, 255));
         pnlTabla.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -417,7 +606,7 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
 
         pnlTabla.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 970, 420));
 
-        getContentPane().add(pnlTabla, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 970, 420));
+        PanelBase.add(pnlTabla, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 970, 420));
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -441,7 +630,9 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
         jPanel3.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 10, 190, 40));
 
-        getContentPane().add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 10, 260, 140));
+        PanelBase.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 10, 260, 140));
+
+        getContentPane().add(PanelBase, java.awt.BorderLayout.CENTER);
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -461,7 +652,7 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
             int modelRow = tblCompras.convertRowIndexToModel(fila);
             int idCompra = (int) modelo.getValueAt(modelRow, 0);
             String tipoPago = modelo.getValueAt(modelRow, 4).toString();
-            double total = (double) modelo.getValueAt(modelRow, 3);
+            long total = (long) modelo.getValueAt(modelRow, 3);
 
             if ("CREDITO".equals(tipoPago)) {
                 // Preguntar qué quiere ver
@@ -507,7 +698,12 @@ public class FrmHistorialCompras extends javax.swing.JInternalFrame {
         cancelarCompra();
     }//GEN-LAST:event_btnCancelarCompraActionPerformed
 
+    private void txtNroCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNroCompraActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtNroCompraActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel PanelBase;
     private javax.swing.JButton btnAyer;
     private javax.swing.JButton btnCancelarCompra;
     private javax.swing.JButton btnEstaSemana;
