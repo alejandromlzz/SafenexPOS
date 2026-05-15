@@ -242,7 +242,7 @@ public class VentasDAO {
         StringBuilder sql = new StringBuilder("""
             SELECT v.id_venta, v.fecha,
                    COALESCE(c.nombre, 'OCASIONAL') AS cliente,
-                   COALESCE(ven.nombre, '-')       AS vendedor,
+                   COALESCE(ven.nombre || ' ' || ven.apellido, '-')       AS vendedor,
                    COALESCE(u.usuario, '-')        AS usuario,
                    COALESCE(v.estado, '-')         AS estado,
                    v.tipo_pago, v.total_gs,
@@ -255,19 +255,19 @@ public class VentasDAO {
         """);
  
         List<Object> params = new ArrayList<>();
-        if (desde != null)        { sql.append(" AND v.fecha::date >= ? "); params.add(Date.valueOf(desde)); }
-        if (hasta != null)        { sql.append(" AND v.fecha::date <= ? "); params.add(Date.valueOf(hasta)); }
+        if (desde != null) { sql.append(" AND v.fecha::date >= ? "); params.add(Date.valueOf(desde)); }
+        if (hasta != null) { sql.append(" AND v.fecha::date <= ? "); params.add(Date.valueOf(hasta)); }
         if (tipoPago != null && !tipoPago.isBlank() && !tipoPago.equalsIgnoreCase("TODOS"))
-                                  { sql.append(" AND v.tipo_pago = ? ");    params.add(tipoPago); }
+            { sql.append(" AND v.tipo_pago = ? ");    params.add(tipoPago); }
         if (clienteTexto != null && !clienteTexto.isBlank() && !clienteTexto.equalsIgnoreCase("TODOS"))
-                                  { sql.append(" AND c.nombre ILIKE ? ");   params.add("%" + clienteTexto.trim() + "%"); }
-        if (nroVenta != null)     { sql.append(" AND v.id_venta = ? ");     params.add(nroVenta); }
+            { sql.append(" AND c.nombre ILIKE ? ");   params.add("%" + clienteTexto.trim() + "%"); }
+        if (nroVenta != null) { sql.append(" AND v.id_venta = ? ");     params.add(nroVenta); }
         if (estado != null && !estado.isBlank() && !estado.equalsIgnoreCase("TODOS"))
-                                  { sql.append(" AND v.estado = ? ");       params.add(estado); }
+            { sql.append(" AND v.estado = ? ");       params.add(estado); }
         if (vendedor != null && !vendedor.isBlank() && !vendedor.equalsIgnoreCase("TODOS"))
-                                  { sql.append(" AND ven.nombre = ? ");     params.add(vendedor); }
+            { sql.append(" AND (ven.nombre || ' ' || ven.apellido) = ? ");     params.add(vendedor); }
         if (usuario != null && !usuario.isBlank() && !usuario.equalsIgnoreCase("TODOS"))
-                                  { sql.append(" AND u.usuario = ? ");      params.add(usuario); }
+            { sql.append(" AND u.usuario = ? ");      params.add(usuario); }
         sql.append(" ORDER BY v.fecha DESC ");
  
         try (Connection con = Conexion.getConnection();
