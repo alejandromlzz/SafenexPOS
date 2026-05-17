@@ -9,8 +9,10 @@ import Modelo.VentasDAO;
 import Util.AtajosUtil;
 import Util.GsFormatter;
 import Util.ResizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +36,21 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);   
         AtajosUtil.registrarEsc(this);
- 
+        TableStyleUtil.estiloGris(tablaDetalle);
+        TableStyleUtil.estiloGris(tablaHistorial);
+        
+        // Formato de fecha visible
+        dcDesde.setDateFormatString("dd/MM/yyyy");
+        dcHasta.setDateFormatString("dd/MM/yyyy");
+
+        // No editable a mano, solo calendario
+        ((javax.swing.JTextField) dcDesde.getDateEditor().getUiComponent()).setEditable(false);
+        ((javax.swing.JTextField) dcHasta.getDateEditor().getUiComponent()).setEditable(false);
+        
+        // Fechas de hoy por defecto
+        dcDesde.setDate(new java.util.Date());
+        dcHasta.setDate(new java.util.Date());
+        
         // Listener tabs
         jTabbedPane1.addChangeListener(e -> {
             if (jTabbedPane1.getSelectedIndex() == 1) cargarHistorial();
@@ -118,7 +134,7 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         JScrollPane scrollDet = new JScrollPane(tblDet);
         scrollDet.setPreferredSize(new Dimension(700, 150));
 
-       Object[] opciones = {"Ver Tickets", "Exportar PDF", "Cerrar"};
+       Object[] opciones = {"Exportar PDF", "Cerrar"};
         int opcion = JOptionPane.showOptionDialog(this,
             new Object[]{
                 "Devolución #" + idDevolucion +
@@ -130,11 +146,10 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             "Detalle Devolución",
             JOptionPane.YES_NO_CANCEL_OPTION,
             JOptionPane.INFORMATION_MESSAGE,
-            null, opciones, opciones[2]);
+            null, opciones, opciones[1]);
 
+        
         if (opcion == 0) {
-            mostrarTickets(idDevolucion, idVenta, detalleOriginal, detalleDevolucion);
-        } else if (opcion == 1) {
             exportarDevolucionPDF(idDevolucion, idVenta, 
                 modeloHistorial.getValueAt(fila, 6).toString(),
                 modeloHistorial.getValueAt(fila, 2).toString(),
@@ -185,43 +200,6 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         }
     }
  
-   private void mostrarTickets(int idDevolucion, int idVenta,
-        List<VentasDAO.DetalleRow> detalleOriginal,
-        List<DetalleDevolucionRow> detalleDevolucion) {
- 
-        StringBuilder sb = new StringBuilder();
-        sb.append("========================================\n");
-        sb.append("       TICKET ORIGINAL - VENTA #").append(idVenta).append("\n");
-        sb.append("========================================\n");
-        sb.append(String.format("%-20s %6s %10s%n", "PRODUCTO", "CANT", "SUBTOTAL"));
-        sb.append("----------------------------------------\n");
-        for (VentasDAO.DetalleRow d : detalleOriginal) {
-            sb.append(String.format("%-20s %6d %10s%n",
-                d.producto.length() > 20 ? d.producto.substring(0, 20) : d.producto,
-                d.cantidad,
-                GsFormatter.format((long) d.subtotal)));
-        }
- 
-        sb.append("\n========================================\n");
-        sb.append("       PRODUCTOS DEVUELTOS\n");
-        sb.append("========================================\n");
-        sb.append(String.format("%-20s %6s %10s%n", "PRODUCTO", "CANT", "SUBTOTAL"));
-        sb.append("----------------------------------------\n");
-        for (DetalleDevolucionRow d : detalleDevolucion) {
-            sb.append(String.format("%-20s %6d %10s%n",
-                d.producto.length() > 20 ? d.producto.substring(0, 20) : d.producto,
-                d.cantidadDevuelta,
-                GsFormatter.format((long) d.subtotal)));
-        }
- 
-        JTextArea txtArea = new JTextArea(sb.toString());
-        txtArea.setEditable(false);
-        txtArea.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 12));
-        JScrollPane scroll = new JScrollPane(txtArea);
-        scroll.setPreferredSize(new Dimension(450, 400));
-        JOptionPane.showMessageDialog(this, scroll, "Detalle Devolución #" + idDevolucion, JOptionPane.INFORMATION_MESSAGE);
-    }
- 
     // ======== NUEVA DEVOLUCIÓN ========
     private int idVentaSeleccionada = 0;
  
@@ -268,24 +246,9 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
     private void cargarProductosVenta(boolean completa) {
         if (idVentaSeleccionada == 0) return;
         modeloProductos.setRowCount(0);
-
-        List<VentasDAO.DetalleRow> detalle = ventasDAO.obtenerDetalle(idVentaSeleccionada);
-
-        // Restar cantidades ya devueltas anteriormente
-        List<DevolucionesDAO.DetalleDevolucionRow> yaDevueltos = 
-            dao.obtenerDetallesPorVenta(idVentaSeleccionada);
-
-        for (VentasDAO.DetalleRow d : detalle) {
-            for (DevolucionesDAO.DetalleDevolucionRow dev : yaDevueltos) {
-                if (dev.idProducto == d.idProducto) {
-                    d.cantidad -= dev.cantidadDevuelta;
-                    d.subtotal = d.cantidad * d.precioUnitario;
-                }
-            }
-        }
-        // Eliminar productos sin stock disponible para devolver
-        detalle.removeIf(d -> d.cantidad <= 0);
-
+ 
+        List<VentasDAO.DetalleRow> detalle = dao.obtenerDetalleVentaParaDevolucion(idVentaSeleccionada);
+ 
         for (VentasDAO.DetalleRow d : detalle) {
             int aDevolver = completa ? d.cantidad : 0;
             modeloProductos.addRow(new Object[]{
@@ -305,11 +268,6 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         }
         if (modeloProductos.getRowCount() == 0) {
             JOptionPane.showMessageDialog(this, "No hay productos cargados.");
-            return;
-        }
-        if (txtMotivo.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Ingrese el motivo de la devolución.");
-            txtMotivo.requestFocus();
             return;
         }
  
@@ -362,26 +320,11 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         }
 
         // Calcular monto real a devolver según tipo de pago
-        double montoADevolver = totalBrutoDevuelto;
         String tipo = rbCompleta.isSelected() ? "COMPLETA" : "PARCIAL";
-
-        if ("CREDITO".equals(venta.getTipoPago())) {
-            // Obtener total pagado
-            double totalPagado = obtenerTotalPagado(idVentaSeleccionada);
-            double saldoPendiente = venta.getTotalGs() - totalPagado;
-
-            if ("COMPLETA".equals(tipo)) {
-                // Solo devolver lo que pagó
-                montoADevolver = totalPagado;
-            } else {
-                // PARCIAL: excedente = devuelto - saldo_pendiente
-                double excedente = totalBrutoDevuelto - saldoPendiente;
-                montoADevolver = excedente > 0 ? excedente : 0;
-            }
-        }
-
+        double montoADevolver = dao.calcularMontoDevolver(idVentaSeleccionada, totalBrutoDevuelto, tipo);
+ 
         String metodo = cmbMetodoReembolso.getSelectedItem().toString();
-
+ 
         int confirm = JOptionPane.showConfirmDialog(this,
             "¿Confirmar devolución?\n\n" +
             "Tipo: " + tipo + "\n" +
@@ -402,8 +345,8 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 dev.setIdUsuario(SesionUsuario.getUsuarioActual().getId_usuario());
  
             int idDev = dao.registrar(dev, detalles);
-            JOptionPane.showMessageDialog(this,
-                "¡Devolución registrada correctamente!\nID Devolución: " + idDev);
+            JOptionPane.showMessageDialog(this, "¡Devolución registrada correctamente!\nID Devolución: " + idDev);
+
  
             // Limpiar
             txtNroVenta.setText("");
@@ -415,27 +358,13 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
             // Ir al historial
             jTabbedPane1.setSelectedIndex(1);
             cargarHistorial();
- 
+
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             e.printStackTrace();
         }
     }
-    
-    private double obtenerTotalPagado(int idVenta) {
-        String sql = "SELECT COALESCE(SUM(monto_pagado), 0) FROM pagos_credito WHERE id_venta = ?";
-        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idVenta);
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getDouble(1);
-            }
-        } catch (Exception e) {
-            System.err.println("Error obteniendo total pagado: " + e.getMessage());
-        }
-        return 0;
-    }
- 
+     
     private void aplicarRendererGs(JTable tabla, int columna) {
         tabla.getColumnModel().getColumn(columna).setCellRenderer(
             new DefaultTableCellRenderer() {
@@ -504,6 +433,13 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         pnlHistorial = new javax.swing.JPanel();
         jScrollPane2 = new javax.swing.JScrollPane();
         tablaHistorial = new javax.swing.JTable();
+        jPanel5 = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        dcDesde = new com.toedter.calendar.JDateChooser();
+        jLabel3 = new javax.swing.JLabel();
+        dcHasta = new com.toedter.calendar.JDateChooser();
+        jPanel6 = new javax.swing.JPanel();
+        jButton1 = new javax.swing.JButton();
 
         setClosable(true);
         setMaximizable(true);
@@ -556,6 +492,8 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         jLabel7.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
         jLabel7.setText("MOTIVO:");
         jPanel3.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 70, -1, 20));
+
+        txtMotivo.addActionListener(this::txtMotivoActionPerformed);
         jPanel3.add(txtMotivo, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 70, 770, 20));
 
         jPanel1.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 870, 100));
@@ -572,15 +510,29 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 {null, null, null, null}
             },
             new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
+                "PRODUCTO", "PRECIO", "VENDIDO", "A DEVOLVER"
             }
-        ));
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
         tablaDetalle.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tablaDetalleMouseClicked(evt);
             }
         });
         jScrollPane1.setViewportView(tablaDetalle);
+        if (tablaDetalle.getColumnModel().getColumnCount() > 0) {
+            tablaDetalle.getColumnModel().getColumn(0).setResizable(false);
+            tablaDetalle.getColumnModel().getColumn(1).setResizable(false);
+            tablaDetalle.getColumnModel().getColumn(2).setResizable(false);
+            tablaDetalle.getColumnModel().getColumn(3).setResizable(false);
+        }
 
         pnlProductos.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 280));
 
@@ -615,11 +567,42 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
+        tablaHistorial.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaHistorialMouseClicked(evt);
+            }
+        });
         jScrollPane2.setViewportView(tablaHistorial);
 
-        pnlHistorial.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 460));
+        pnlHistorial.add(jScrollPane2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 350));
 
-        jPanel2.add(pnlHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 870, 460));
+        jPanel2.add(pnlHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 120, 870, 350));
+
+        jPanel5.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel5.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jLabel2.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
+        jLabel2.setText("DESDE:");
+        jPanel5.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, -1, 20));
+        jPanel5.add(dcDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 10, 160, 20));
+
+        jLabel3.setFont(new java.awt.Font("Adwaita Sans", 1, 15)); // NOI18N
+        jLabel3.setText("HASTA:");
+        jPanel5.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 10, -1, 20));
+        jPanel5.add(dcHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 170, 20));
+
+        jPanel2.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 650, 100));
+
+        jPanel6.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        jPanel6.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jButton1.setText("FILTRAR");
+        jButton1.addActionListener(this::jButton1ActionPerformed);
+        jPanel6.add(jButton1, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 50, 140, 40));
+
+        jPanel2.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(670, 10, 210, 100));
 
         jTabbedPane1.addTab("HISTORIAL DE DEVOLUCIONES", jPanel2);
 
@@ -634,7 +617,7 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
     }//GEN-LAST:event_rbParcialActionPerformed
 
     private void tablaDetalleMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaDetalleMouseClicked
-        if (evt.getClickCount() == 2) verDetalleDevolucion();
+        
     }//GEN-LAST:event_tablaDetalleMouseClicked
 
     private void btnConfirmarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfirmarActionPerformed
@@ -650,10 +633,67 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
         if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarVenta();
     }//GEN-LAST:event_txtNroVentaKeyPressed
 
+    private void tablaHistorialMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaHistorialMouseClicked
+        if (evt.getClickCount() == 2) verDetalleDevolucion();
+    }//GEN-LAST:event_tablaHistorialMouseClicked
+
+    private void txtMotivoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtMotivoActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_txtMotivoActionPerformed
+
+    private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
+        LocalDate desde = dcDesde.getDate() != null
+        ? dcDesde.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        : null;
+    
+        LocalDate hasta = dcHasta.getDate() != null
+            ? dcHasta.getDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            : null;
+
+        if (desde == null || hasta == null) {
+            JOptionPane.showMessageDialog(this, "Seleccione fechas válidas");
+            return;
+        }
+
+        if (desde.isAfter(hasta)) {
+            JOptionPane.showMessageDialog(this, "DESDE no puede ser mayor que HASTA");
+            return;
+        }
+
+        List<DevolucionRow> todos = dao.obtenerHistorial();
+        List<DevolucionRow> filtrados = todos.stream()
+            .filter(d -> {
+                LocalDate fechaDev = d.fecha.toLocalDate();
+                return !fechaDev.isBefore(desde) && !fechaDev.isAfter(hasta);
+            })
+            .toList();
+
+        modeloHistorial.setRowCount(0);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+        for (DevolucionRow r : filtrados) {
+            modeloHistorial.addRow(new Object[]{
+                r.idDevolucion,
+                r.idVenta,
+                r.fecha.format(fmt),
+                r.tipoDevolucion,
+                r.metodoReembolso,
+                r.totalDevuelto,
+                r.usuario,
+                r.motivo
+            });
+        }
+    }//GEN-LAST:event_jButton1ActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBuscarVenta;
     private javax.swing.JButton btnConfirmar;
     private javax.swing.JComboBox<String> cmbMetodoReembolso;
+    private com.toedter.calendar.JDateChooser dcDesde;
+    private com.toedter.calendar.JDateChooser dcHasta;
+    private javax.swing.JButton jButton1;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
@@ -662,6 +702,8 @@ public class FrmDevoluciones extends javax.swing.JInternalFrame {
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
+    private javax.swing.JPanel jPanel5;
+    private javax.swing.JPanel jPanel6;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JTabbedPane jTabbedPane1;
