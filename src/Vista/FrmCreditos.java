@@ -4,6 +4,7 @@ import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.ResizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Color;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
@@ -19,6 +20,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         setSize(900, 550);
         inicializarTabla();
         AtajosUtil.registrarEsc(this);
+        TableStyleUtil.estiloGris(tablaCreditos);
         
         // Formato de fecha visible
         dcFiltroDesde.setDateFormatString("dd/MM/yyyy");
@@ -94,37 +96,6 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         tablaCreditos.getColumnModel().getColumn(10).setMaxWidth(0);
     }
     
-    @Override
-    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
-        super.setMaximum(maximum);
-        javax.swing.SwingUtilities.invokeLater(() -> {
-            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tablaCreditos);
-        });
-    }
-    
-    private void aplicarListenerRecursivo(java.awt.Component componente) {
-        componente.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mousePressed(java.awt.event.MouseEvent e) {
-                try {
-                    setSelected(true);
-                    toFront();
-                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
-                        jLayeredPane.moveToFront(FrmCreditos.this);
-                    }
-                } catch (java.beans.PropertyVetoException ex) {
-                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
-                }
-            }
-        });
-        
-        if (componente instanceof java.awt.Container contenedor) {
-            for (java.awt.Component hijo : contenedor.getComponents()) {
-                aplicarListenerRecursivo(hijo);
-            }
-        }
-    }
-    
     private void buscarClienteFiltro() {
         String texto = txtFiltroCliente.getText().trim();
         if (texto.isEmpty() || texto.equalsIgnoreCase("TODOS")) {
@@ -160,109 +131,35 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
     }
 
     private void cargarCreditos() {
-        StringBuilder sql = new StringBuilder("""
-            SELECT v.id_venta,
-                   v.fecha,
-                   COALESCE(c.nombre, 'OCASIONAL') AS cliente,
-                   v.total_gs,
-                   COALESCE(v.descuento_gs, 0) AS descuento_gs,
-                   COALESCE(SUM(p.monto_pagado), 0) AS total_pagado,
-                   COALESCE(SUM(dev.total_devuelto), 0) AS total_devuelto,
-                   (v.total_gs 
-                       - COALESCE(SUM(p.monto_pagado), 0)
-                       - COALESCE(SUM(dev.total_devuelto), 0)
-                   ) AS saldo,
-                   v.fecha_vencimiento,
-                   v.estado_pago,
-                   v.estado,
-                   COALESCE(v.estado_devolucion, 'NINGUNA') AS estado_devolucion
-              FROM ventas v
-              LEFT JOIN clientes c ON c.id_cliente = v.id_cliente
-              LEFT JOIN pagos_credito p ON p.id_venta = v.id_venta
-              LEFT JOIN devoluciones dev ON dev.id_venta = v.id_venta
-             WHERE v.tipo_pago = 'CREDITO'
-        """);
-        
-        java.util.List<Object> params = new java.util.ArrayList<>();
-
-        String cliente = txtFiltroCliente.getText().trim();
-        if (!cliente.isEmpty() && !cliente.equalsIgnoreCase("TODOS")) {
-            if (idClienteFiltro > 0) {
-                // Filtrar por ID exacto del cliente seleccionado
-                sql.append(" AND v.id_cliente = ? ");
-                params.add(idClienteFiltro);
-            } else {    
-                // Sin selección previa — buscar por nombre exacto
-                sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
-                params.add(cliente);
-            }
-        }
-
-        // Filtro estado pago
-        String estado = cmbFiltroEstado.getSelectedItem().toString();
-        if (!estado.equals("TODOS")) {
-            sql.append(" AND v.estado_pago = ? ");
-            params.add(estado);
-        }
-
-        // Filtro fecha desde/hasta
-        if (dcFiltroDesde.getDate() != null) {
-            sql.append(" AND v.fecha::date >= ? ");
-            params.add(new java.sql.Date(dcFiltroDesde.getDate().getTime()));
-        }
-        if (dcFiltroHasta.getDate() != null) {
-            sql.append(" AND v.fecha::date <= ? ");
-            params.add(new java.sql.Date(dcFiltroHasta.getDate().getTime()));
-        }
-
-        sql.append("""
-            GROUP BY v.id_venta, v.fecha, c.nombre, v.total_gs,
-                     v.descuento_gs, v.fecha_vencimiento, v.estado_pago,
-                     v.estado, v.estado_devolucion
-       """);
-
-        // Filtro vencimiento (post GROUP BY)
-        String venc = cmbFiltroVencimiento.getSelectedItem().toString();
-        switch (venc) {
-            case "VENCIDOS" ->
-                sql.append(" HAVING v.fecha_vencimiento < NOW() AND v.estado_pago = 'PENDIENTE' ");
-            case "POR VENCER" ->
-                sql.append(" HAVING v.fecha_vencimiento BETWEEN NOW() AND NOW() + INTERVAL '7 days' AND v.estado_pago = 'PENDIENTE' ");
-            case "AL DIA" ->
-                sql.append(" HAVING v.fecha_vencimiento > NOW() + INTERVAL '7 days' AND v.estado_pago = 'PENDIENTE' ");
-        }
-
-        sql.append(" ORDER BY v.fecha_vencimiento ASC ");
-
         modeloCreditos.setRowCount(0);
 
-        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql.toString())) {
+        Modelo.CreditosDAO dao = new Modelo.CreditosDAO();
 
-            for (int i = 0; i < params.size(); i++) {
-                ps.setObject(i + 1, params.get(i));
-            }
+        java.util.List<Modelo.Creditos> lista = dao.obtenerCreditos(
+                idClienteFiltro,
+                txtFiltroCliente.getText().trim(),
+                cmbFiltroEstado.getSelectedItem().toString(),
+                dcFiltroDesde.getDate(),
+                dcFiltroHasta.getDate(),
+                cmbFiltroVencimiento.getSelectedItem().toString()
+        );
 
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    modeloCreditos.addRow(new Object[]{
-                        rs.getInt("id_venta"),
-                        rs.getTimestamp("fecha").toLocalDateTime(),
-                        rs.getString("cliente"),
-                        rs.getDouble("total_gs"),
-                        rs.getDouble("descuento_gs"),
-                        rs.getDouble("total_pagado"),
-                        rs.getDouble("saldo"),
-                        rs.getTimestamp("fecha_vencimiento") != null
-                            ? rs.getTimestamp("fecha_vencimiento").toLocalDateTime() : "-",
-                        rs.getString("estado_pago"),
-                        rs.getString("estado"),
-                        rs.getString("estado_devolucion")
-                    });
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+        for (Modelo.Creditos c : lista) {
+            modeloCreditos.addRow(new Object[]{
+                c.getIdVenta(),
+                c.getFecha(),
+                c.getCliente(),
+                c.getTotalGs(),
+                c.getDescuentoGs(),
+                c.getTotalPagado(),
+                c.getSaldo(),
+                c.getFechaVencimiento() != null
+                        ? c.getFechaVencimiento()
+                        : "-",
+                c.getEstadoPago(),
+                c.getEstado(),
+                c.getEstadoDevolucion()
+            });
         }
     }
 
@@ -383,53 +280,63 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             ? Modelo.SesionUsuario.getUsuarioActual().getId_usuario() : 0;
 
         // Registrar pago
-        String sqlPago = """
-            INSERT INTO pagos_credito (id_venta, monto_pagado, tipo_pago, registrado_por)
-            VALUES (?, ?, ?, ?)
-        """;
-        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sqlPago)) {
-            ps.setInt(1, idVenta);
-            ps.setDouble(2, monto);
-            ps.setString(3, tipoPago);
-            ps.setString(4, Modelo.SesionUsuario.getNombreCompleto());
-            ps.executeUpdate();
+       Modelo.CreditosDAO dao = new Modelo.CreditosDAO();
 
-            // Actualizar estado si quedó saldado
-            if (monto >= saldo) {
-                String sqlUpdate = "UPDATE ventas SET estado_pago = 'PAGADO' WHERE id_venta = ?";
-                try (java.sql.PreparedStatement psU = con.prepareStatement(sqlUpdate)) {
-                    psU.setInt(1, idVenta);
-                    psU.executeUpdate();
-                }
-            }
+        boolean ok = dao.registrarPago(
+                idVenta,
+                monto,
+                saldo,
+                tipoPago,
+                cliente,
+                idUsuario,
+                cuentaSeleccionada
+        );
 
-            // Registrar en caja o banco
-            if ("EFECTIVO".equals(tipoPago)) {
-                cajaDAO.registrarMovimiento("INGRESO", "COBRO_CREDITO",
-                    "Crédito venta #" + idVenta + " - " + cliente,
-                    monto, idVenta, idUsuario);
-            } else if (cuentaSeleccionada != null) {
-                cajaDAO.registrarMovimientoBanco(cuentaSeleccionada.idCuenta,
-                    "INGRESO", "COBRO_CREDITO",
-                    "Crédito venta #" + idVenta + " - " + cliente,
-                    monto, idVenta, idUsuario);
-            }
-
-            JOptionPane.showMessageDialog(this, "Pago registrado correctamente.");
+        if (ok) {
+            JOptionPane.showMessageDialog(this,
+                "Pago registrado correctamente.");
             cargarCreditos();
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-            e.printStackTrace();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Error al registrar pago.");
         }
     }
+    
+    private void aplicarListenerRecursivo(java.awt.Component componente) {
+        componente.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                try {
+                    setSelected(true);
+                    toFront();
+                    if (getParent() instanceof javax.swing.JLayeredPane jLayeredPane) {
+                        jLayeredPane.moveToFront(FrmCreditos.this);
+                    }
+                } catch (java.beans.PropertyVetoException ex) {
+                    System.err.println("Error al traer formulario al frente: " + ex.getMessage());
+                }
+            }
+        });
+        
+        if (componente instanceof java.awt.Container contenedor) {
+            for (java.awt.Component hijo : contenedor.getComponents()) {
+                aplicarListenerRecursivo(hijo);
+            }
+        }
+    }
+    
+    @Override
+    public void setMaximum(boolean maximum) throws java.beans.PropertyVetoException {
+        super.setMaximum(maximum);
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            Util.TableMaximizeUtil.ajustar(jPanel2, jScrollPane1, tablaCreditos);
+        });
+    }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
