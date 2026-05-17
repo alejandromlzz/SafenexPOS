@@ -1,9 +1,11 @@
 package Vista;
  
+import Util.AtajosUtil;
 import Util.ExportadorExcel;
 import Util.ExportadorPDF;
 import Util.GsFormatter;
 import Util.ResizeUtil;
+import Util.TableStyleUtil;
 import java.awt.Color;
 import java.awt.Component;
 import java.time.format.DateTimeFormatter;
@@ -18,10 +20,12 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
  
     public FrmHistorialPagos() {
         initComponents();
-        setSize(900, 500);
+        setSize(900, 550);
         inicializarTabla();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
+        AtajosUtil.registrarEsc(this);
+        TableStyleUtil.estiloGris(tblPagos);
     }
  
     private void inicializarTabla() {
@@ -54,84 +58,45 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
  
     private void cargarPagos() {
         modeloPagos.setRowCount(0);
- 
         String cliente = txtCliente.getText().trim();
         String nroVentaTxt = txtNroVenta.getText().trim();
         Integer nroVenta = null;
- 
-        if (!nroVentaTxt.isEmpty()) {
-            try { nroVenta = Integer.parseInt(nroVentaTxt); } catch (Exception ignored) {}
+        if (!nroVentaTxt.isEmpty() && !nroVentaTxt.equalsIgnoreCase("TODOS")) {
+            try {
+                nroVenta = Integer.parseInt(nroVentaTxt);
+            } catch (Exception ignored) {}
         }
- 
-        if (cliente.isEmpty() && nroVenta == null) {
-            JOptionPane.showMessageDialog(this, 
-                "Ingrese al menos un filtro: cliente o número de venta.");
+
+        if ((cliente.isEmpty() || cliente.equalsIgnoreCase("TODOS")) && nroVenta == null) {
+            JOptionPane.showMessageDialog(this, "Ingrese al menos un filtro: cliente o número de venta.");
             return;
         }
- 
-        StringBuilder sql = new StringBuilder("""
-            SELECT pc.id_pago, pc.id_venta,
-                   COALESCE(c.nombre, 'OCASIONAL') AS cliente,
-                   pc.fecha_pago, pc.monto_pagado, pc.tipo_pago,
-                   pc.registrado_por, pc.observacion
-              FROM pagos_credito pc
-              JOIN ventas v ON v.id_venta = pc.id_venta
-              LEFT JOIN clientes c ON c.id_cliente = v.id_cliente
-             WHERE 1=1
-        """);
- 
-        java.util.List<Object> params = new java.util.ArrayList<>();
- 
-        if (nroVenta != null) {
-            sql.append(" AND pc.id_venta = ? ");
-            params.add(nroVenta);
+
+        Modelo.CreditosDAO dao = new Modelo.CreditosDAO();
+
+        java.util.List<Modelo.CreditosDAO.PagoHistorialRow> lista = dao.obtenerHistorialPagos(cliente, nroVenta, idClienteFiltro);
+        double totalPagado = 0;
+        for (Modelo.CreditosDAO.PagoHistorialRow r : lista) {
+            modeloPagos.addRow(new Object[]{
+                r.idPago,
+                r.idVenta,
+                r.cliente,
+                r.fechaPago,
+                r.monto,
+                r.tipoPago,
+                r.registradoPor,
+                r.observacion
+            });
+            totalPagado += r.monto;
         }
- 
-        if (!cliente.isEmpty() && !cliente.equalsIgnoreCase("TODOS")) {
-            if (idClienteFiltro > 0) {
-                sql.append(" AND v.id_cliente = ? ");
-                params.add(idClienteFiltro);
-            } else {
-                sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
-                params.add(cliente);
-            }
-        }
- 
-        sql.append(" ORDER BY pc.fecha_pago ASC ");
- 
-        try (java.sql.Connection con = Modelo.Conexion.getConnection();
-             java.sql.PreparedStatement ps = con.prepareStatement(sql.toString())) {
- 
-            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
- 
-            try (java.sql.ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    java.sql.Timestamp ts = rs.getTimestamp("fecha_pago");
-                    modeloPagos.addRow(new Object[]{
-                        rs.getInt("id_pago"),
-                        rs.getInt("id_venta"),
-                        rs.getString("cliente"),
-                        ts != null ? ts.toLocalDateTime() : null,
-                        rs.getDouble("monto_pagado"),
-                        rs.getString("tipo_pago"),
-                        rs.getString("registrado_por"),
-                        rs.getString("observacion") != null ? rs.getString("observacion") : ""
-                    });
-                }
-            }
- 
-            lblResultados.setText("Total pagos: " + modeloPagos.getRowCount());
- 
-            // Mostrar total pagado
-            double totalPagado = 0;
-            for (int i = 0; i < modeloPagos.getRowCount(); i++)
-                totalPagado += (double) modeloPagos.getValueAt(i, 4);
-            lblTotalPagado.setText("Total pagado: " + GsFormatter.format((long) totalPagado) + " Gs");
- 
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-            e.printStackTrace();
-        }
+
+        lblResultados.setText("Total pagos: " + lista.size());
+
+        lblTotalPagado.setText(
+            "Total pagado: "
+            + GsFormatter.format((long) totalPagado)
+            + " Gs"
+        );
     }
  
     private void buscarCliente() {
@@ -182,8 +147,8 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -194,11 +159,11 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
             Util.TableMaximizeUtil.ajustar(pnlTabla, jScrollPane1, tblPagos));
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
+    
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
