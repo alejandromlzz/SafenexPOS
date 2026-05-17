@@ -1,10 +1,114 @@
 package Modelo;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CreditosDAO {
+    
+    public static class PagoHistorialRow {
+        public int idPago;
+        public int idVenta;
+        public String cliente;
+        public LocalDateTime fechaPago;
+        public double monto;
+        public String tipoPago;
+        public String registradoPor;
+        public String observacion;
+
+        public PagoHistorialRow(
+                int idPago,
+                int idVenta,
+                String cliente,
+                LocalDateTime fechaPago,
+                double monto,
+                String tipoPago,
+                String registradoPor,
+                String observacion
+        ) {
+            this.idPago = idPago;
+            this.idVenta = idVenta;
+            this.cliente = cliente;
+            this.fechaPago = fechaPago;
+            this.monto = monto;
+            this.tipoPago = tipoPago;
+            this.registradoPor = registradoPor;
+            this.observacion = observacion;
+        }
+    }
+    
+    public List<PagoHistorialRow> obtenerHistorialPagos(
+        String cliente,
+        Integer nroVenta,
+        int idClienteFiltro
+    ) {
+        List<PagoHistorialRow> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("""
+            SELECT
+                pc.id_pago,
+                pc.id_venta,
+                COALESCE(c.nombre, 'OCASIONAL') AS cliente,
+                pc.fecha_pago,
+                pc.monto,
+                pc.tipo_pago,
+                COALESCE(u.usuario, '-') AS registrado_por,
+                COALESCE(pc.observacion, '') AS observacion
+            FROM pagos_credito pc
+            JOIN ventas v ON v.id_venta = pc.id_venta
+            LEFT JOIN clientes c ON c.id_cliente = v.id_cliente
+            LEFT JOIN usuarios u ON u.id_usuario = pc.registrado_por
+            WHERE 1=1
+        """);
+
+        List<Object> params = new ArrayList<>();
+
+        if (nroVenta != null) {
+            sql.append(" AND pc.id_venta = ? ");
+            params.add(nroVenta);
+        }
+
+        if (cliente != null
+                && !cliente.isBlank()
+                && !cliente.equalsIgnoreCase("TODOS")) {
+            if (idClienteFiltro > 0) {
+                sql.append(" AND v.id_cliente = ? ");
+                params.add(idClienteFiltro);
+            } else {
+                sql.append(" AND UPPER(c.nombre) = UPPER(?) ");
+                params.add(cliente);
+            }
+        }
+
+        sql.append(" ORDER BY pc.fecha_pago ASC ");
+
+        try (Connection con = Conexion.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp("fecha_pago");
+                    lista.add(new PagoHistorialRow(
+                            rs.getInt("id_pago"),
+                            rs.getInt("id_venta"),
+                            rs.getString("cliente"),
+                            ts != null ? ts.toLocalDateTime() : null,
+                            rs.getDouble("monto"),
+                            rs.getString("tipo_pago"),
+                            rs.getString("registrado_por"),
+                            rs.getString("observacion")
+                    ));
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error obteniendo historial pagos: " + e.getMessage());
+        }
+        return lista;
+    }
 
     public List<Creditos> obtenerCreditos(
             int idClienteFiltro,
