@@ -1,35 +1,34 @@
 package Modelo;
 
 public class RolCliente {
-    private int id_rol;
-    private String nombre_rol;
+    private int idRol;
+    private String nombreRol;
     private String descripcion;
-    private Double descuento_porcentaje;
+    private Double descuentoPorcentaje;
 
-    public RolCliente() {
-    }
+    public RolCliente() {}
 
-    public RolCliente(int id_rol, String nombre_rol, String descripcion, Double descuento_porcentaje) {
-        this.id_rol = id_rol;
-        this.nombre_rol = nombre_rol;
+    public RolCliente(int idRol, String nombreRol, String descripcion, Double descuentoPorcentaje) {
+        this.idRol = idRol;
+        this.nombreRol = nombreRol;
         this.descripcion = descripcion;
-        this.descuento_porcentaje = descuento_porcentaje;
+        this.descuentoPorcentaje = descuentoPorcentaje;
     }
 
-    public int getId_rol() {
-        return id_rol;
+    public int getIdRol() {
+        return idRol;
     }
 
-    public void setId_rol(int id_rol) {
-        this.id_rol = id_rol;
+    public void setIdRol(int idRol) {
+        this.idRol = idRol;
     }
 
-    public String getNombre_rol() {
-        return nombre_rol;
+    public String getNombreRol() {
+        return nombreRol;
     }
 
-    public void setNombre_rol(String nombre_rol) {
-        this.nombre_rol = nombre_rol;
+    public void setNombreRol(String nombreRol) {
+        this.nombreRol = nombreRol;
     }
 
     public String getDescripcion() {
@@ -40,16 +39,16 @@ public class RolCliente {
         this.descripcion = descripcion;
     }
 
-    public Double getDescuento_porcentaje() {
-        return descuento_porcentaje;
+    public Double getDescuentoPorcentaje() {
+        return descuentoPorcentaje;
     }
 
-    public void setDescuento_porcentaje(Double descuento_porcentaje) {
-        this.descuento_porcentaje = descuento_porcentaje;
+    public void setDescuentoPorcentaje(Double descuentoPorcentaje) {
+        this.descuentoPorcentaje = descuentoPorcentaje;
     }
     
     @Override
     public String toString() {
-        return this.getNombre_rol();
+        return this.nombreRol; // Retorna el texto que se verá en el ComboBox
     }
 }
