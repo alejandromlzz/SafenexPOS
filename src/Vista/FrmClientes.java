@@ -54,8 +54,8 @@ public class FrmClientes extends javax.swing.JInternalFrame {
         List<Clientes> lista = cliDao.listarTodos();
         for (Clientes c : lista) {
             Object[] fila = {
-                c.getId_cliente(),
-                c.getRuc_cedula()!= null ? c.getRuc_cedula(): "",
+                c.getIdCliente(),
+                c.getRucCedula()!= null ? c.getRucCedula(): "",
                 c.getNombre()    != null ? c.getNombre()    : "",
                 c.getApellido()  != null ? c.getApellido()  : "",
                 c.getTelefono()  != null ? c.getTelefono()  : "",
@@ -447,15 +447,15 @@ public class FrmClientes extends javax.swing.JInternalFrame {
             cliente.setApellido(txtApellido.getText().trim());
             cliente.setDireccion(txtDireccion.getText().trim());
             cliente.setTelefono(txtTelefonoCliente.getText().trim());
-            cliente.setRuc_cedula(txtRucCI.getText().trim());
-            cliente.setId_rol(rolSeleccionado.getId_rol());
+            cliente.setRucCedula(txtRucCI.getText().trim());
+            cliente.setIdRol(rolSeleccionado.getIdRol());
 
             if (cliDao.registrarCliente(cliente)) {
                 JOptionPane.showMessageDialog(this,
                     """
                     ¡Cliente registrado exitosamente!
                     Nombre: """ + cliente.getNombre() + "\n" +
-                    "Rol: " + rolSeleccionado.getNombre_rol(),
+                    "Rol: " + rolSeleccionado.getNombreRol(),
                     "Éxito",
                     JOptionPane.INFORMATION_MESSAGE);
 
