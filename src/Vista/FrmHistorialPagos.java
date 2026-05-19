@@ -115,7 +115,7 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
             return;
         }
         if (lista.size() == 1) {
-            idClienteFiltro = lista.get(0).getId_cliente();
+            idClienteFiltro = lista.get(0).getIdCliente();
             txtCliente.setText(lista.get(0).getNombre());
             cargarPagos();
         } else {
@@ -124,7 +124,7 @@ public class FrmHistorialPagos extends javax.swing.JInternalFrame {
             dlg.cargarClientes(lista);
             dlg.setVisible(true);
             if (dlg.isSeleccionRealizada() && dlg.getClienteSeleccionado() != null) {
-                idClienteFiltro = dlg.getClienteSeleccionado().getId_cliente();
+                idClienteFiltro = dlg.getClienteSeleccionado().getIdCliente();
                 txtCliente.setText(dlg.getClienteSeleccionado().getNombre());
                 cargarPagos();
             }
