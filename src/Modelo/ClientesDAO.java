@@ -16,12 +16,12 @@ public class ClientesDAO {
         String sql = "INSERT INTO clientes (ruc_cedula, nombre, apellido, telefono, direccion, id_rol) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, c.getRuc_cedula());
+            ps.setString(1, c.getRucCedula());
             ps.setString(2, c.getNombre());
             ps.setString(3, c.getApellido());
             ps.setString(4, c.getTelefono());
             ps.setString(5, c.getDireccion());
-            ps.setInt(6, c.getId_rol());
+            ps.setInt(6, c.getIdRol());
             ps.execute();
             return true;
         } catch (SQLException e) {
@@ -49,13 +49,13 @@ public class ClientesDAO {
         String sql = "UPDATE clientes SET ruc_cedula=?, nombre=?, apellido=?, telefono=?, direccion=?, id_rol=? WHERE id_cliente=?";
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, c.getRuc_cedula());
+            ps.setString(1, c.getRucCedula());
             ps.setString(2, c.getNombre());
             ps.setString(3, c.getApellido());
             ps.setString(4, c.getTelefono());
             ps.setString(5, c.getDireccion());
-            ps.setInt(6, c.getId_rol());
-            ps.setInt(7, c.getId_cliente());
+            ps.setInt(6, c.getIdRol());
+            ps.setInt(7, c.getIdCliente());
             ps.execute();
             return true;
         } catch (SQLException e) {
@@ -202,9 +202,9 @@ public class ClientesDAO {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 RolCliente rol = new RolCliente();
-                rol.setId_rol(rs.getInt("id_rol"));
-                rol.setNombre_rol(rs.getString("nombre_rol"));
-                rol.setDescuento_porcentaje(rs.getDouble("descuento_porcentaje"));
+                rol.setIdRol(rs.getInt("id_rol"));
+                rol.setNombreRol(rs.getString("nombre_rol"));
+                rol.setDescuentoPorcentaje(rs.getDouble("descuento_porcentaje"));
                 lista.add(rol);
             }
         } catch (SQLException e) {
@@ -272,13 +272,13 @@ public class ClientesDAO {
  
     private Clientes extraerClienteSimple(ResultSet rs) throws SQLException {
         Clientes c = new Clientes();
-        c.setId_cliente(rs.getInt("id_cliente"));
-        c.setRuc_cedula(rs.getString("ruc_cedula"));
+        c.setIdCliente(rs.getInt("id_cliente"));
+        c.setRucCedula(rs.getString("ruc_cedula"));
         c.setNombre(rs.getString("nombre"));
         c.setApellido(rs.getString("apellido"));
         c.setTelefono(rs.getString("telefono"));
         c.setDireccion(rs.getString("direccion"));
-        c.setId_rol(rs.getInt("id_rol"));
+        c.setIdRol(rs.getInt("id_rol"));
         return c;
     }
 }
