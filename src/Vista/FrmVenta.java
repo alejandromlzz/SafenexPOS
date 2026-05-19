@@ -4,9 +4,11 @@ import Modelo.CajaDAO;
 import Modelo.Clientes;
 import Modelo.ClientesDAO;
 import Modelo.ComisionesDAO;
+import Modelo.DetallePresupuestos;
 import Modelo.DevolucionesDAO;
 import Modelo.Login;
 import Modelo.LoginDAO;
+import Modelo.Presupuestos;
 import Modelo.Productos;
 import Modelo.ProductosDAO;
 import Modelo.SesionUsuario;
@@ -1136,14 +1138,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         double total = Double.parseDouble(txtTotalGs.getText().replace(".", "").trim());
 
         // Armar detalle
-        List<Modelo.PresupuestosDAO.DetallePresupuestoRow> detalle = new java.util.ArrayList<>();
+        List<DetallePresupuestos> detalle = new java.util.ArrayList<>();
         for (int i = 0; i < modeloTabla.getRowCount(); i++) {
             int idProd   = (int) modeloTabla.getValueAt(i, 0);
             int cantidad = (int) modeloTabla.getValueAt(i, 6);
             double precio   = (double) ((int) modeloTabla.getValueAt(i, 5));
             double subtotal = (double) ((int) modeloTabla.getValueAt(i, 8));
-            detalle.add(new Modelo.PresupuestosDAO.DetallePresupuestoRow(
-                0, idProd, "", "", cantidad, precio, subtotal));
+            DetallePresupuestos d = new DetallePresupuestos();
+            d.setIdProducto(idProd);
+            d.setCantidad(cantidad);
+            d.setPrecioUnitario(precio);
+            d.setSubtotal(subtotal);
+            detalle.add(d);
         }
 
         if (idPresupuestoActual > 0) {
@@ -1180,7 +1186,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }
     
     public void cargarPresupuesto(int idPresupuesto) {
-        Modelo.PresupuestosDAO.PresupuestoCompleto p = presupuestosDAO.obtenerPorId(idPresupuesto);
+        Presupuestos p = presupuestosDAO.obtenerPorId(idPresupuesto);
         if (p == null) {
             JOptionPane.showMessageDialog(this, "No se encontró el presupuesto.");
             return;
@@ -1196,16 +1202,16 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         btnFacturarVenta.setText("GUARDAR PRESUPUESTO");
 
         // Cargar cliente
-        if (p.idCliente != null) {
-            Clientes c = cliDAO.buscarPorId(p.idCliente);
+        if (p.getIdCliente() != null) {
+            Clientes c = cliDAO.buscarPorId(p.getIdCliente());
             if (c != null) cargarClienteEnFormulario(c);
         }
 
         // Cargar vendedor
-        if (p.idVendedor != null) {
+        if (p.getIdVendedor() != null) {
             VendedoresDAO vDAO = new VendedoresDAO();
             for (Vendedores v : vDAO.obtenerActivos()) {
-                if (v.getIdVendedor() == p.idVendedor) {
+                if (v.getIdVendedor() == p.getIdVendedor()) {
                     cmbVendedor.setSelectedItem(v.getNombreCompleto());
                     break;
                 }
@@ -1213,22 +1219,22 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         }
 
         // Cargar tipo de pago
-        cmbTipoPago.setSelectedItem(p.tipoPago);
+        cmbTipoPago.setSelectedItem(p.getTipoPago());
 
         // Cargar descuento
-        txtDescuento.setText(GsFormatter.format((long) p.descuentoGs));
+        txtDescuento.setText(GsFormatter.format((long) p.getDescuentoGs()));
 
         // Cargar productos
-        for (Modelo.PresupuestosDAO.DetallePresupuestoRow d : presupuestosDAO.obtenerDetalle(idPresupuesto)) {
-            Productos prod = productoDAO.buscarPorId(d.idProducto);
+        for (DetallePresupuestos d : presupuestosDAO.obtenerDetalle(idPresupuesto)) {
+            Productos prod = productoDAO.buscarPorId(d.getIdProducto());
             if (prod == null) continue;
             double margen = productoDAO.obtenerMargenMinimo();
             int precioMin = (int) Math.round(prod.getPrecio_compra() * (1.0 + margen / 100.0));
             modeloTabla.addRow(new Object[]{
-                d.idProducto, prod.getCodigo_barra(), prod.getNombre(),
+                d.getIdProducto(), prod.getCodigo_barra(), prod.getNombre(),
                 prod.getCategoria(), precioMin,
-                (int) d.precioUnitario, d.cantidad,
-                prod.getMarca(), (int) d.subtotal,
+                (int) d.getPrecioUnitario(), d.getCantidad(),
+                prod.getMarca(), (int) d.getSubtotal(),
                 prod.getPrecio_compra(), prod.getStock()
             });
         }
