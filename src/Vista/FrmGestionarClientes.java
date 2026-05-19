@@ -44,7 +44,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
             List<RolCliente> roles = cliDao.listarRoles();
 
             for (RolCliente rol : roles) {
-                cmbRol.addItem(rol.getId_rol() + "|" + rol.getNombre_rol()); // "id|nombre"
+                cmbRol.addItem(rol.getIdRol()+ "|" + rol.getNombreRol());
             }
 
             // Mostrar solo el nombre (no el id)
@@ -90,6 +90,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
         txtRucCI.setText("");
         txtApellido.setText("");
         txtNombreCliente.requestFocus();
+        cmbRol.setSelectedIndex(0);
     }
     
     public void configurarBordesFoco(){
@@ -452,13 +453,13 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
             if(confirmacion == 0){
                 try {
                     // 2. Usamos la variable global para el ID
-                    cli.setId_cliente(idSeleccionado);
+                    cli.setIdCliente(idSeleccionado);
                     cli.setNombre(txtNombreCliente.getText().trim().toUpperCase());
                     cli.setApellido(txtApellido.getText().trim().toUpperCase());
                     cli.setDireccion(txtDireccion.getText().trim().toUpperCase());
 
                     // Limpiamos puntos de miles antes de convertir
-                    cli.setRuc_cedula(txtRucCI.getText());
+                    cli.setRucCedula(txtRucCI.getText());
                     cli.setTelefono(txtTelefonoCliente.getText());
                     
                     String itemRol = (String) cmbRol.getSelectedItem();
@@ -467,7 +468,7 @@ public class FrmGestionarClientes extends javax.swing.JInternalFrame {
                         return;
                     }
                     int idRol = Integer.parseInt(itemRol.split("\\|")[0]);
-                    cli.setId_rol(idRol);
+                    cli.setIdRol(idRol);
 
 
                     // 3. Llamamos al DAO
