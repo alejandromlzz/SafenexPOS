@@ -2,6 +2,7 @@ package Vista;
  
 import Modelo.PresupuestosDAO;
 import Modelo.PresupuestosDAO.PresupuestoRow;
+import Util.AtajosUtil;
 import Util.GsFormatter;
 import Util.ResizeUtil;
 import java.awt.Color;
@@ -20,53 +21,19 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
  
     public FrmPresupuestos() {
         initComponents();
+        AtajosUtil.registrarEsc(this);
         setSize(new Dimension(900, 550));
         inicializarTabla();
         aplicarListenerRecursivo(this);
         ResizeUtil.hacerResponsive(this);
-        
-        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarCliente();
-            }
-            public void keyReleased(java.awt.event.KeyEvent e) {
-                txtCliente.setText(txtCliente.getText().toUpperCase());
-            }
-        });
-
-        txtNro.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyTyped(java.awt.event.KeyEvent e) {
-                if (!Character.isDigit(e.getKeyChar()) && 
-                    e.getKeyChar() != java.awt.event.KeyEvent.VK_BACK_SPACE) e.consume();
-            }
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) filtrar();
-            }
-        });
- 
-        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(
-            new String[]{"TODOS", "PENDIENTE", "FACTURADO", "CANCELADO"}));
- 
-        btnFiltrar.addActionListener(e -> filtrar());
-        btnLimpiar.addActionListener(e -> limpiar());
-        btnCargar.addActionListener(e -> cargarEnVenta());
-        btnCancelar.addActionListener(e -> cancelarPresupuesto());
- 
-        tblPresupuestos.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) cargarEnVenta();
-            }
-        });
- 
+        configurarBordesFoco();
         filtrar();
     }
  
     private void inicializarTabla() {
         modelo = new DefaultTableModel(
             new Object[][]{},
-            new String[]{"NRO", "FECHA", "CLIENTE", "TOTAL GS", "DESCUENTO",
-                         "TIPO PAGO", "VENDEDOR", "USUARIO", "ESTADO"}
+            new String[]{"NRO", "FECHA", "CLIENTE", "TOTAL GS", "DESCUENTO", "TIPO PAGO", "VENDEDOR", "USUARIO", "ESTADO"}
         ) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -192,7 +159,7 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
         }
         int modelRow = tblPresupuestos.convertRowIndexToModel(fila);
         int idPresupuesto = (int) modelo.getValueAt(modelRow, 0);
-        String estado = modelo.getValueAt(modelRow, 8).toString();
+        String estado = modelo.getValueAt(modelRow, 8).toString().trim().toUpperCase();
  
         if (!"PENDIENTE".equals(estado)) {
             JOptionPane.showMessageDialog(this,
@@ -247,6 +214,33 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
         modelo.setRowCount(0);
         lblResultados.setText("Resultados: 0");
     }
+    
+    public void configurarBordesFoco(){
+        JTextField[] campos = {txtCliente, txtNro};
+        Color celeste = new Color(0, 191, 255);
+        
+        for (JTextField campo : campos) {
+            String titulo = "";
+            if (campo.getBorder() instanceof javax.swing.border.TitledBorder titledBorder){
+                titulo = titledBorder.getTitle();
+            }
+            final String tituloFinal = titulo;
+            campo.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override
+                public void focusGained(java.awt.event.FocusEvent evt){
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(
+                        javax.swing.BorderFactory.createLineBorder(celeste, 1),
+                        tituloFinal
+                    ));
+                }
+                
+                @Override
+                public void focusLost(java.awt.event.FocusEvent evt){
+                    campo.setBorder(javax.swing.BorderFactory.createTitledBorder(tituloFinal));
+                }
+            });
+        }
+    }
  
     private void aplicarListenerRecursivo(java.awt.Component c) {
         c.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -255,8 +249,8 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
                 try { setSelected(true); toFront(); } catch (java.beans.PropertyVetoException ex) {}
             }
         });
-        if (c instanceof java.awt.Container)
-            for (java.awt.Component h : ((java.awt.Container) c).getComponents())
+        if (c instanceof java.awt.Container container)
+            for (java.awt.Component h : container.getComponents())
                 aplicarListenerRecursivo(h);
     }
  
@@ -267,11 +261,10 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
             Util.TableMaximizeUtil.ajustar(pnlTabla, jScrollPane1, tblPresupuestos));
     }
 
-    /**
-     * This method is called from within the constructor to initialize the form.
+    /* This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
      * regenerated by the Form Editor.
-     */
+    */
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -314,6 +307,11 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4"
             }
         ));
+        tblPresupuestos.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblPresupuestosMouseClicked(evt);
+            }
+        });
         jScrollPane1.setViewportView(tblPresupuestos);
 
         pnlTabla.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 870, 350));
@@ -335,22 +333,42 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
         lblEstado.setFont(new java.awt.Font("Adwaita Sans", 1, 14)); // NOI18N
         lblEstado.setText("ESTADO:");
         pnlFiltros.add(lblEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(410, 12, -1, -1));
+
+        txtCliente.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtClienteKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtClienteKeyReleased(evt);
+            }
+        });
         pnlFiltros.add(txtCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 10, 150, -1));
+
+        txtNro.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtNroKeyPressed(evt);
+            }
+            public void keyTyped(java.awt.event.KeyEvent evt) {
+                txtNroKeyTyped(evt);
+            }
+        });
         pnlFiltros.add(txtNro, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 10, 80, -1));
 
-        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "TODOS", "PENDIENTE", "FACTURADO", "CANCELADO" }));
         pnlFiltros.add(cmbEstado, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 10, 130, -1));
 
         btnFiltrar.setBackground(new java.awt.Color(0, 120, 215));
         btnFiltrar.setFont(new java.awt.Font("Inter", 1, 14)); // NOI18N
         btnFiltrar.setForeground(new java.awt.Color(255, 255, 255));
         btnFiltrar.setText("FILTRAR");
+        btnFiltrar.addActionListener(this::btnFiltrarActionPerformed);
         pnlFiltros.add(btnFiltrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 6, 100, 30));
 
         btnLimpiar.setBackground(new java.awt.Color(220, 50, 50));
         btnLimpiar.setFont(new java.awt.Font("Inter", 1, 14)); // NOI18N
         btnLimpiar.setForeground(new java.awt.Color(255, 255, 255));
         btnLimpiar.setText("LIMPIAR");
+        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
         pnlFiltros.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 6, 100, 30));
 
         lblResultados.setFont(new java.awt.Font("Inter", 1, 12)); // NOI18N
@@ -368,12 +386,14 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
         btnCargar.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         btnCargar.setForeground(new java.awt.Color(255, 255, 255));
         btnCargar.setText("CARGAR EN VENTA");
+        btnCargar.addActionListener(this::btnCargarActionPerformed);
         pnlBotones.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 8, 200, 35));
 
         btnCancelar.setBackground(new java.awt.Color(180, 0, 0));
         btnCancelar.setFont(new java.awt.Font("Inter", 1, 13)); // NOI18N
         btnCancelar.setForeground(new java.awt.Color(255, 255, 255));
         btnCancelar.setText("CANCELAR PRESUPUESTO");
+        btnCancelar.addActionListener(this::btnCancelarActionPerformed);
         pnlBotones.add(btnCancelar, new org.netbeans.lib.awtextra.AbsoluteConstraints(225, 8, 220, 35));
 
         lblHint.setFont(new java.awt.Font("Inter", 0, 12)); // NOI18N
@@ -385,6 +405,41 @@ public class FrmPresupuestos extends javax.swing.JInternalFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    private void txtClienteKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) buscarCliente();
+    }//GEN-LAST:event_txtClienteKeyPressed
+
+    private void txtClienteKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtClienteKeyReleased
+        txtCliente.setText(txtCliente.getText().toUpperCase());
+    }//GEN-LAST:event_txtClienteKeyReleased
+
+    private void txtNroKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroKeyPressed
+        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) filtrar();
+    }//GEN-LAST:event_txtNroKeyPressed
+
+    private void txtNroKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtNroKeyTyped
+        if (!Character.isDigit(evt.getKeyChar()) &&  evt.getKeyChar() != java.awt.event.KeyEvent.VK_BACK_SPACE) evt.consume();
+    }//GEN-LAST:event_txtNroKeyTyped
+
+    private void tblPresupuestosMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblPresupuestosMouseClicked
+        if (evt.getClickCount() == 2) cargarEnVenta();
+    }//GEN-LAST:event_tblPresupuestosMouseClicked
+
+    private void btnFiltrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarActionPerformed
+        filtrar();
+    }//GEN-LAST:event_btnFiltrarActionPerformed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        limpiar();
+    }//GEN-LAST:event_btnLimpiarActionPerformed
+
+    private void btnCargarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCargarActionPerformed
+        cargarEnVenta();
+    }//GEN-LAST:event_btnCargarActionPerformed
+
+    private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
+        cancelarPresupuesto();
+    }//GEN-LAST:event_btnCancelarActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCancelar;
