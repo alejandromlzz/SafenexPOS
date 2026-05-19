@@ -113,7 +113,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
         }
 
         if (lista.size() == 1) {
-            idClienteFiltro = lista.get(0).getId_cliente();
+            idClienteFiltro = lista.get(0).getIdCliente();
             txtFiltroCliente.setText(lista.get(0).getNombre());
             cargarCreditos();
         } else {
@@ -123,7 +123,7 @@ public class FrmCreditos extends javax.swing.JInternalFrame {
             dlg.setVisible(true);
 
             if (dlg.isSeleccionRealizada() && dlg.getClienteSeleccionado() != null) {
-                idClienteFiltro = dlg.getClienteSeleccionado().getId_cliente();
+                idClienteFiltro = dlg.getClienteSeleccionado().getIdCliente();
                 txtFiltroCliente.setText(dlg.getClienteSeleccionado().getNombre());
                 cargarCreditos();
             }
