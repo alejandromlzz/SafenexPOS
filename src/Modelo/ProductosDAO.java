@@ -182,8 +182,6 @@ public class ProductosDAO {
         return false;
     }
 
-    // ======== PRECIOS POR ROL ========
-
     public Integer obtenerPrecioPorRol(int idProducto, int idRol) {
         // Precio especial específico
         String sqlEspecifico = """
@@ -236,18 +234,85 @@ public class ProductosDAO {
         }
         return 30.0;
     }
+    
+    public List<Object[]> obtenerProductosConPrecios() throws SQLException {
+        String sql =
+            "SELECT " +
+            " p.id_producto, " +
+            " p.nombre, " +
+            " p.stock, " +
+            " p.precio_compra, " +
+            " p.precio_venta, " +
+            " p.categoria, " +
+            " p.marca," +
+            " p.codigo_barra, " +
 
-    // ======== OTROS ========
+            " COALESCE(pra.precio_especial, " +
+            "   ROUND(p.precio_venta * (1 - ra.descuento_porcentaje / 100.0))" +
+            " ) AS precio_a, " +
 
-    public int obtenerSiguienteNumeroCompra() {
-        String sql = "SELECT COALESCE(MAX(id_compra), 0) + 1 FROM compras";
+            " COALESCE(prb.precio_especial, " +
+            "   ROUND(p.precio_venta * (1 - rb.descuento_porcentaje / 100.0))" +
+            " ) AS precio_b, " +
+
+            " COALESCE(prc.precio_especial, " +
+            "   ROUND(p.precio_venta * (1 - rc.descuento_porcentaje / 100.0))" +
+            " ) AS precio_c, " +
+
+            " COALESCE(prm.precio_especial, " +
+            "   ROUND(p.precio_venta * (1 - rm.descuento_porcentaje / 100.0))" +
+            " ) AS precio_mayorista " +
+
+            "FROM productos p " +
+
+            "JOIN rol_cliente ra ON ra.nombre_rol='A' " +
+            "JOIN rol_cliente rb ON rb.nombre_rol='B' " +
+            "JOIN rol_cliente rc ON rc.nombre_rol='C' " +
+            "JOIN rol_cliente rm ON rm.nombre_rol='MAYORISTA' " +
+
+            "LEFT JOIN precio_por_rol pra " +
+            " ON pra.id_producto = p.id_producto " +
+            " AND pra.id_rol = ra.id_rol " +
+
+            "LEFT JOIN precio_por_rol prb " +
+            " ON prb.id_producto = p.id_producto " +
+            " AND prb.id_rol = rb.id_rol " +
+
+            "LEFT JOIN precio_por_rol prc " +
+            " ON prc.id_producto = p.id_producto " +
+            " AND prc.id_rol = rc.id_rol " +
+
+            "LEFT JOIN precio_por_rol prm " +
+            " ON prm.id_producto = p.id_producto " +
+            " AND prm.id_rol = rm.id_rol " +
+
+            "ORDER BY p.id_producto";
+
+        List<Object[]> lista = new ArrayList<>();
+
         try (Connection con = Conexion.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) return rs.getInt(1);
-        } catch (Exception e) {
-            System.err.println("Error obteniendo numero compra: " + e.getMessage());
+
+            while (rs.next()) {
+
+                lista.add(new Object[]{
+                    rs.getInt("id_producto"),
+                    rs.getString("nombre"),
+                    rs.getInt("stock"),
+                    rs.getLong("precio_compra"),
+                    rs.getLong("precio_venta"),
+                    rs.getString("marca"),
+                    rs.getString("categoria"),
+                    rs.getString("codigo_barra"),
+                    rs.getLong("precio_a"),
+                    rs.getLong("precio_b"),
+                    rs.getLong("precio_c"),
+                    rs.getLong("precio_mayorista")
+                });
+            }
         }
-        return 1;
+
+        return lista;
     }
 }
