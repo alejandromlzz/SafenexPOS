@@ -55,7 +55,7 @@ public class VentasDAO {
         }
     }
     
-    // Insertar vventa a la base de datos
+    // Insertar venta a la base de datos
     public boolean insertar(Ventas venta) {
         if (venta.getFecha() == null) venta.setFecha(LocalDateTime.now());
         String sql = """
