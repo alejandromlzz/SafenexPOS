@@ -254,15 +254,15 @@ public class FrmVenta extends javax.swing.JInternalFrame {
             if (c == null) return;
         }
         
-        Clientes completo = cliDAO.buscarPorId(c.getId_cliente());
+        Clientes completo = cliDAO.buscarPorId(c.getIdCliente());
         if (completo != null) c = completo;
 
         cargarClienteEnFormulario(c);
     }
 
     private void cargarClienteEnFormulario(Clientes c) {
-        idClienteSeleccionado = c.getId_cliente();
-        idRolCliente = c.getId_rol();
+        idClienteSeleccionado = c.getIdCliente();
+        idRolCliente = c.getIdRol();
 
         nombreRolCliente =
             (c.getNombreRol() != null)
@@ -271,7 +271,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         txtCliente.setText(c.getNombre());
         txtDireccion.setText(c.getDireccion());
-        txtRUC.setText(c.getRuc_cedula());
+        txtRUC.setText(c.getRucCedula());
         txtTelefono.setText(c.getTelefono());
 
         lblIdCliente.setText(String.valueOf(idClienteSeleccionado));
