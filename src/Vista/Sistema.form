@@ -120,7 +120,7 @@
         </Menu>
         <Menu class="javax.swing.JMenu" name="jMenuProducto">
           <Properties>
-            <Property name="text" type="java.lang.String" value="PRODUCTO"/>
+            <Property name="text" type="java.lang.String" value="PRODUCTOS"/>
           </Properties>
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemNuevoProducto">
@@ -159,7 +159,7 @@
         </Menu>
         <Menu class="javax.swing.JMenu" name="jMenuCliente">
           <Properties>
-            <Property name="text" type="java.lang.String" value="CLIENTE"/>
+            <Property name="text" type="java.lang.String" value="CLIENTES"/>
           </Properties>
           <SubComponents>
             <MenuItem class="javax.swing.JMenuItem" name="jMenuItemNuevoCliente">
@@ -182,7 +182,7 @@
         </Menu>
         <Menu class="javax.swing.JMenu" name="jMenuUsuario">
           <Properties>
-            <Property name="text" type="java.lang.String" value="USUARIO"/>
+            <Property name="text" type="java.lang.String" value="USUARIOS"/>
           </Properties>
           <Events>
             <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="jMenuUsuarioActionPerformed"/>

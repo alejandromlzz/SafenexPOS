@@ -301,7 +301,7 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.add(jMenuVenta);
 
-        jMenuProducto.setText("PRODUCTO");
+        jMenuProducto.setText("PRODUCTOS");
 
         jMenuItemNuevoProducto.setText("Nuevo Producto");
         jMenuItemNuevoProducto.addActionListener(this::jMenuItemNuevoProductoActionPerformed);
@@ -321,7 +321,7 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.add(jMenuProducto);
 
-        jMenuCliente.setText("CLIENTE");
+        jMenuCliente.setText("CLIENTES");
 
         jMenuItemNuevoCliente.setText("Nuevo Cliente");
         jMenuItemNuevoCliente.addActionListener(this::jMenuItemNuevoClienteActionPerformed);
@@ -333,7 +333,7 @@ public class Sistema extends javax.swing.JFrame {
 
         jMenuBar1.add(jMenuCliente);
 
-        jMenuUsuario.setText("USUARIO");
+        jMenuUsuario.setText("USUARIOS");
         jMenuUsuario.addActionListener(this::jMenuUsuarioActionPerformed);
 
         jMenuItemNuevoUsuario.setText("Nuevo Usuario");
@@ -509,10 +509,7 @@ public class Sistema extends javax.swing.JFrame {
 
     private void jMenuItemNuevoUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenuItemNuevoUsuarioActionPerformed
         if (!SesionUsuario.esAdministrador()) {
-            JOptionPane.showMessageDialog(this,
-                "Solo los administradores pueden agregar usuarios.\n\n",
-                "Permiso Denegado",
-                JOptionPane.WARNING_MESSAGE);
+            jMenuItemNuevoUsuario.setEnabled(false);
         } else {
             abrirFormulario(new FrmUsuarios());
         }
