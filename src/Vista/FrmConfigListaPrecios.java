@@ -1,6 +1,6 @@
 package Vista;
 
-import Modelo.Conexion;
+import Modelo.PrecioConfig;
 import Modelo.PrecioConfigDAO;
 import Util.GsFormatter;
 import Util.ResizeUtil;
@@ -37,9 +37,9 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         aplicarRendererGs(tblPreview, 4);
         aplicarRendererGs(tblPreview1, 5);
         ResizeUtil.hacerResponsive(this);
-        TableStyleUtil.estiloVerde(tblPreview);
+        TableStyleUtil.estiloGris(tblPreview);
         TableStyleUtil.centrarContenido(tblPreview);
-        TableStyleUtil.estiloVerde(tblPreview1);
+        TableStyleUtil.estiloGris(tblPreview1);
         TableStyleUtil.centrarContenido(tblPreview1);
     }
    
@@ -237,7 +237,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     //  Configuracion de tablas
     private void configurarTablaGeneral() {
         tblPreview.setModel(new javax.swing.table.DefaultTableModel(
-            new Object[]{"PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
+            new Object[]{"ID", "PRODUCTO","MODO","PRECIO VENTA","MARGEN MINIMO",
                          "PRECIO A","PRECIO B","PRECIO C","PRECIO MAYORISTA"}, 0) {
             @Override
             public boolean isCellEditable(int r, int c) { return false; }
@@ -258,21 +258,46 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
     //  Carga de datos desde BD
     private void cargarActualesEnPanelDerecho() {
         try {
-            PrecioConfigDAO.ConfigGeneral cfg = dao.obtenerConfigGeneral();
-            txtMargenMinimoActual.setText(intStr(cfg.margenMinimo));
-            txtDescAActual.setText(intStr(cfg.descA));
-            txtDescBActual.setText(intStr(cfg.descB));
-            txtDescCActual.setText(intStr(cfg.descC));
-            txtDescMayoristaActual.setText(intStr(cfg.descMayorista));
-        } catch (Exception e) { error("Error cargando configuracion general", e); }
+            Modelo.PrecioConfig cfg = dao.obtenerPrecioConfig(); 
+            
+            txtMargenMinimoActual.setText(intStr((int) cfg.getMargenMinimo()));
+            txtDescAActual.setText(intStr((int) cfg.getDescuentoA()));
+            txtDescBActual.setText(intStr((int) cfg.getDescuentoB()));
+            txtDescCActual.setText(intStr((int) cfg.getDescuentoC()));
+            txtDescMayoristaActual.setText(intStr((int) cfg.getDescuentoMayorista()));
+        } catch (Exception e) { 
+            error("Error cargando configuracion general", e); 
+        }
     }
 
     private void cargarTablaGeneral() {
         try {
             var model = (javax.swing.table.DefaultTableModel) tblPreview.getModel();
             model.setRowCount(0);
-            for (Object[] row : dao.obtenerPreviewProductos()) model.addRow(row);
-        } catch (Exception e) { error("Error cargando tabla general", e); }
+            
+            for (Modelo.ProductoPreview prod : dao.obtenerPreviewProductos()) {
+                Object[] row = new Object[] {
+                    prod.getIdProducto(),
+                    prod.getProducto(),
+                    prod.getModo(),
+                    prod.getPrecioVenta(),
+                    prod.getMargenMinimo(),
+                    prod.getPrecioA(),
+                    prod.getPrecioB(),
+                    prod.getPrecioC(),
+                    prod.getPrecioMayorista()
+                };
+                model.addRow(row);
+            }
+            
+            if (tblPreview.getColumnCount() > 0) {
+                tblPreview.getColumnModel().getColumn(0).setMinWidth(0);
+                tblPreview.getColumnModel().getColumn(0).setMaxWidth(0);
+                tblPreview.getColumnModel().getColumn(0).setPreferredWidth(0);
+            }
+        } catch (Exception e) { 
+            error("Error cargando tabla general", e); 
+        }
     }
 
     private void cargarTablaProducto() {
@@ -280,7 +305,18 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             DefaultTableModel model = (DefaultTableModel) tblPreview1.getModel();
             model.setRowCount(0);
 
-            for (Object[] row : dao.obtenerPreviewProductosConId()) {
+            for (Modelo.ProductoPreview prod : dao.obtenerPreviewProductosConId()) { 
+                Object[] row = new Object[] {
+                    prod.getIdProducto(),
+                    prod.getProducto(),
+                    prod.getModo(),
+                    prod.getPrecioVenta(),
+                    prod.getMargenMinimo(),
+                    prod.getPrecioA(),
+                    prod.getPrecioB(),
+                    prod.getPrecioC(),
+                    prod.getPrecioMayorista()
+                };
                 model.addRow(row);
             }
 
@@ -536,6 +572,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         setMaximizable(true);
         setTitle("CONFIGURACION LISTA DE PRECIOS");
 
+        pnlGeneral.setBackground(new java.awt.Color(0, 204, 153));
         pnlGeneral.setBorder(javax.swing.BorderFactory.createTitledBorder(""));
         pnlGeneral.setPreferredSize(new java.awt.Dimension(870, 245));
         pnlGeneral.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -714,6 +751,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
 
         jTabbedPane1.addTab("General", pnlGeneral);
 
+        pnlProducto.setBackground(new java.awt.Color(0, 204, 153));
         pnlProducto.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jPanel6.setBackground(new java.awt.Color(255, 255, 255));
@@ -827,6 +865,7 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
         });
         jPanel3.add(txtDescuentoMayorista, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 10, 220, -1));
 
+        txtMargenMinimoGs.setEditable(false);
         txtMargenMinimoGs.setBorder(javax.swing.BorderFactory.createTitledBorder("MARGEN MINIMO:"));
         jPanel3.add(txtMargenMinimoGs, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 60, 220, -1));
 
@@ -942,11 +981,16 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
             validarPorcentaje(descM, "Descuento Mayorista");
 
             // Guarda configuración general
-            dao.guardarConfigGeneral(margenMin, descA, descB, descC, descM);
+            PrecioConfig cfg = new PrecioConfig();
+            cfg.setMargenMinimo(margenMin);
+            cfg.setDescuentoA(descA);
+            cfg.setDescuentoB(descB);
+            cfg.setDescuentoC(descC);
+            cfg.setDescuentoMayorista(descM);
 
-            // NUEVO: Recalcula y guarda precios en TODOS los productos
-            dao.recalcularPreciosProductos(margenMin, descA, descB, descC, descM);
-
+            // 2. Pasar el objeto contenedor al DAO
+            dao.guardarPrecioConfig(cfg); 
+        
             cargarActualesEnPanelDerecho();
             cargarTablaGeneral();
             cargarTablaProducto();
@@ -980,17 +1024,15 @@ public class FrmConfigListaPrecios extends javax.swing.JInternalFrame {
                 javax.swing.JOptionPane.showMessageDialog(this, "Ingrese al menos un precio.");
                 return;
             }
-
-            // Guardar directamente en tabla productos
-            dao.guardarPreciosProducto(idProducto, precioA, precioB, precioC, precioMayorista);
+            
+            dao.guardarPreciosEspecialesProducto(idProducto, precioA, precioB, precioC, precioMayorista);
 
             cargarTablaProducto();
+            cargarTablaGeneral();
             if (viewRow < tblPreview1.getRowCount())
                 tblPreview1.setRowSelectionInterval(viewRow, viewRow);
 
             javax.swing.JOptionPane.showMessageDialog(this, "Precios guardados en productos.");
-            limpiarCamposProducto();
-
         } catch (Exception e) { 
             error("Error guardando precios", e); 
         }
