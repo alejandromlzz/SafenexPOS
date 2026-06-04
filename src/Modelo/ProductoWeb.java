@@ -67,4 +67,4 @@ public class ProductoWeb {
     public void setCategoriaWebId(Integer categoriaWebId) {
         this.categoriaWebId = categoriaWebId;
     }
-}
+} 
