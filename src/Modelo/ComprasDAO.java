@@ -1,5 +1,6 @@
 package Modelo;
 
+import Servicio.SupabaseProductsService;
 import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -193,11 +194,8 @@ public class ComprasDAO {
         }
 
         try (Connection con = Conexion.getConnection()) {
-
             con.setAutoCommit(false);
-
             try {
-
                 String estadoPago =
                         "CREDITO".equals(tipoPago)
                         ? "PENDIENTE"
@@ -297,6 +295,35 @@ public class ComprasDAO {
                 psStock.close();
 
                 con.commit();
+                
+                ProductosDAO productosDAO =
+                        new ProductosDAO();
+
+                ProductoWebDAO productoWebDAO =
+                        new ProductoWebDAO();
+
+                SupabaseProductsService supabase =
+                        new SupabaseProductsService();
+
+                for (CompraDetalle d : detalles) {
+
+                    Productos producto =
+                            productosDAO.buscarPorId(
+                                    d.getIdProducto()
+                            );
+
+                    ProductoWeb web =
+                            productoWebDAO.buscarPorIdProducto(
+                                    d.getIdProducto()
+                            );
+
+                    if(web != null){
+                        supabase.upsertProducto(
+                                producto,
+                                web
+                        );
+                    }
+                }
 
                 // Movimiento Caja/Banco
                 String desc = "Compra #" + idCompra;
