@@ -1,5 +1,6 @@
 package Modelo;
 
+import Servicio.SupabaseSyncService;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,24 +21,91 @@ public class ProductosDAO {
         pro.setMarca(rs.getString("marca"));
         return pro;
     }
+    
+    private void sincronizarProductoWeb(int idProducto) {
+        try {
+            ProductoWebDAO webDAO =
+                    new ProductoWebDAO();
+            ProductoWeb web =
+                    webDAO.buscarPorIdProducto(
+                            idProducto
+                    );
+            if (web == null) {
+                return;
+            }
+           
+            Productos producto =
+                    buscarPorId(idProducto);
+            SupabaseSyncService sync =
+                    new SupabaseSyncService();
+
+            sync.sincronizarProducto(
+                    producto,
+                    web
+            );
+        } catch (Exception e) {
+            System.out.println(
+                    "Error sincronizando producto: "
+                    + e.getMessage()
+            );
+        }
+    }
 
     // ======== CRUD ========
 
-    public boolean registrarProducto(Productos pro) {
+   public boolean registrarProducto(Productos pro) {
         String sql = """
-            INSERT INTO productos (nombre, precio_compra, precio_venta, stock, categoria, marca, codigo_barra)
+            INSERT INTO productos
+            (nombre, precio_compra, precio_venta, stock, categoria, marca, codigo_barra)
             VALUES (?,?,?,?,?,?,?)
         """;
+
         try (Connection con = Conexion.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, pro.getNombre()); ps.setInt(2, pro.getPrecio_compra());
-            ps.setInt(3, pro.getPrecio_venta()); ps.setInt(4, pro.getStock());
-            ps.setString(5, pro.getCategoria()); ps.setString(6, pro.getMarca());
+             PreparedStatement ps = con.prepareStatement(
+                     sql,
+                     Statement.RETURN_GENERATED_KEYS
+             )) {
+
+            ps.setString(1, pro.getNombre());
+            ps.setInt(2, pro.getPrecio_compra());
+            ps.setInt(3, pro.getPrecio_venta());
+            ps.setInt(4, pro.getStock());
+            ps.setString(5, pro.getCategoria());
+            ps.setString(6, pro.getMarca());
             ps.setString(7, pro.getCodigo_barra());
-            ps.execute();
+
+            ps.executeUpdate();
+
+            ResultSet rs = ps.getGeneratedKeys();
+
+            if (rs.next()) {
+                int idGenerado = rs.getInt(1);
+
+                pro.setId_producto(idGenerado);
+
+                // SINCRONIZAR AQUÍ
+                ProductoWebDAO webDAO = new ProductoWebDAO();
+
+                webDAO.crearSiNoExiste(
+                        idGenerado,
+                        pro.getNombre()
+                );
+                
+                SupabaseSyncService sync = new SupabaseSyncService();
+
+                sync.insertarProducto(
+                        idGenerado,
+                        pro.getNombre(),
+                        pro.getNombre()
+                            .toLowerCase()
+                            .replace(" ", "-"),
+                        pro.getPrecio_venta(),
+                        pro.getStock()
+                );
+            }
             return true;
-        } catch (SQLException e) {
-            System.err.println("Error al registrar producto: " + e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
             return false;
         }
     }
@@ -68,6 +136,9 @@ public class ProductosDAO {
             ps.setInt(5, pro.getStock()); ps.setString(6, pro.getCategoria());
             ps.setString(7, pro.getMarca()); ps.setInt(8, pro.getId_producto());
             ps.execute();
+            sincronizarProductoWeb(
+                pro.getId_producto()
+            );
             return true;
         } catch (SQLException e) {
             System.err.println("Error al modificar producto: " + e.getMessage());
@@ -161,6 +232,7 @@ public class ProductosDAO {
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, cantidadVendida); ps.setInt(2, idProducto);
             ps.execute();
+            sincronizarProductoWeb(idProducto);
             return true;
         } catch (SQLException e) {
             System.err.println("Error actualizarStock: " + e.getMessage());
