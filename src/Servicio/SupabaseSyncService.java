@@ -1,5 +1,9 @@
 package Servicio;
 
+import Modelo.CategoriaWeb;
+import Modelo.CategoriaWebDAO;
+import Modelo.ProductoWeb;
+import Modelo.Productos;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -157,4 +161,172 @@ public class SupabaseSyncService {
             );
         }
     }
+    //--------------------------------------------------------------------------
+    
+    //-------- SESION PRODUCTOS --------    
+    public void insertarProducto(
+        int id,
+        String nombre,
+        String slug,
+        int precio,
+        int stock
+    ) throws Exception {
+        String json =
+            "[{" +
+            "\"id\":" + id + "," +
+            "\"name\":\"" + escapar(nombre) + "\"," +
+            "\"slug\":\"" + escapar(slug) + "\"," +
+            "\"price\":" + precio + "," +
+            "\"stock\":" + stock + "," +
+            "\"asset\":false," +
+            "\"mostrar_web\":false," +
+            "\"descripcion_web\":\"\"" +
+            "}]";
+
+        HttpRequest request =
+            HttpRequest.newBuilder()
+            .uri(
+                URI.create(
+                    SupabaseConfig.SUPABASE_URL +
+                    "/rest/v1/products"
+                )
+            )
+            .header(
+                "apikey",
+                SupabaseConfig.SUPABASE_SERVICE_KEY
+            )
+            .header(
+                "Authorization",
+                "Bearer " +
+                SupabaseConfig.SUPABASE_SERVICE_KEY
+            )
+            .header(
+                "Content-Type",
+                "application/json"
+            )
+            .POST(
+                HttpRequest.BodyPublishers.ofString(
+                    json
+                )
+            )
+            .build();
+
+        HttpResponse<String> response =
+            client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+        if(response.statusCode() >= 300){
+            throw new RuntimeException(
+                response.body()
+            );
+        }
+    }
+    
+    public void actualizarProducto(
+        int id,
+        String nombre,
+        String slug,
+        int precio,
+        int stock,
+        boolean mostrarWeb,
+        String descripcion,
+        String imgUrl,
+        Integer categoryId
+    ) throws Exception {
+
+        String json =
+            "{"
+            + "\"name\":\"" + escapar(nombre) + "\","
+            + "\"slug\":\"" + escapar(slug) + "\","
+            + "\"price\":" + precio + ","
+            + "\"stock\":" + stock + ","
+            + "\"mostrar_web\":" + mostrarWeb + ","
+            + "\"descripcion_web\":\"" + escapar(descripcion == null ? "" : descripcion) + "\","
+            + "\"img_url\":\"" + escapar(imgUrl == null ? "" : imgUrl) + "\","
+            + "\"category_id\":" + (categoryId == null ? "null" : categoryId)
+            + "}";
+        
+        HttpRequest request =
+            HttpRequest.newBuilder()
+                .uri(
+                    URI.create(
+                        SupabaseConfig.SUPABASE_URL
+                        + "/rest/v1/products?id=eq."
+                        + id
+                    )
+                )
+                .header(
+                    "apikey",
+                    SupabaseConfig.SUPABASE_SERVICE_KEY
+                )
+                .header(
+                    "Authorization",
+                    "Bearer "
+                    + SupabaseConfig.SUPABASE_SERVICE_KEY
+                )
+                .header(
+                    "Content-Type",
+                    "application/json"
+                )
+                .method(
+                    "PATCH",
+                    HttpRequest.BodyPublishers.ofString(json)
+                )
+                .build();
+
+        HttpResponse<String> response =
+            client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+            );
+
+        if (response.statusCode() != 200
+                && response.statusCode() != 204) {
+
+            throw new RuntimeException(
+                "Error actualizando producto: "
+                + response.body()
+            );
+        }
+    }
+    
+    public void sincronizarProducto(
+        Productos producto,
+        ProductoWeb web
+    ) throws Exception {
+
+        Integer categorySupabaseId = null;
+
+        if (web.getCategoriaWebId() != null) {
+
+            CategoriaWebDAO categoriaDAO =
+                    new CategoriaWebDAO();
+
+            CategoriaWeb categoria =
+                    categoriaDAO.buscarPorId(
+                            web.getCategoriaWebId()
+                    );
+
+            if (categoria != null) {
+                categorySupabaseId =
+                        categoria.getSupabaseId();
+            }
+        }
+
+        actualizarProducto(
+                producto.getId_producto(),
+                producto.getNombre(),
+                web.getSlug(),
+                producto.getPrecio_venta(),
+                producto.getStock(),
+                web.isMostrarWeb(),
+                web.getDescripcionWeb(),
+                web.getImgUrl(),
+                categorySupabaseId
+        );
+    }
+    //--------------------------------------------------------------------------
+    
 }
