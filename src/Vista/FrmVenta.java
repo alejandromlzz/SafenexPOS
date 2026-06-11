@@ -132,7 +132,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         ventasDAO = new VentasDAO();
         productoDAO = new ProductosDAO();
         cliDAO = new ClientesDAO();
-        setSize(980, 725);
+        setSize(980, 700);
         aplicarListenerRecursivo(this);
         lblNumeroVenta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         actualizarNumeroVenta();
@@ -199,10 +199,10 @@ public class FrmVenta extends javax.swing.JInternalFrame {
     }
     
     private void configurarAtajos() {
-        AtajosUtil.registrar(this, "F9",     "facturar", () -> btnFacturarVenta.doClick());
-        AtajosUtil.registrar(this, "F1",     "cliente",  () -> txtCliente.requestFocus());
-        AtajosUtil.registrar(this, "F2",     "producto", () -> txtNombreProducto.requestFocus());
-        AtajosUtil.registrar(this, "F3",     "codigo",   () -> txtCodigoBarra.requestFocus());
+        AtajosUtil.registrar(this, "F9", "facturar", () -> btnFacturarVenta.doClick());
+        AtajosUtil.registrar(this, "F1", "cliente",  () -> txtCliente.requestFocus());
+        AtajosUtil.registrar(this, "F2", "producto", () -> txtNombreProducto.requestFocus());
+        AtajosUtil.registrar(this, "F3", "codigo",   () -> txtCodigoBarra.requestFocus());
         txtCodigoBarra.requestFocus();
     }
 
@@ -1419,7 +1419,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtNombreProductoKeyReleased(evt);
             }
         });
-        jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 70, 290, -1));
+        jPanel4.add(txtNombreProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 290, -1));
 
         txtCodigoBarra.setBackground(new java.awt.Color(255, 255, 153));
         txtCodigoBarra.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "(F3) CODIGO DE BARRA:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 12))); // NOI18N
@@ -1428,7 +1428,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCodigoBarraKeyPressed(evt);
             }
         });
-        jPanel4.add(txtCodigoBarra, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, 290, -1));
+        jPanel4.add(txtCodigoBarra, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, 290, -1));
 
         txtCategoria.setBorder(javax.swing.BorderFactory.createTitledBorder("CATEGORIA:"));
         txtCategoria.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -1439,7 +1439,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCategoriaKeyReleased(evt);
             }
         });
-        jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 70, 260, -1));
+        jPanel4.add(txtCategoria, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 60, 260, -1));
 
         txtMarca.setBorder(javax.swing.BorderFactory.createTitledBorder("MARCA:"));
         txtMarca.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -1450,7 +1450,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtMarcaKeyReleased(evt);
             }
         });
-        jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 70, 230, -1));
+        jPanel4.add(txtMarca, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 60, 230, -1));
 
         txtPrecio.setBorder(javax.swing.BorderFactory.createTitledBorder("PRECIO PRODUCTO:"));
         txtPrecio.addActionListener(this::txtPrecioActionPerformed);
@@ -1462,7 +1462,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtPrecioKeyTyped(evt);
             }
         });
-        jPanel4.add(txtPrecio, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 130, 150, -1));
+        jPanel4.add(txtPrecio, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 110, 150, -1));
 
         txtTotal.setEditable(false);
         txtTotal.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "TOTAL GS:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Noto Sans", 1, 13))); // NOI18N
@@ -1478,7 +1478,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtTotalKeyTyped(evt);
             }
         });
-        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 130, 130, -1));
+        jPanel4.add(txtTotal, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 110, 130, -1));
 
         txtCantidad.setBorder(javax.swing.BorderFactory.createTitledBorder("CANTIDAD:"));
         txtCantidad.addActionListener(this::txtCantidadActionPerformed);
@@ -1493,7 +1493,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 txtCantidadKeyTyped(evt);
             }
         });
-        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 130, 100, -1));
+        jPanel4.add(txtCantidad, new org.netbeans.lib.awtextra.AbsoluteConstraints(470, 110, 100, -1));
 
         jPanel8.setBackground(new java.awt.Color(204, 255, 255));
         jPanel8.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1513,7 +1513,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         lblNumeroVenta.setOpaque(true);
         jPanel8.add(lblNumeroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 10, 100, 20));
 
-        jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 80, 120, 90));
+        jPanel4.add(jPanel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 70, 120, 80));
 
         btnCargar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/add.png"))); // NOI18N
         btnCargar.addActionListener(this::btnCargarActionPerformed);
@@ -1522,11 +1522,11 @@ public class FrmVenta extends javax.swing.JInternalFrame {
                 btnCargarKeyPressed(evt);
             }
         });
-        jPanel4.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 130, 40, 40));
+        jPanel4.add(btnCargar, new org.netbeans.lib.awtextra.AbsoluteConstraints(720, 110, 40, 40));
 
         btnLimpiar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/clean.png"))); // NOI18N
         btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
-        jPanel4.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 130, 40, 40));
+        jPanel4.add(btnLimpiar, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 110, 40, 40));
 
         jPanel5.setBackground(new java.awt.Color(204, 255, 255));
         jPanel5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1537,18 +1537,18 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jlabel.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jlabel.setText(" ID:");
-        jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 40, 20, 10));
+        jPanel5.add(jlabel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, 20, 10));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         jLabel1.setText("T.C:");
         jPanel5.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(2, 10, 30, 10));
 
         lblIdCliente.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
-        jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 40, 30, 10));
+        jPanel5.add(lblIdCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 30, 10));
 
-        jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 120, 60));
+        jPanel4.add(jPanel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 10, 120, 50));
 
-        jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 11, 950, 180));
+        jPanel1.add(jPanel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 11, 950, 160));
 
         jPanel7.setBackground(new java.awt.Color(255, 255, 255));
         jPanel7.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1587,7 +1587,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
 
         jPanel7.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 950, 300));
 
-        jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 200, 950, 300));
+        jPanel1.add(jPanel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 180, 950, 300));
 
         jPanel6.setBackground(new java.awt.Color(204, 255, 255));
         jPanel6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
@@ -1697,7 +1697,7 @@ public class FrmVenta extends javax.swing.JInternalFrame {
         jLabel11.setText("%:");
         jPanel6.add(jLabel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 60, -1, -1));
 
-        jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 510, 950, 140));
+        jPanel1.add(jPanel6, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 490, 950, 140));
 
         jTabbedPane.addTab("CREAR VENTA", jPanel1);
 
