@@ -6,7 +6,7 @@ import java.awt.Color;
 public class TableStyleUtil {
     
     public static final Color AZUL_PRIMARIO = new Color(49, 140, 231);
-    public static final Color VERDE_OSCURO = new Color(0, 150, 100);
+    public static final Color VERDE_OSCURO = new Color(0, 153, 153);
     public static final Color MORADO = new Color(108, 92, 231);
     public static final Color ROJO = new Color(220, 53, 69);
     public static final Color GRIS = new Color(235, 242, 247);
